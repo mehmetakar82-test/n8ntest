@@ -7,7 +7,7 @@
      artir (git revert bu satiri da geri alir, damga ASLA kuculmez). Bicim yYYYY.AA.GG-N, N genel sayac.
      Nitelik sirasini ve bicimi DEGISTIRME: acik kalan eski sekmeler sayfanin yalniz ilk 4 KB'ini
      okuyup bu satiri duzenli ifadeyle ariyor. -->
-<meta name="opus-yapi" content="y2026.11.24-104">
+<meta name="opus-yapi" content="y2026.12.02-105">
 <!-- Sayfanin adresi ucuncu taraflara (Google Fonts, YouTube, ytimg) sizmasin.
      API anahtarlarini sizdirmiyordu - anahtar giden istegin URL'sinde, Referer'da
      degil - ama IP + tam adres yine de gereksiz yere paylasiliyordu. -->
@@ -1517,6 +1517,7 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
     <button class="btn bg bsm" id="plat-sifirla-btn" onclick="hsAc()" title="Bir sosyal medya hesabı engellenip yerine yenisi bağlandıysa: o profil+platformda eski yayınlar 'yayınlanmış' sayılmaz olur, böylece short'lar yeni hesaba tekrar gönderilebilir. Hiçbir kayıt silinmez, geri alınabilir.">🔄 Hesap Sıfırlama</button>
     <button class="btn bg bsm" id="plat-kaynak-btn" onclick="ksAc()" title="Üretilmiş short'ların kaç tanesinin mp4 kaynağına hâlâ ulaşılabiliyor? Yeniden yayın yapabilmenin ön şartı bu — ölçer ve ölü linklerin OpusClip'ten tazelenip tazelenemediğine bakar.">🎬 Kaynak Sağlığı</button>
     <button class="btn bg bsm" id="plat-eksik-btn" onclick="eksikDenetimi()" title="Her profilde, HERHANGİ bir platformda var olup diğerlerinde OLMAYAN short'ları sayar (yayınlanmış + planlı + kuyruk birlikte). Takvimden yanlışlıkla silinen planlar burada 'eksik' olarak görünür; onarım profil satırındaki ⚖ Eşitle ile yapılır.">🧩 Eksik Denetimi</button>
+    <button class="btn bg bsm" id="plat-ham-btn" onclick="hamHesapAc()" title="Profil × platform hesap durumu: hazır / ısınma / belirsiz / açılmadı / kısıtlı. Hazır olmayan hücreye toplu gönderim yapılmaz; ısınan, kısıtlı ve açılmamış hücreye hiç gönderilmez. İşaretler yalnız paneli bağlar, n8n bilmez.">🚦 Hesap Durumu</button>
     <button class="btn bg bsm" id="plat-esleme-btn" onclick="eslemeDokumu()" title="Her Upload-Post profili × platform için kullanıcı adı, görünen ad ve bağlantı durumunu kopyalanabilir tek tabloya döker. Salt okunur: hiçbir ayarı değiştirmez, istek atmaz — önce ↻ Yenile'ye bas.">🗂 Eşleme Dökümü</button>
     <span id="plat-cift-oto-durum" style="font-size:11.5px;color:var(--mt);align-self:center"
           title="Çift kontrolü saatte bir kendiliğinden çalışır: kuyruktaki çift kopyalar silinir (her short'un EN ERKEN kopyası kalır), yayınlanmış gönderilere dokunulmaz, birden çok platforma bağlı işler otomatik silinmez. Çift bulunursa liste aşağıda kendiliğinden açılır. Panel AÇIKKEN çalışır — kapalıyken temizlik yapılmaz."></span>
@@ -1526,6 +1527,7 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
     <span id="plat-src" style="font-size:12px;color:var(--acc);align-self:center;margin-left:auto"></span>
   </div>
   <div id="hd-uyari" style="margin-bottom:12px"></div>
+  <div id="plat-ham" style="margin-bottom:12px"></div>
   <div id="plat-esleme" style="margin-bottom:12px"></div>
   <div id="yt-gor" style="margin-bottom:12px"></div>
   <div id="plat-eksik" style="margin-bottom:12px"></div>
@@ -1556,8 +1558,8 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
         <div class="fg" style="flex:1;min-width:150px;margin:0"><label>Profil (kart)</label><select id="pd-profil" disabled></select></div>
-        <div class="fg" style="flex:0 0 130px;margin:0"><label>Kaynak</label><select id="pd-kaynak"></select></div>
-        <div class="fg" style="flex:0 0 130px;margin:0"><label>Hedef</label><select id="pd-hedef"></select></div>
+        <div class="fg" style="flex:0 0 130px;margin:0"><label>Kaynak</label><select id="pd-kaynak" onchange="hamDoldurSifirla()"></select></div>
+        <div class="fg" style="flex:0 0 130px;margin:0"><label>Hedef</label><select id="pd-hedef" onchange="hamDoldurSifirla()"></select></div>
         <button class="btn bp bsm" id="pd-tara-btn" onclick="platDoldurTara()">🔍 Tara</button>
       </div>
       <div id="pd-sonuc"></div>
@@ -7879,7 +7881,7 @@ async function hrkKaynakCoz(k){
   await ydEnsureShorts();
   k._kaynak = k.eksik.map(t=>{
     const s = ydFindSource(t, '', k.u, '');
-    return { title:t, video:(s&&s.video)||'', caption:(s&&s.caption)||'', clipId:(s&&s.clipId)||'' };
+    return { title:t, video:(s&&s.video)||'', caption:(s&&s.caption)||'', clipId:(s&&s.clipId)||'', _icerikTs:hamIcerikTs(s && s.olusturma) };
   });
   return k._kaynak;
 }
@@ -7906,7 +7908,7 @@ async function hrkOpusAra(kat, i){
       n++; yaz('Eşleştiriliyor ('+n+'/'+hedef.length+')…');
       if (!c){ yok++; return; }
       if (await pdVideoErisilebilir(c.url, 8000)){
-        r.video = c.url; r.clipId = c.clipId || r.clipId || ''; bulundu++;
+        r.video = c.url; r.clipId = c.clipId || r.clipId || ''; r._icerikTs = hamIcerikTs(c.tarih); bulundu++;
       } else olu++;
     }, 4);
     hrkListeCiz(kat, i);
@@ -7927,10 +7929,14 @@ async function hrkOpusAra(kat, i){
 // Gönderim: Kapsama pop-up'ıyla AYNI yol — ydTopluGonder çift korumasını
 // ve add_to_queue'yu zaten uyguluyor. Kaynak ölüyse OpusClip'ten taze link
 // çekilip BİR KEZ yeniden denenir.
-async function hrkTekGonder(k, it){
+async function hrkTekGonder(k, it, tekil){
   if (!it.video) return { ok:false, mesaj:'kaynak yok' };
+  // Tekil onay burada BİR KEZ alınır; taze linkle ikinci denemede yeniden sorulmaz
+  const kapi = hamGonderimKapisi(k.u, k.p, it, { tekil: tekil === true });
+  if (!kapi.ok) return kapi;
   const yolla = () => ydTopluGonder({ _profil:k.u, _video:it.video, _caption:it.caption,
-                                      plat:PD_PLAT_KEY[k.p] || k.p, title:it.title });
+                                      plat:PD_PLAT_KEY[k.p] || k.p, title:it.title, _icerikTs:it._icerikTs||0,
+                                      _tekil: tekil === true, _hamOnay: it._hamOnay === true });
   let s = await yolla();
   if (!s.ok && khErisimHatasi(s) && it.clipId && !it._tazeDenendi){
     it._tazeDenendi = true;
@@ -7947,7 +7953,7 @@ async function hrkTekGonder(k, it){
 // TEK SATIR + sabit durum sütunu. Başlıklar aslında hashtag'li uzun
 // açıklamalar; eskiden sarılıp üç satıra yayılıyor ve liste okunamaz hâle
 // geliyordu. Tam metin title niteliğinde duruyor.
-function hrkSatirCiz(kat, i, j, it){
+function hrkSatirCiz(kat, i, j, it, kapali){
   const esc = esc0;
   const durum = it._cift
       ? '<span style="color:var(--mt)" title="Bu short bu hesapta zaten yayınlanmış ya da kuyrukta — çift önlendi">· zaten var</span>'
@@ -7957,6 +7963,8 @@ function hrkSatirCiz(kat, i, j, it){
       ? '<span style="color:var(--er)" title="'+esc(it._hata)+'">✕ '+esc(String(it._hata).slice(0,22))+'</span>'
     : !it.video
       ? '<span style="color:#f5a623" title="short-kaydetme tablosunda bu başlıkla eşleşen mp4 yok — 🔎 OpusClip\'te Ara ile bulunabilir">kaynak yok</span>'
+    : kapali
+      ? '<span style="color:#f5a623" title="'+esc(kapali)+'">🚦 gönderilmez</span>'
       : '<button class="btn bsm" style="padding:0 7px;font-size:10.5px" onclick="hrkGonder(\''+kat+'\','+i+','+j+')">↻ Gönder</button>';
   return '<div id="hrks-'+kat+'-'+i+'-'+j+'" style="display:flex;gap:8px;align-items:center;'
     + 'font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--brd)'+(it._ok?';opacity:.55':'')+'">'
@@ -7969,7 +7977,14 @@ function hrkListeCiz(kat, i){
   const k = (RAP_HAREKET_SON[kat] || [])[i];
   const el = document.getElementById('hrk-'+kat+'-'+i); if (!el || !k || !k._kaynak) return;
   const hepsi = k._kaynak.map((it,j)=>({ it, j }));
-  const gonderilebilir = hepsi.filter(x =>  x.it.video && !x.it._ok);
+  // 🚦 Hücre kapalıysa toplu düğme yok; kısıtlı/açılmadıda tekil düğme de yok. Futbol öncesi ayrı blok.
+  const hucre = hamPlatSuz(k.u, [k.p]).kapali[0] || null;
+  const sert = !!hucre && !HAM_TEKIL_ONAY.includes(hucre.durum);
+  const bekleyen = hepsi.filter(x => x.it.video && !x.it._ok);
+  const suz = hamSuz(bekleyen.map(x => x.it), k.p, k.u);
+  const eskiSet = new Set(suz.eski.concat(suz.tarihsiz));
+  const eskiler = bekleyen.filter(x => eskiSet.has(x.it));
+  const gonderilebilir = bekleyen.filter(x => !eskiSet.has(x.it));
   const kaynaksiz      = hepsi.filter(x => !x.it.video && !x.it._ok);
   const bitmis         = hepsi.filter(x =>  x.it._ok);
   const cip = (renk, metin, ipucu) => '<span title="'+esc0(ipucu||'')+'" style="font-size:10.5px;color:'+renk
@@ -7977,13 +7992,15 @@ function hrkListeCiz(kat, i){
   // SIRA = iş sırası: önce gönderilebilirler, sonra kaynaksızlar, en sonda bitenler
   const blok = (liste, baslik, ipucu) => !liste.length ? '' :
       (baslik ? '<div style="font-size:10.5px;color:var(--mt);margin:6px 0 2px" title="'+esc0(ipucu||'')+'">'+baslik+'</div>' : '')
-    + liste.slice(0,40).map(x => hrkSatirCiz(kat, i, x.j, x.it)).join('')
+    + liste.slice(0,40).map(x => hrkSatirCiz(kat, i, x.j, x.it,
+        eskiSet.has(x.it) ? 'futbol öncesi ya da üretim tarihi bilinmiyor' : (sert ? hucre.neden : ''))).join('')
     + (liste.length>40 ? '<div style="font-size:10.5px;color:var(--mt);padding:3px 0">… ve '+(liste.length-40)+' tane daha</div>' : '');
 
   el.innerHTML = '<div style="margin:4px 0 8px 10px;border-left:2px solid var(--brd);padding-left:10px">'
     // ── ÜST ŞERİT: sayılar + eylemler ──
     + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px">'
-      + (gonderilebilir.length
+      + (hucre ? '<span style="font-size:10.5px;color:#f5a623">🚦 '+esc0(hucre.neden)+'</span>' : '')
+      + (gonderilebilir.length && !hucre
           ? '<button class="btn bp bsm" id="hrk-toplu-'+kat+'-'+i+'" style="padding:1px 9px;font-size:10.5px"'
             + ' onclick="hrkGonderTumu(\''+kat+'\','+i+')">↻ '+gonderilebilir.length+' short\'u kuyruğa al</button>'
           : '')
@@ -7993,13 +8010,16 @@ function hrkListeCiz(kat, i){
             + ' onclick="hrkOpusAra(\''+kat+'\','+i+')">🔎 '+kaynaksiz.length+' kaynağı OpusClip\'te ara</button>'
           : '')
       + cip('var(--ok)', gonderilebilir.length+' hazır', 'Kaynağı bulunmuş, kuyruğa alınabilir')
+      + (eskiler.length ? cip('#f5a623', suz.eski.length+' futbol öncesi · '+suz.tarihsiz.length+' tarihsiz', 'Bu hesaba gönderilmez') : '')
       + (kaynaksiz.length ? cip('#f5a623', kaynaksiz.length+' kaynaksız', 'mp4 bulunamadı — OpusClip\'te aranabilir') : '')
       + (bitmis.length ? cip('var(--mt)', bitmis.length+' tamam', 'Kuyruğa alındı ya da zaten vardı') : '')
       + '<span id="hrk-ara-'+kat+'-'+i+'" style="font-size:10.5px;color:var(--mt)"></span>'
     + '</div>'
-    + (gonderilebilir.length || kaynaksiz.length || bitmis.length
+    + hamIgttHTML([k.p])
+    + (gonderilebilir.length || kaynaksiz.length || bitmis.length || eskiler.length
         ? '<div style="max-height:230px;overflow-y:auto">'
           + blok(gonderilebilir, '', '')
+          + blok(eskiler, '🚦 Futbol öncesi / tarihsiz — bu hesaba gönderilmez', 'Üretim tarihi 24 Kas 2026\'dan önce ya da bilinmiyor')
           + blok(kaynaksiz, '⚠ Kaynağı bulunamayanlar — gönderilemez', 'short-kaydetme tablosunda eşleşme yok')
           + blok(bitmis, '✓ Tamamlananlar', 'Kuyruğa alındı ya da çift korumasıyla elendi')
           + '</div>'
@@ -8010,24 +8030,33 @@ function hrkListeCiz(kat, i){
 async function hrkGonder(kat, i, j){
   const k = (RAP_HAREKET_SON[kat]||[])[i]; if (!k || !k._kaynak) return;
   const it = k._kaynak[j]; if (!it || it._ok) return;
-  const s = await hrkTekGonder(k, it);
+  it._hamOnay = false;                     // onay yalnız bu tıklama için; hücre bu arada değişmiş olabilir
+  const s = await hrkTekGonder(k, it, true);
   if (s.ok){ it._ok = true; it._hata = ''; toast('✓ Kuyruğa alındı','ok'); }
   else if (s.sebep === 'cift'){ it._ok = true; it._cift = true; it._hata = ''; toast('· Zaten var — çift önlendi','warn',5000); }
+  else if (hamRetMi(s)) toast('⛔ '+(s.mesaj || s.sebep),'warn',9000);
   else { it._hata = s.mesaj || s.sebep || 'gönderilemedi'; toast('✕ '+it._hata,'err',6000); }
   hrkListeCiz(kat, i);
 }
 
 async function hrkGonderTumu(kat, i){
   const k = (RAP_HAREKET_SON[kat]||[])[i]; if (!k || !k._kaynak) return;
-  const hedef = k._kaynak.filter(x=>x.video && !x._ok);
-  if (!hedef.length) return;
+  const tumHedef = k._kaynak.filter(x=>x.video && !x._ok);
+  if (!tumHedef.length) return;
   const PA = { instagram:'Instagram', youtube:'YouTube', tiktok:'TikTok', facebook:'Facebook', x:'X' };
+  const hucre = hamPlatSuz(k.u, [k.p]).kapali[0];
+  if (hucre){ toast('⛔ '+k.u+' · '+(PA[k.p]||k.p)+': '+hucre.neden,'warn',9000); hrkListeCiz(kat, i); return; }
+  const suz = hamSuz(tumHedef, k.p, k.u), hedef = suz.gecen, elenen = suz.eski.length + suz.tarihsiz.length;
+  if (!hedef.length){ toast('🚦 Gönderilecek short kalmadı: '+suz.eski.length+' futbol öncesi, '+suz.tarihsiz.length+' tarihsiz','warn',7000); hrkListeCiz(kat, i); return; }
   if (!confirm(hedef.length+' short, '+k.u+' profilinin '+(PA[k.p]||k.p)+' KUYRUĞUNA eklenecek.\n\n'
+    + (elenen ? '🚦 Elenen: '+suz.eski.length+' futbol öncesi, '+suz.tarihsiz.length+' tarihsiz.\n\n' : '')
+    + (hamIgttMi([k.p]) ? '⚠ '+HAM_IGTT_UYARI+'\n\n' : '')
     + 'Hepsi aynı anda yayınlanmaz — sıradaki boş yuvalara dağıtılır.\n'
     + 'Zaten yayınlanmış ya da kuyrukta olanlar çift korumasıyla elenir.\n\nDevam edilsin mi?')) return;
   const btn = document.getElementById('hrk-toplu-'+kat+'-'+i);
   if (btn) btn.disabled = true;
   let ok=0, cift=0, hata=0, atlanan=0, kuyrukDoldu=false; const hatalar=[];
+  const ret = hamRetYeni();
   await upSirali(hedef, async it => {
     // Kuyruk dolduysa kalanları DENEMEDEN geç: aynı profil+platforma
     // gidecekler, hepsi aynı hatayı alır.
@@ -8035,19 +8064,22 @@ async function hrkGonderTumu(kat, i){
     const s = await hrkTekGonder(k, it);
     if (s.ok){ ok++; it._ok = true; it._hata=''; }
     else if (s.sebep === 'cift'){ cift++; it._ok = true; it._cift = true; it._hata=''; }
+    else if (hamRetMi(s)) hamRetSay(ret, s);
     else {
       hata++; it._hata = s.mesaj || s.sebep || 'gönderilemedi';
       if (hatalar.length<3) hatalar.push(it._hata);
       if (kuyrukDoluMu(s)) kuyrukDoldu = true;
     }
-    if (btn) btn.textContent = '⏳ '+(ok+cift+hata)+'/'+hedef.length;
+    if (btn) btn.textContent = '⏳ '+(ok+cift+hata+ret.n)+'/'+hedef.length;
   }, 2);
   hrkListeCiz(kat, i);
   const ozet = ok+' kuyruğa alındı'+(cift?' · '+cift+' çift önlendi':'')+(hata?' · '+hata+' başarısız':'')
+    + hamRetOzet(ret)
     + (atlanan?' · '+atlanan+' denenmedi (kuyruk dolu)':'');
-  toast((ok?'✓ ':(cift?'⚠ ':'✕ '))+k.u+' · '+(PA[k.p]||k.p)+': '+ozet
+  const sari = cift || ret.n;
+  toast((ok?'✓ ':(sari?'⚠ ':'✕ '))+k.u+' · '+(PA[k.p]||k.p)+': '+ozet
     + (kuyrukDoldu ? ' — '+hataCevir('No available queue slots found').cozum : (hatalar.length?' — '+hatalar[0]:'')),
-    ok?'ok':(cift?'warn':'err'), kuyrukDoldu?12000:8000);
+    ok?'ok':(sari?'warn':'err'), kuyrukDoldu?12000:8000);
   addLog(hata?'warn':'ok','uploadpost','Hareket denetimi gönderim ('+k.u+' '+k.p+'): '+ozet);
 }
 
@@ -8306,7 +8338,7 @@ async function loadPlatforms(zorla) {
   addLog('info','uploadpost','Upload-Post profil bilgileri çekiliyor'+(zorla?' (zorla tazeleme)':''));
   let raw = null, kaynak = '';
 
-  let taze = false;
+  let taze = false, dogrudan = false;   // dogrudan: /users ŞİMDİ okundu (zorlamasız da olsa) → Hesap Durumu için taze
   if (zorla) {
     // DİKKAT: önbellek burada SİLİNMEZ. Silinirse taze çekim başarısız
     // olduğunda (ağ yok, 401, CORS) geri düşecek veri kalmaz ve ekran
@@ -8319,7 +8351,7 @@ async function loadPlatforms(zorla) {
       try {
         const r = await fetch('https://api.upload-post.com/api/uploadposts/users', { headers: { 'Authorization': 'Apikey ' + S.cfg.blot } });
         const j = await r.json();
-        if (r.ok) { raw = j; kaynak = 'doğrudan API ✓ taze'; taze = true; }
+        if (r.ok) { raw = j; kaynak = 'doğrudan API ✓ taze'; taze = true; dogrudan = true; }
         else addLog('warn','uploadpost','API '+r.status+': '+(j.message||j.error||'?'));
       } catch(e) { addLog('warn','uploadpost','Doğrudan API başarısız (muhtemelen CORS): '+e.message); }
     }
@@ -8342,13 +8374,17 @@ async function loadPlatforms(zorla) {
     try {
       const r = await fetch('https://api.upload-post.com/api/uploadposts/users', { headers: { 'Authorization': 'Apikey ' + S.cfg.blot } });
       const j = await r.json();
-      if (r.ok) { raw = j; kaynak = 'doğrudan API'; }
+      if (r.ok) { raw = j; kaynak = 'doğrudan API'; dogrudan = true; }
       else addLog('warn','uploadpost','API '+r.status+': '+(j.message||j.error||'?'));
     } catch(e) { addLog('warn','uploadpost','Doğrudan API başarısız (muhtemelen CORS): '+e.message); }
   }
   S.uploadPostAccounts = raw;
   // Eşleme Dökümü verinin nereden ve ne zaman geldiğini yazabilsin diye
   S._platKaynak = raw ? { kaynak: kaynak, taze: taze, zaman: Date.now() } : null;
+  // HESAP DURUMU: htTara'dan ÖNCE — htTara yeni bağlanan platformu sessizce temel yazar, tohumun
+  // "temelde var mıydı" sorusu ondan sonra cevaplanamaz. Banner da güncel durumu görsün.
+  HAM.tazeListe = (dogrudan && raw) ? raw : null;
+  try { hamHesapTara(raw, dogrudan, htOku()); } catch(e){ console.warn('[HAM] tarama:', e.message); }
   // HESAP DEĞİŞİMİ TESPİTİ: her yüklemede çalışır. Önbellekten gelen veri
   // eski handle taşır → temel ile aynıdır → yanlış alarm ÜRETMEZ; değişim
   // ancak taze veride görünür. İlk görüşte yalnız temel yazılır.
@@ -8693,7 +8729,8 @@ function hsAc(){
     + 'Bir sosyal medya hesabı engellenip yerine <b>yenisi bağlandığında</b> Upload-Post\'un geçmişi eskisini silmiyor; '
     + 'panel de o short\'ları "zaten yayınlandı" sayıp yeniden göndermeyi engelliyor. Burada seçtiğin tarihten '
     + '<b>önceki</b> yayınlar o profil+platform için sayılmaz olur — böylece <b>⚖ Eşitle</b> onları eksik görüp yeni hesaba kuyruklar. '
-    + '<b style="color:var(--ok)">Hiçbir gönderi silinmez</b>, Upload-Post\'a dokunulmaz, işaret geri alınabilir.</div>'
+    + '<b style="color:var(--ok)">Hiçbir gönderi silinmez</b>, Upload-Post\'a dokunulmaz, işaret geri alınabilir. '
+    + '🚦 Hesap Durumu\'nda <b>Kısıtlı</b> işaretli hücreye uygulanmaz (itiraz / geri açılma beklenir).</div>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">'
     + '<div class="fg" style="flex:1;min-width:150px;margin:0"><label>Profil</label><select id="hs-profil">'
       + profiller.map(p => '<option value="'+esc(p)+'">'+esc(p)+'</option>').join('') + '</select></div>'
@@ -8747,6 +8784,11 @@ function hsUygula(){
   const t = tarih ? Date.parse(tarih+'T00:00:00') : 0;
   const k = hsAnahtar(profil, plat);
   if (!k || !t) return;
+  // Kısıtlı hücrede sıfırlama = eski short'ları taşımaya davet; kısıt kalkana kadar konmaz.
+  if (hamDurumGuvenli(profil, plat) === 'kisitli'){
+    toast('⛔ '+profil+' · '+(HS_PLAT_AD[plat]||plat)+' kısıtlı — itiraz / geri açılma bekleniyor, sıfırlama işareti konmadı','warn',8000);
+    return;
+  }
   if (!confirm(profil+' · '+(HS_PLAT_AD[plat]||plat)+' için sıfırlama işareti konacak.\n\n'
       + tarih+' tarihinden ÖNCEKİ yayınlar artık "yayınlanmış" sayılmayacak; bu short\'lar yeniden gönderilebilir hâle gelecek.\n\n'
       + 'Hiçbir gönderi silinmez. Bu işareti sonra geri alabilirsin.\n\nDevam edilsin mi?')) return;
@@ -8791,6 +8833,703 @@ function hsListeCiz(){
           + ' <button class="btn bsm" style="padding:0 7px;font-size:10.5px" onclick="hsGeriAl(\''+esc0(k).replace(/'/g,'')+'\')">↩ geri al</button></div>';
       }).join('')
     + '</div>';
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// HESAP DURUMU (🚦) — yeni bağlanan ve kısıtlı hesap koruması
+// ───────────────────────────────────────────────────────────────────────
+// En tehlikeli an, eksik bir Instagram/TikTok hesabının bağlandığı gündür: Eşitle, Doldur, Hesap
+// Değişim ve Kapsama tek tıkla futbol dışı bütün geçmişi yeni hesaba kuyruklar. Bu blok profil ×
+// platform başına bir durum tutar ve panelin ÜÇ doğrudan çıkışını (ydTopluGonder, ydDoRetry,
+// ydNativeRetry) tek kapıdan geçirir.
+//   hazir → bugünkü davranış · belirsiz → toplu kapalı, tekil onaylı · isinma → toplu da tekil de kapalı
+//   acilmadi / kisitli → hiçbir gönderim, planlama, taşıma önerisi yok. Kısıtı aşan yol KURULMAZ;
+//   kullanıcı 'hazir' yapana kadar kapalı kalır. n8n bu işaretleri BİLMEZ (ekranda da yazıyor).
+//   'dogrula' (depoya yazılmaz): kayıt başka bir hesaba ait görünüyor → taze taramaya kadar kapalı.
+// ═══════════════════════════════════════════════════════════════════════
+const HAM_HESAP_ANAHTAR = 'op_ham_hesap';   // {v:1, tohum:ts, h:{'profil|plat':{d,id,handle,ilk,t,not,kaynak}}}
+const HAM_PLATLAR = ['instagram','youtube','tiktok','facebook','x'];
+const HAM_KATI = ['instagram','tiktok'];    // kaydı olmayan hücrede de kapalı taraf
+const HAM_DURUM = {
+  hazir:    { ad:'Hazır',    ikon:'🟢', renk:'var(--ok)', neden:'' },
+  isinma:   { ad:'Isınma',   ikon:'🔥', renk:'#f5a623',   neden:'ısınmada — yeni görülen hesap, gönderim kapalı' },
+  belirsiz: { ad:'Belirsiz', ikon:'❔', renk:'var(--mt)', neden:'durumu belirsiz — toplu gönderim kapalı' },
+  acilmadi: { ad:'Açılmadı', ikon:'⬜', renk:'var(--mt)', neden:'hesap henüz açılmadı' },
+  kisitli:  { ad:'Kısıtlı',  ikon:'⛔', renk:'var(--er)', neden:'kısıtlı — itiraz / geri açılma bekleniyor' }
+};
+// Tek tek, ONAYLA gönderime açık durumlar (toplu yine kapalı). Kapı, native retry ve listeler buradan okur.
+const HAM_TEKIL_ONAY = ['belirsiz'];
+const HAM_DOGRULA_NEDEN = 'yeni hesap görünüyor, taze veriyle doğrulanmadı — önce Platformlar › ↻ Yenile, sonra durumunu seç';
+const HAM_KAYNAK_AD = { tohum:'ilk kurulum', otomatik:'otomatik', insan:'elle', oneri:'öneriden, elle onaylandı' };
+const HAM_IGTT_UYARI = 'Instagram/TikTok hedefi: çerçevesiz ham video, hashtag ve instagram_title/tiktok_title alanları olmadan gider.';
+const HAM_N8N_NOT = 'Bu işaretler yalnız paneli bağlar; n8n bunu bilmez.';
+// açık matris kapları · kısıtlı hücrenin bekleyen plan ölçümü · son TAZE hesap listesi · bozuk depo bildirildi mi
+const HAM = { kaplar:new Set(), plan:{}, tazeListe:null, bozuk:false };
+
+function hamPlat(plat){
+  const p = String(plat == null ? '' : plat).trim().toLowerCase();
+  const kisa = { ig:'instagram', yt:'youtube', tt:'tiktok', fb:'facebook', twitter:'x' };
+  return Object.prototype.hasOwnProperty.call(kisa, p) ? kisa[p] : p;
+}
+function hamAnahtar(profil, plat){ return hsAnahtar(String(profil == null ? '' : profil).trim(), hamPlat(plat)); }
+function hamVarsayilan(p){ return HAM_KATI.includes(p) ? 'belirsiz' : 'hazir'; }
+function hamPlatAd(p){ return HAM_PLATLAR.includes(p) ? HS_PLAT_AD[p] : String(p || '?'); }
+function hamDurumGecerli(d){ return Object.prototype.hasOwnProperty.call(HAM_DURUM, d); }
+function hamDurumNeden(d){ return d === 'dogrula' ? HAM_DOGRULA_NEDEN : hamDurumGecerli(d) ? HAM_DURUM[d].neden : 'hesap durumu okunamadı'; }
+function hamDurumAd(d){ return d === 'dogrula' ? 'doğrulanmadı' : hamDurumGecerli(d) ? HAM_DURUM[d].ad.toLocaleLowerCase('tr-TR') : 'okunamadı'; }
+
+// BOZUK depo FIRLATIR: "kayıt yok" sanıp üstüne yazmak kısıtlı işaretlerini silerdi.
+function hamHesapOku(){
+  const ham = localStorage.getItem(HAM_HESAP_ANAHTAR);
+  if (ham === null || ham === undefined) return { v:1, tohum:0, h:{} };
+  let o = null; try { o = JSON.parse(ham); } catch(e){}
+  if (!o || typeof o !== 'object' || Array.isArray(o) || !o.h || typeof o.h !== 'object' || Array.isArray(o.h))
+    throw new Error('Hesap durumu deposu bozuk ('+HAM_HESAP_ANAHTAR+')');
+  return { v:1, tohum:Number(o.tohum) || 0, h:o.h };
+}
+// Yalnız değişen hücreler, TAZE okunan deponun üzerine yazılır (iki sekme birbirini ezmesin).
+function hamHesapYaz(degisen, tohum){
+  try {
+    const depo = hamHesapOku();
+    Object.keys(degisen || {}).forEach(k => { depo.h[k] = degisen[k]; });
+    if (tohum && !depo.tohum) depo.tohum = tohum;
+    localStorage.setItem(HAM_HESAP_ANAHTAR, JSON.stringify({ v:1, tohum:depo.tohum, h:depo.h }));
+    return true;
+  } catch(e){ console.warn('[HAM] depo yazılamadı:', e.message); return false; }
+}
+function hamKayit(d, id, handle, ilk, t, not, kaynak){
+  return { d, id:String(id || ''), handle:String(handle || ''), ilk:Number(ilk) || 0, t:Number(t) || 0, not:String(not || ''), kaynak };
+}
+function hamNotEkle(eski, yeni){
+  const m = [String(eski || '').trim(), String(yeni || '').trim()].filter(Boolean).join(' | ');
+  return m.length > 300 ? '…' + m.slice(-299) : m;
+}
+// { d, kayit, tohum } — kayıt yoksa varsayılan. Depo okunamazsa FIRLATIR (kapı karar verir).
+function hamHesapDurum(profil, plat){
+  const p = hamPlat(plat), k = hamAnahtar(profil, p), depo = hamHesapOku(), h = depo.h;
+  const kayit = (k && Object.prototype.hasOwnProperty.call(h, k) && h[k] && typeof h[k] === 'object') ? h[k] : null;
+  // Tanınmayan durum (yeni sürümün yazdığı, eski sekmenin bilmediği) açık sayılmaz
+  return { d: kayit ? (hamDurumGecerli(kayit.d) ? kayit.d : 'belirsiz') : hamVarsayilan(p), kayit, tohum: depo.tohum };
+}
+// İKİ DEDEKTÖR farklı tazelikte: htTara hesap değişimini HER veride görür, hamHesapTara yalnız tazede yazar.
+// Aradaki pencerede hücre eski hesabın 'hazir' kaydıyla kalıp yeni hesaba toplu gönderimi açardı. Depoya YAZMAZ.
+function hamKimlikSuphe(profil, p, kayit, tohum){
+  const k = hamAnahtar(profil, p); if (!k) return false;
+  const bag = hamBagliKimlik(String(profil == null ? '' : profil).trim(), p);
+  const bek = hdOku()[k];
+  if (!kayit) return !!(tohum && (bek || bag));      // tohumdan sonra belirmiş, henüz taranmamış hesap
+  // AYNI ADLA yeniden açılan hesap: htTara ada bakar, yalnız kalıcı kimlik ele verir (önbellekteki liste de)
+  if (kayit.id && bag && bag.id && kayit.id !== bag.id && !hamTohumBekler(kayit, bag.h)) return true;
+  if (!bek) return false;
+  // Taze listedeki hesap kayıtla aynıysa eskimiş bekleyen kayıt hücreyi kilitlemez
+  if (bag && HAM.tazeListe && HAM.tazeListe === S.uploadPostAccounts
+      && ((kayit.id && bag.id) ? kayit.id === bag.id : kayit.handle === bag.h)) return false;
+  return (kayit.id && bek.yeniId) ? kayit.id !== bek.yeniId : kayit.handle !== bek.yeni;
+}
+// Henüz taze veriyle doğrulanmamış tohum kaydı (t=0): temeldeki id eski bir taramadan kalma olabilir;
+// ad aynıysa hesap aynı sayılır, yoksa ilk ↻ bütün kanalları topluca ısınmaya alırdı.
+function hamTohumBekler(kayit, handle){ return kayit.kaynak === 'tohum' && !Number(kayit.t) && !!kayit.handle && kayit.handle === handle; }
+// Kapının ve ekranların gördüğü durum: kayıt + kimlik şüphesi ('dogrula'). Kısıtlı/açılmadı her zaman önce gelir.
+function hamEtkinDurum(profil, plat){
+  const p = hamPlat(plat), o = hamHesapDurum(profil, p);
+  if (o.d === 'kisitli' || o.d === 'acilmadi' || !HAM_PLATLAR.includes(p)) return o;
+  return hamKimlikSuphe(profil, p, o.kayit, o.tohum) ? Object.assign({}, o, { d:'dogrula' }) : o;
+}
+// Ekranlar için: istisna fırlatmaz. Depo okunamazsa IG/TikTok 'hata' (kapalı); ötekiler bugünkü davranış,
+// AMA bozuk metinde kapalı olduğu okunabilen hücre kapalı kalır (kısıt işareti sessizce açılmasın).
+function hamDurumGuvenli(profil, plat){
+  try { return hamEtkinDurum(profil, plat).d; }
+  catch(e){
+    console.warn('[HAM] durum:', e.message); hamBozukBildir();
+    const p = hamPlat(plat), r = hamKurtarOku()[hamAnahtar(profil, p)], d = r ? r.d : '';
+    if (d === 'kisitli' || d === 'acilmadi') return d;
+    return HAM_KATI.includes(p) ? 'hata' : (d || 'hazir');
+  }
+}
+// Bozuk depo metninden KAPALI hücre kayıtları (hazir alınmaz: yalnız kapatan yönde kullanılır).
+function hamKurtar(metin){
+  const out = {}, s = String(metin || '');
+  const re = /"((?:[^"\\]|\\.)+\|(?:instagram|youtube|tiktok|facebook|x))":\{"d":"(isinma|belirsiz|acilmadi|kisitli)"((?:,"[a-z]+":(?:"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?))*)/g;
+  for (let m; (m = re.exec(s)); ){
+    let k, r = {};
+    try { k = JSON.parse('"'+m[1]+'"'); } catch(e){ continue; }
+    try { r = JSON.parse('{"d":""'+m[3]+'}'); } catch(e){}
+    out[k] = hamKayit(m[2], r.id, r.handle, r.ilk, r.t, hamNotEkle(r.not, 'bozuk depodan kurtarıldı'), r.kaynak || 'insan');
+  }
+  return out;
+}
+function hamKurtarOku(){ try { return hamKurtar(localStorage.getItem(HAM_HESAP_ANAHTAR)); } catch(e){ return {}; } }
+// Bozuk depo sessiz kalmasın: oturumda BİR kez log + bildirim; zil depo onarılana kadar durur.
+function hamBozukBildir(){
+  if (HAM.bozuk) return;
+  HAM.bozuk = true;
+  try {
+    addLog('err','sistem','Hesap durumu deposu okunamıyor — okunabilen kısıtlı/açılmadı işaretleri uygulanıyor, ötekiler uygulanamıyor (Platformlar › 🚦 Hesap Durumu)');
+    toast('⛔ Hesap durumu deposu okunamıyor — bazı kısıtlı işaretleri uygulanamayabilir. Platformlar › 🚦 Hesap Durumu','err',10000);
+    hamBozukZil(); notifKaydet(); notifRender();
+  } catch(e){}
+}
+function hamBozukZil(){
+  notifEkle('ham-bozuk','⛔','Hesap durumu deposu bozuk', 'Kısıtlı işaretlerinin bir bölümü uygulanamayabilir — Platformlar › 🚦 Hesap Durumu › Depoyu ayır', 'platformlar');
+}
+
+// ── İçerik tarihi: YALNIZ kaynak tarihi (Sheet created-at / OpusClip createdAt). Plan, kuyruk ve
+// yayın tarihi yedek DEĞİL: geleceğe planlanmış eski içerik "yeni" görünürdü.
+// TR biçimi ÖNCE: V8 '12.05.2026'yı 5 Aralık okur, 12 Mayıs'ın içeriği kesimi geçerdi.
+// Çözülemeyen, gün/ay sırası belirsiz (12/05/2026) ve gelecekteki değer = 0 (tarihsiz).
+function hamIcerikTs(v){
+  let t = 0;
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return 0;
+  if (/^\d+$/.test(s)){
+    const n = Number(s);
+    t = n >= 1e12 ? n : (n >= 1e9 && n < 1e11 ? n * 1000 : 0);
+  } else if (/^\d{1,2}\.\d{1,2}\.\d{4}/.test(s)){
+    const m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:[ ,T]+(\d{1,2})[:.](\d{2}).*)?$/);
+    if (m && +m[1] <= 31 && +m[2] <= 12) t = gcZaman({ t: m[1]+'.'+m[2]+'.'+m[3]+' '+(m[4] || '0')+':'+(m[5] || '00') });
+  } else if (/^\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}/.test(s)){
+    t = 0;
+  } else t = Date.parse(s) || 0;
+  return (t > 0 && t <= Date.now() + 2*86400000) ? t : 0;
+}
+function hamIcerikSinif(ts){
+  const n = Number(ts);
+  if (ts === null || ts === undefined || !isFinite(n) || n <= 0) return 'tarihsiz';
+  return n < FUTBOL_GECIS_TS ? 'eski' : '';
+}
+// Futbol öncesi kuralı: IG/TikTok'ta HER ZAMAN; ötekilerde yalnız hesap geçişten SONRA görüldüyse.
+function hamIcerikKural(profil, plat){
+  const p = hamPlat(plat);
+  if (HAM_KATI.includes(p)) return true;
+  if (!HAM_PLATLAR.includes(p)) return false;
+  const { kayit } = hamHesapDurum(profil, p);
+  return !!(kayit && Number(kayit.ilk) >= FUTBOL_GECIS_TS);
+}
+
+// ── TEK KAPI ────────────────────────────────────────────────────────────
+// Dönüş {ok:true} ya da {ok:false, sebep:'hesap-kilit'|'futbol-oncesi', mesaj}. İstisna ASLA dışarı
+// çıkmaz: kapı hatası IG/TikTok'ta kapalı, ötekilerde bugünkü davranış (uyarıyla).
+function hamGonderimKapisi(profil, plat, it, secenek){
+  try { return hamKapiKarar(profil, hamPlat(plat), it || {}, secenek || {}); }
+  catch(e){
+    console.warn('[HAM] gönderim kapısı:', (e && e.message) || e);
+    // Platform bile çözülemiyorsa kapalı. Bozuk depoda okunabilen kısıt işareti YT/FB/X'te de geçerli (hamDurumGuvenli).
+    let d = 'hata';
+    try { d = hamDurumGuvenli(profil, plat); if (d === 'hazir' && HAM_KATI.includes(hamPlat(plat))) d = 'hata'; } catch(x){}
+    return d === 'hazir' ? { ok:true, denetlenemedi:true }
+      : { ok:false, sebep:'hesap-kilit', durum:d, mesaj: d === 'hata'
+          ? 'Hesap durumu denetlenemedi (hesap-kilit) — güvenli tarafta kalındı, gönderilmedi'
+          : 'Hesap durumu kapalı (hesap-kilit): '+hamDurumNeden(d)+' → Platformlar › 🚦 Hesap Durumu' };
+  }
+}
+function hamKapiKarar(profil, p, it, secenek){
+  if (!HAM_PLATLAR.includes(p)) return { ok:true };
+  const d = hamEtkinDurum(profil, p).d;
+  const yer = String(profil || '(profilsiz)') + ' · ' + hamPlatAd(p);
+  const kilit = () => ({ ok:false, sebep:'hesap-kilit', durum:d, mesaj:'Hesap durumu kapalı (hesap-kilit): '+yer+' '+hamDurumNeden(d)+' → Platformlar › 🚦 Hesap Durumu' });
+  const onayGerek = d !== 'hazir';
+  // kisitli / acilmadi / isinma / doğrulanmamış hücre onayla da AÇILMAZ; yalnız 'belirsiz' tekil onaylı
+  if (onayGerek && !(HAM_TEKIL_ONAY.includes(d) && secenek.tekil === true)) return kilit();
+  const sinif = (it._eskiOnay !== true && hamIcerikKural(profil, p)) ? hamIcerikSinif(it._icerikTs) : '';
+  if (sinif) return { ok:false, sebep:'futbol-oncesi', durum:d,
+    mesaj:(sinif === 'eski' ? 'Futbol geçişi öncesi içerik' : 'Kaynak tarihi bilinmeyen içerik')+' (futbol-oncesi): '+yer+' hesabına gönderilmez' };
+  if (onayGerek && it._hamOnay !== true){
+    if (!confirm(yer+' '+hamDurumNeden(d)+'.\n\nBu TEK gönderim yine de yapılsın mı?'
+        + (HAM_KATI.includes(p) ? '\n\n'+HAM_IGTT_UYARI : ''))){ const k = kilit(); k.vazgecildi = true; return k; }
+    it._hamOnay = true;       // aynı öğenin taze linkle ikinci denemesinde yeniden sorulmaz
+  }
+  return { ok:true };
+}
+// posts/retry aynı isteğin BÜTÜN başarısız platformlarını yeniden dener: aynı reqId/jobId'li satırlar
+// birlikte denetlenir, yoksa YouTube satırındaki düğme kısıtlı Instagram'ı da yeniden gönderirdi.
+function hamNativeKapisi(it){
+  const ayni = [it].concat((YD.items || []).filter(x => x && x !== it
+    && ((it.reqId && x.reqId === it.reqId) || (it.jobId && x.jobId === it.jobId))));
+  // Hücre HAM platform adından: YD_PLATMAP Threads'i IG, LinkedIn'i FB sayıyor; kardeş Threads satırı
+  // YouTube'un yeniden denemesini "Instagram kapalı" diye durdururdu.
+  const pl = x => hamPlat(x.platHam || x.plat);
+  const yer = x => String(x.profile || '(profilsiz)')+' · '+hamPlatAd(pl(x));
+  const kilit = m => ({ ok:false, sebep:'hesap-kilit', mesaj:'Hesap durumu kapalı (hesap-kilit): '+m });
+  if (ayni.some(x => !String(x.profile || '').trim())) return kilit('satırın profil adı yok, hangi hesabın yeniden deneneceği bilinmiyor');
+  const kapali = ayni.find(x => ['kisitli','acilmadi','hata'].includes(hamDurumGuvenli(x.profile, pl(x))));
+  if (kapali) return kilit('bu istek '+yer(kapali)+' hücresini de yeniden dener; '+hamDurumNeden(hamDurumGuvenli(kapali.profile, pl(kapali))));
+  // Geçmiş penceresi kırpıksa kenardaki satırın kardeşi pencerenin DIŞINDA kalmış olabilir: profilde
+  // kısıtlı hücre varsa yeniden denenmez (kardeşler aynı saatlerde düşer, 48 saat payı yeter).
+  if (YD.kirpik || YD.yarim){
+    const zamanlar = (YD.items || []).filter(x => x.status !== 'scheduled').map(x => Date.parse(x.time) || 0).filter(Boolean);
+    const t = Date.parse(it.time) || 0, kenarda = !t || !zamanlar.length || t - Math.min(...zamanlar) < 2*86400000;
+    const gorulen = new Set(ayni.map(pl));
+    const risk = kenarda && HAM_PLATLAR.find(p => {
+      if (gorulen.has(p)) return false;
+      const d = hamDurumGuvenli(it.profile, p);
+      return d === 'kisitli' || (d === 'acilmadi' && !!hamBagliKimlik(it.profile, p));
+    });
+    if (risk) return kilit('geçmiş penceresi kırpık, bu isteğin '+hamPlatAd(risk)+' kolu olup olmadığı görülemiyor ve '+it.profile+' · '+hamPlatAd(risk)+' kapalı (derinliği büyütüp yeniden dene)');
+  }
+  const soru = [];
+  for (const x of ayni.filter(y => y === it || y.status === 'failed')){
+    // Tekil onay bir kez, hepsi için birden sorulur → kapıya "onaylı" kopya verilir.
+    const k = hamGonderimKapisi(x.profile, pl(x), { _icerikTs:x._icerikTs, _eskiOnay:x._eskiOnay, _hamOnay:true }, { tekil:true });
+    if (!k.ok) return k;
+    const d = hamDurumGuvenli(x.profile, pl(x));
+    if (x._hamOnay !== true && HAM_TEKIL_ONAY.includes(d)) soru.push(yer(x)+' '+hamDurumNeden(d));
+  }
+  if (soru.length && !confirm('Upload-Post yeniden denemesi şu hücreleri de kapsıyor:\n\n'+soru.join('\n')+'\n\nYine de yeniden denensin mi?'))
+    return { ok:false, sebep:'hesap-kilit', vazgecildi:true, mesaj:'Hesap durumu kapalı (hesap-kilit): onay verilmedi' };
+  return { ok:true };
+}
+// Toplu hedeften kapalı hücreleri ayırır: yalnız 'hazir' açıktır.
+function hamPlatSuz(profil, platlar){
+  const out = { acik:[], kapali:[] };
+  (platlar || []).forEach(plat => {
+    const p = hamPlat(plat);
+    const d = HAM_PLATLAR.includes(p) ? hamDurumGuvenli(profil, p) : 'hazir';
+    if (d === 'hazir') out.acik.push(plat);
+    else out.kapali.push({ plat, durum:d, neden:hamDurumNeden(d) });
+  });
+  return out;
+}
+// Adayları içerik tarihine göre ayırır (profil verilmezse adayın _profil'i). Kural yoksa hepsi geçer.
+function hamSuz(adaylar, plat, profil){
+  const out = { gecen:[], eski:[], tarihsiz:[] };
+  const onb = new Map();
+  (adaylar || []).forEach(a => {
+    const p = hamPlat(plat || a.plat), u = profil || a._profil || a.profile || '', k = u+'|'+p;
+    if (!onb.has(k)){
+      let kural = HAM_KATI.includes(p);
+      try { kural = hamIcerikKural(u, p); } catch(e){ console.warn('[HAM] süzgeç:', e.message); }
+      onb.set(k, kural);
+    }
+    const s = (onb.get(k) && a._eskiOnay !== true) ? hamIcerikSinif(a._icerikTs) : '';
+    (s ? out[s] : out.gecen).push(a);
+  });
+  return out;
+}
+// Kapı retleri 'cift' gibi AYRI sayılır — koruma çalışması arıza gibi görünmesin.
+function hamRetMi(s){ return !!s && (s.sebep === 'hesap-kilit' || s.sebep === 'futbol-oncesi'); }
+function hamRetYeni(){ return { n:0, kilit:0, eski:0, mesaj:'' }; }
+function hamRetSay(sayac, s){ sayac.n++; if (s.sebep === 'hesap-kilit') sayac.kilit++; else sayac.eski++; if (!sayac.mesaj) sayac.mesaj = s.mesaj || ''; }
+function hamRetOzet(sayac){
+  return (sayac.kilit ? ' · '+sayac.kilit+' hesap durumu kapalı' : '') + (sayac.eski ? ' · '+sayac.eski+' futbol öncesi/tarihsiz' : '');
+}
+function hamIgttMi(platlar){ return (platlar || []).some(p => HAM_KATI.includes(hamPlat(p))); }
+function hamIgttHTML(platlar){
+  return hamIgttMi(platlar) ? '<div style="font-size:11.5px;color:#f5a623;margin-top:6px">⚠ '+esc0(HAM_IGTT_UYARI)+'</div>' : '';
+}
+function hamKapaliHTML(kapali){
+  if (!kapali || !kapali.length) return '';
+  return '<div style="font-size:11.5px;color:#f5a623;margin-top:6px;line-height:1.6">'
+    + kapali.map(k => '<div>🚦 <b>'+esc0(hamPlatAd(hamPlat(k.plat)))+'</b> hedef dışı: '+esc0(k.neden)+'</div>').join('')
+    + '<div style="color:var(--mt)">Durum: Platformlar › 🚦 Hesap Durumu</div></div>';
+}
+
+// ── Tarama: tohum + yeni hesap algısı ───────────────────────────────────
+// temelGoruntu: htTara'dan ÖNCEKİ op_hesap_temel (htTara yeni platformu sessizce temel yazıyor).
+// TOHUM bir kez: temelde olan hesap YT/FB/X'te 'hazir'; IG/TikTok'ta 'belirsiz' — kısıtlanmış hesap
+// Upload-Post'ta hâlâ bağlı görünebilir, "bağlı = sağlam" denemez. Temel DOLUYSA temelde olmayan hesap
+// YENİDİR: tazede ısınmaya alınır, taze değilse kayıt yazılmaz (hamKimlikSuphe kapalı tutar). Temel
+// BOŞSA (yeni tarayıcı) eski/yeni ayırt edilemez: ilk koşuda bağlı görünen hesap temeldeki gibi tohumlanır.
+// GEÇİŞ yalnız taze===true: bayat önbellek eski kimliği gösterip 'hazir' hücreyi geri kilitlerdi.
+function hamHesapTara(raw, taze, temelGoruntu){
+  const profs = (raw && Array.isArray(raw.profiles)) ? raw.profiles : [];
+  if (!profs.length) return [];
+  const depo = hamHesapOku();
+  if (depo.tohum && taze !== true) return [];
+  const temel = temelGoruntu || htOku(), simdi = Date.now();
+  const gor = {};
+  profs.forEach(pr => {
+    const u = pr && pr.username; if (!u) return;
+    const sa = pr.social_accounts || pr.socialAccounts || {};
+    Object.keys(sa).forEach(ham => {
+      const p = RAP_HAREKET_NP[String(ham).toLowerCase()];
+      if (!HAM_PLATLAR.includes(p)) return;
+      const k = hamAnahtar(u, p), kim = htKimlik(sa[ham]);
+      if (k && kim && !gor[k]) gor[k] = { u:String(u).trim(), p, h:kim.h, id:kim.id };
+    });
+  });
+  const degisen = {}, yeniler = [], korunan = [];
+  if (!depo.tohum){
+    Object.keys(temel).forEach(k => {
+      const p = k.slice(k.lastIndexOf('|') + 1), b = temel[k] || {};
+      if (HAM_PLATLAR.includes(p) && !depo.h[k]) degisen[k] = hamKayit(hamVarsayilan(p), b.id, b.h, 0, 0, '', 'tohum');
+    });
+    if (!Object.keys(temel).length) Object.keys(gor).forEach(k => {
+      if (!depo.h[k] && !degisen[k]) degisen[k] = hamKayit(hamVarsayilan(gor[k].p), gor[k].id, gor[k].h, 0, 0, '', 'tohum');
+    });
+  }
+  if (taze === true) Object.keys(gor).forEach(k => {
+    const g = gor[k], rec = degisen[k] || depo.h[k] || null;
+    let farkli;
+    if (!rec || (!rec.id && !rec.handle)) farkli = true;                     // kimliği hiç görülmemiş hücre
+    else if (rec.id && g.id) farkli = rec.id !== g.id && !hamTohumBekler(rec, g.h);   // kalıcı kimlik varsa o belirler
+    else farkli = rec.handle !== g.h && ((temel[k] && temel[k].eskiler) || []).indexOf(g.h) < 0;
+    if (!farkli){
+      // Aynı hesap: eksik id tamamlanır, ad değişikliği izlenir; DURUMA dokunulmaz. Tohum kaydı ilk tazede
+      // doğrulanmış sayılır (t): bundan sonra aynı adda farklı id yeni hesaptır.
+      if (hamTohumBekler(rec, g.h)){ degisen[k] = Object.assign({}, rec, { id: g.id || rec.id, t:simdi }); return; }
+      if ((rec.id && rec.id === g.id && rec.handle !== g.h) || (!rec.id && g.id && rec.handle === g.h))
+        degisen[k] = Object.assign({}, rec, { id: rec.id || g.id, handle: g.h });
+      return;
+    }
+    if (rec && (rec.d === 'kisitli' || rec.d === 'acilmadi')){
+      // Kısıtlı/açılmadı kendiliğinden ASLA yükselmez; yalnız yeni kimlik not edilir.
+      degisen[k] = Object.assign({}, rec, { id:g.id, handle:g.h, ilk:simdi, t:simdi,
+        not: hamNotEkle(rec.not, 'yeni kimlik @'+g.h+' görüldü ('+new Date(simdi).toLocaleDateString('tr')+'), durum korundu') });
+      korunan.push(g); return;
+    }
+    degisen[k] = hamKayit('isinma', g.id, g.h, simdi, simdi,
+      rec ? hamNotEkle(rec.not, 'önceki: '+rec.d+' ('+(rec.kaynak || '?')+')'+(rec.handle ? ' @'+rec.handle : '')) : '', 'otomatik');
+    yeniler.push(g);
+  });
+  if (depo.tohum && !Object.keys(degisen).length) return [];
+  if (!hamHesapYaz(degisen, depo.tohum ? 0 : simdi)){
+    addLog('err','uploadpost','Hesap durumu yazılamadı (tarayıcı depolaması) — yeni hesap koruması bu turda kaydedilmedi');
+    return [];
+  }
+  korunan.forEach(g => addLog('warn','uploadpost','Hesap durumu: '+g.u+' ['+g.p+'] yeni kimlik @'+g.h+' — kapalı durum KORUNDU'));
+  if (yeniler.length){
+    yeniler.forEach(g => addLog('warn','uploadpost','Yeni hesap görüldü, ısınmaya alındı: '+g.u+' ['+g.p+'] @'+g.h));
+    toast('🚦 '+yeniler.length+' yeni hesap ısınmaya alındı — gönderim kapalı (Platformlar › Hesap Durumu)', 'warn', 8000);
+    try { NOTIF.seen.delete('ham-isinma'); hamIsinmaBildir(); notifKaydet(); notifRender(); } catch(e){}
+  }
+  hamHesapCizAcik();
+  return yeniler;
+}
+// Zil: otomatik ısınmaya alınan hücre kaldıkça durur; kullanıcı durumu seçince kalkar.
+function hamIsinmaBildir(){
+  let n = 0;
+  try { const h = hamHesapOku().h; n = Object.keys(h).filter(k => h[k] && h[k].d === 'isinma' && h[k].kaynak === 'otomatik').length; }
+  catch(e){ hamBozukBildir(); hamBozukZil(); return; }
+  HAM.bozuk = false; notifSil('ham-bozuk');
+  if (n) notifEkle('ham-isinma','🚦', n+' yeni hesap ısınmada — gönderim kapalı', 'Platformlar › 🚦 Hesap Durumu\'nda durumu seç', 'platformlar');
+  else notifSil('ham-isinma');
+}
+// Yedek geri yükleme: kısıtlayıcı durum korunur. ÖNCE KİMLİK: iki taraf farklı hesabı anlatıyorsa (ya da
+// yedek hangi hesabı anlattığını söylemiyorsa) daha kapalı olan kazanır — eski hesabın 'hazir' onayı yeni
+// hesabı açmasın. Aynı hesapta tohum insan kararına yol verir, yoksa yeni olan kazanır.
+function hamHesapYedekBirlestir(yedekMetin){
+  let y = null; try { y = JSON.parse(yedekMetin); } catch(e){}
+  if (!y || typeof y !== 'object' || !y.h || typeof y.h !== 'object' || Array.isArray(y.h)) return;   // bozuk yedek diski ezmez
+  let depo; try { depo = hamHesapOku(); } catch(e){ depo = { v:1, tohum:0, h:{} }; }
+  const sira = { hazir:0, belirsiz:1, isinma:2, acilmadi:3, kisitli:4 };
+  const kat = r => (r && sira[r.d] !== undefined) ? sira[r.d] : -1;
+  Object.keys(y.h).forEach(k => {
+    const a = depo.h[k], b = y.h[k];
+    if (kat(b) < 0) return;
+    if (kat(a) < 0){ depo.h[k] = b; return; }
+    const bos = r => !r.id && !r.handle;
+    const ayni = bos(a) || ((a.id && b.id) ? a.id === b.id : (!!a.handle && a.handle === b.handle));
+    let sec;
+    if (kat(a) >= 3 || kat(b) >= 3 || !ayni) sec = kat(b) > kat(a) ? b : a;
+    else if ((a.kaynak === 'tohum') !== (b.kaynak === 'tohum')) sec = a.kaynak === 'tohum' ? b : a;
+    else sec = (Number(b.t) || 0) > (Number(a.t) || 0) ? b : a;
+    depo.h[k] = Object.assign({}, sec, { ilk: Math.max(Number(a.ilk) || 0, Number(b.ilk) || 0) },
+      ayni ? {} : { id:a.id, handle:a.handle });          // son görülen kimlik DİSKTEKİ
+  });
+  localStorage.setItem(HAM_HESAP_ANAHTAR, JSON.stringify({ v:1, tohum: depo.tohum || Number(y.tohum) || 0, h: depo.h }));
+}
+
+// ── Hesap Değişim ile bağ: hücre 'hazir' değilse taşıma yok ─────────────
+function hamHdKapali(d){
+  const s = hamDurumGuvenli(d.profil, d.plat);
+  return s === 'hazir' ? null : { durum:s, neden:hamDurumNeden(s) };
+}
+function hamHdOzet(liste){
+  const o = { n:(liste || []).length, acik:0, kisitli:0, bekler:0, dogrula:0 };
+  (liste || []).forEach(d => { const k = hamHdKapali(d); o[!k ? 'acik' : k.durum === 'kisitli' ? 'kisitli' : k.durum === 'dogrula' ? 'dogrula' : 'bekler']++; });
+  return o;
+}
+// Zil ve Aksiyon Merkezi metni: kısıtlı hücrede taşıma ÖNERİLMEZ.
+function hamHdZilMetni(o){
+  return [ o.acik ? 'Eski short\'lar yeni hesaba yeniden planlanabilir' : '',
+           o.dogrula ? o.dogrula+' hücre taze veriyle doğrulanmadı: önce Platformlar › ↻ Yenile' : '',
+           o.bekler ? o.bekler+' hücre hazır değil: önce 🚦 Hesap Durumu' : '',
+           o.kisitli ? o.kisitli+' kısıtlı hücre bekliyor: itiraz / geri açılma' : '' ].filter(Boolean).join(' · ');
+}
+function hamHdIpucu(o){
+  if (o.kisitli && o.kisitli === o.n) return 'bekliyor: itiraz / geri açılma';
+  return 'Platformlar\'da incele' + (o.kisitli ? ' · '+o.kisitli+' kısıtlı: itiraz / geri açılma bekliyor' : '');
+}
+
+// hdAc / hdPlanla girişi: kapalıysa NEDENİNİ söyler, true döner.
+function hamHdDur(d){
+  const kapali = hamHdKapali(d);
+  if (!kapali) return false;
+  const m = d.profil+' · '+hamPlatAd(hamPlat(d.plat))+': '+kapali.neden
+    + (kapali.durum === 'kisitli' ? '. Taşıma yapılmaz.' : kapali.durum === 'dogrula' ? '.' : '. Önce Platformlar › 🚦 Hesap Durumu\'nda "Hazır" yap.');
+  toast('⛔ '+m,'warn',9000); addLog('info','uploadpost','Yeniden planlama yapılmadı: '+m);
+  return true;
+}
+// hdYoksay bekleyen kaydı siler: kayıt hâlâ eski hesaba aitse 'doğrula' kilidi kalkar ve hücre yeni hesap için
+// 'hazir' görünürdü. Kullanıcı değişimi kabul ettiyse hücre yeni kimlikle ısınmaya alınır.
+function hamYoksayGerek(d){ return hamDurumGuvenli(d.profil, d.plat) === 'dogrula'; }
+function hamYoksayIsle(d, yeniId){
+  const simdi = Date.now();
+  let yazildi = false;
+  try {
+    const r = hamHesapDurum(d.profil, d.plat).kayit;
+    yazildi = hamHesapYaz({ [hamAnahtar(d.profil, d.plat)]: hamKayit('isinma', yeniId, d.yeni, simdi, simdi,
+      hamNotEkle(r && r.not, 'önceki: '+(r ? r.d : 'kayıt yok')+', hesap değişimi yok sayıldı @'+d.eski+' → @'+d.yeni), 'otomatik') });
+  } catch(e){ console.warn('[HAM] yoksay:', e.message); }
+  if (!yazildi){ toast('✕ Hesap durumu kaydedilemedi — '+d.profil+' · '+hamPlatAd(hamPlat(d.plat))+' değişimi yok sayılmadı','err',8000); return false; }
+  try { hamIsinmaBildir(); notifKaydet(); notifRender(); } catch(e){}
+  hamHesapCizAcik();
+  return true;
+}
+// ── Ekran: profil × 5 platform matrisi (Platformlar içinde, satır içi) ──
+// hamHesapCiz(kapId) her kaba çizilebilir (Ham Klipler sayfası da kullanacak).
+function hamHesapAc(){
+  const kutu = document.getElementById('plat-ham'); if (!kutu) return;
+  if (kutu.innerHTML){ hamHesapKapat('plat-ham'); return; }      // ikinci basış kapatır
+  hamHesapCiz('plat-ham');
+}
+function hamHesapKapat(kapId){ HAM.kaplar.delete(kapId); const e = document.getElementById(kapId); if (e) e.innerHTML = ''; }
+function hamHesapCizAcik(){
+  [...HAM.kaplar].forEach(id => {
+    try { if (document.getElementById(id)) hamHesapCiz(id); else HAM.kaplar.delete(id); }
+    catch(e){ console.warn('[HAM] çizim:', e.message); }
+  });
+}
+// Son yayın hatası hesap kısıtını mı söylüyor? YALNIZ ÖNERİ — 'kisitli' otomatik yazılmaz.
+function hamKisitOnerisi(profil, p){
+  const g = PLAT_HATA[phAnahtar(profil, phPlatNormal(p))];
+  if (g && g.sonHata && ydHesapKisitiMi(g.sonHata) && !(g.sonBasari && g.sonBasari >= g.sonZaman)) return String(g.sonHata);
+  let son = null;
+  (YD.items || []).forEach(x => {
+    if (String(x.profile || '').trim() !== profil || hamPlat(x.platHam || x.plat) !== p) return;
+    if (x.status !== 'failed' && x.status !== 'published') return;
+    const t = Date.parse(x.time) || 0;
+    if (!son || t > son.t) son = { t, x };
+  });
+  return (son && son.x.status === 'failed' && ydHesapKisitiMi(son.x.error)) ? String(son.x.error) : '';
+}
+function hamBagliKimlik(profil, p){
+  // Platformlar bu oturumda açılmadıysa panel önbelleğindeki liste: yeni kimliği o da taşıyabilir
+  const raw = S.uploadPostAccounts || (S._panelCache && S._panelCache.accounts) || null;
+  const pr = (raw && Array.isArray(raw.profiles)) ? raw.profiles.find(x => x && x.username === profil) : null;
+  const sa = (pr && (pr.social_accounts || pr.socialAccounts)) || {};
+  for (const ham of Object.keys(sa)){
+    if (RAP_HAREKET_NP[String(ham).toLowerCase()] !== p) continue;
+    const kim = htKimlik(sa[ham]); if (kim) return kim;
+  }
+  return null;
+}
+// [{profil, hucre:[{p, d, kayit, bagli, kim, oneri}]}]
+function hamHesapMatris(){
+  const depo = hamHesapOku(), raw = S.uploadPostAccounts;
+  const adlar = new Set(((raw && raw.profiles) || []).map(p => String((p && p.username) || '').trim()).filter(Boolean));
+  Object.keys(depo.h).forEach(k => { const i = k.lastIndexOf('|'); if (i > 0 && HAM_PLATLAR.includes(k.slice(i + 1))) adlar.add(k.slice(0, i)); });
+  return [...adlar].sort((a,b) => a.localeCompare(b, 'tr')).map(profil => {
+    const bagli = pdBagliPlatformlar(profil);
+    return { profil, hucre: HAM_PLATLAR.map(p => {
+      const { d, kayit } = hamHesapDurum(profil, p);
+      return { p, d, kayit, suphe: hamEtkinDurum(profil, p).d === 'dogrula', bagli: bagli.includes(p), kim: hamBagliKimlik(profil, p),
+               oneri: (d !== 'kisitli' && d !== 'acilmadi') ? hamKisitOnerisi(profil, p) : '' };
+    }) };
+  });
+}
+function hamHesapCiz(kapId){
+  const kap = document.getElementById(kapId); if (!kap) return;
+  HAM.kaplar.add(kapId);
+  const bas = '<div class="ct">🚦 Hesap Durumu <span style="letter-spacing:0;text-transform:none;font-weight:400;color:var(--mt)">— bu sekme '+esc0(PANEL_YAPI)+'</span>'
+    + '<button class="btn bsm" style="float:right" onclick="hamHesapKapat(\''+jsStr(kapId)+'\')">✕</button></div>'
+    + '<div style="font-size:11.5px;color:var(--mt);margin-bottom:8px;line-height:1.6">'
+    + '<b>Hazır</b> dışındaki hücreye toplu gönderim yapılmaz. <b>Belirsiz</b> hücreye tek tek, onayla gönderilebilir; <b>Isınma</b>\'daki hücreye '
+    + 'panelden gönderim yapılmaz (hesap hazır olunca "Hazır" yap). <b>Açılmadı</b> ve <b>Kısıtlı</b> hücrede hiçbir gönderim, planlama ya da taşıma önerisi çıkmaz; kısıtlı hesapta itirazın '
+    + 'sonuçlanması / hesabın geri açılması beklenir. Instagram ve TikTok\'a futbol geçişi öncesi ya da tarihsiz içerik ayrıca gönderilmez.'
+    + '<div style="margin-top:4px;color:#f5a623"><b>⚠ '+esc0(HAM_N8N_NOT)+'</b></div></div>';
+  let mat;
+  try { mat = hamHesapMatris(); }
+  catch(e){
+    kap.innerHTML = '<div class="card">'+bas+'<div class="alert aw" style="font-size:12px"><span>⚠</span><div><b>Hesap durumu deposu okunamadı.</b> '+esc0(e.message)
+      + ' — Instagram/TikTok gönderimi bu hâlde kapalıdır. <button class="btn bsm" onclick="hamHesapOnar()">Depoyu ayır ve yeniden kur</button></div></div></div>';
+    return;
+  }
+  if (!mat.length){
+    kap.innerHTML = '<div class="card">'+bas+durumHTML('kurulum',{kompakt:true, alt:'Profil listesi yok — önce ↻ Yenile\'ye bas'})+'</div>';
+    return;
+  }
+  const tarih = t => t ? new Date(t).toLocaleDateString('tr') : '';
+  const hucreHTML = (profil, c) => {
+    const meta = HAM_DURUM[c.d], k = c.kayit;
+    const ipucu = [ 'kaynak: '+(k ? (HAM_KAYNAK_AD[k.kaynak] || k.kaynak || '?') : 'kayıt yok (varsayılan)'),
+      k && k.ilk ? 'ilk görülme: '+tarih(k.ilk) : '', k && k.t ? (k.kaynak === 'tohum' ? 'taze veriyle doğrulandı: ' : 'son değişiklik: ')+tarih(k.t) : '',
+      k && k.handle ? 'kimlik: @'+k.handle : '', k && k.not ? 'not: '+k.not : '' ].filter(Boolean).join(' · ');
+    const arg = '\''+jsStr(profil)+'\',\''+jsStr(c.p)+'\'';
+    const bekle = HAM.plan[hamAnahtar(profil, c.p)];
+    return '<td style="border-left:3px solid '+meta.renk+';padding:3px 6px;vertical-align:top" title="'+esc0(ipucu)+'">'
+      + '<select style="width:100%;font-size:11.5px;padding:1px 3px" onchange="hamHesapDegis('+arg+',this.value)">'
+      + Object.keys(HAM_DURUM).map(d => '<option value="'+d+'"'+(d === c.d ? ' selected' : '')+'>'+HAM_DURUM[d].ikon+' '+HAM_DURUM[d].ad+'</option>').join('') + '</select>'
+      + '<div style="font-size:10.5px;color:'+(c.bagli ? 'var(--ok)' : 'var(--mt)')+'">'+(c.bagli ? '● bağlı'+(c.kim ? ' @'+esc0(c.kim.h.slice(0,24)) : '') : '○ bağlı değil')
+      + (k && k.ilk ? ' <span style="color:var(--mt)">ilk '+esc0(tarih(k.ilk))+'</span>' : '')+'</div>'
+      + (c.bagli && c.d === 'acilmadi' ? '<div style="font-size:10.5px;color:#f5a623;font-weight:700">bağlı görünüyor — durumu güncelle</div>' : '')
+      + (c.suphe ? '<div style="font-size:10.5px;color:#f5a623;font-weight:700" title="'+esc0(HAM_DOGRULA_NEDEN)+'">hesap yeni ya da değişmiş görünüyor — gönderim kapalı, önce ↻ Yenile</div>' : '')
+      + (c.oneri ? '<div style="font-size:10.5px;color:#f5a623" title="'+esc0(c.oneri.slice(0,200))+'">⚠ kısıtlı olabilir '
+          + '<button class="btn bsm" style="padding:0 5px;font-size:10px" onclick="hamHesapDegis('+arg+',\'kisitli\',\'oneri\')">Kısıtlı yap</button></div>' : '')
+      + (c.d === 'kisitli' ? '<div style="font-size:10.5px;color:var(--er)">itiraz / geri açılma bekleniyor</div>'
+          + '<div style="font-size:10.5px;color:var(--mt)">'+(bekle ? esc0(hamPlanMetni(bekle)) : '')
+          + ' <button class="btn bsm" style="padding:0 5px;font-size:10px" onclick="hamPlanOlc('+arg+')" title="Upload-Post\'ta bu hücre için bekleyen işleri yeniden okur (yalnız okuma)">↻ bekleyen plan</button>'
+          + ' <button class="btn bsm" style="padding:0 5px;font-size:10px" onclick="hamTakvimAc(\''+jsStr(profil)+'\')">📅 Takvim</button></div>' : '')
+      + '</td>';
+  };
+  const belirsiz = hamBelirsizListe(mat);
+  kap.innerHTML = '<div class="card">' + bas
+    + (S.uploadPostAccounts ? '' : '<div style="font-size:11.5px;color:#f5a623;margin-bottom:6px">Bağlı hesap bilgisi bu oturumda yüklenmedi — önce ↻ Yenile\'ye bas.</div>')
+    + '<div style="margin-bottom:8px"><button class="btn bg bsm" onclick="hamBelirsizHazirYap()"'+(belirsiz.liste.length ? '' : ' disabled')+'>🟢 Bağlı görünen belirsizleri hazır say ('+belirsiz.liste.length+')</button></div>'
+    + '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead style="color:var(--mt);font-size:11px"><tr><th style="text-align:left">Profil</th>'
+    + HAM_PLATLAR.map(p => '<th style="text-align:left">'+esc0(hamPlatAd(p))+'</th>').join('')+'</tr></thead><tbody>'
+    + mat.map(s => '<tr style="border-top:1px solid var(--brd)"><td style="white-space:nowrap;font-weight:600;padding:3px 6px;vertical-align:top">'+esc0(s.profil)+'</td>'
+        + s.hucre.map(c => hucreHTML(s.profil, c)).join('')+'</tr>').join('')
+    + '</tbody></table></div></div>';
+}
+// Kimliği bu işaretle İLK KEZ yazılan hücre yeni hesaptır ('açılmadı'ydı ya da tohumda yoktu): ilk görülme
+// damgalanmazsa YT/FB/X'te futbol öncesi süzgeci hiç çalışmaz, sonuç ↻'ya ne zaman basıldığına bağlı kalırdı.
+function hamIlk(eski, durum){
+  const r = eski.kayit || {};
+  const yeni = durum !== 'acilmadi' && !r.id && !r.handle && (eski.d === 'acilmadi' || !!eski.tohum);
+  return Number(r.ilk) || (yeni ? Date.now() : 0);
+}
+function hamHesapDegis(profil, plat, durum, kaynak){
+  const p = hamPlat(plat), k = hamAnahtar(profil, p);
+  if (!k || !HAM_PLATLAR.includes(p) || !hamDurumGecerli(durum)) return false;
+  const yer = profil+' · '+hamPlatAd(p);
+  let eski = null;
+  try { eski = hamHesapDurum(profil, p); }
+  catch(e){ toast('✕ '+e.message,'err',7000); hamHesapCizAcik(); return false; }
+  if (eski.d === 'kisitli' && durum !== 'kisitli'
+      && !confirm(yer+' KISITLI işaretli.\n\nHesabın kısıtı gerçekten kalktı mı (itiraz sonuçlandı / hesap geri açıldı)?\n\nDurum "'+HAM_DURUM[durum].ad+'" yapılsın mı?')){ hamHesapCizAcik(); return false; }
+  // Onay açıkken öteki sekme yazmış olabilir: kimlik ve ilk görülme TAZE kayıttan alınır
+  try { eski = hamHesapDurum(profil, p); } catch(e){ toast('✕ '+e.message,'err',7000); hamHesapCizAcik(); return false; }
+  const r = eski.kayit || {}, kim = hamBagliKimlik(profil, p) || {};
+  // Kayıtlı kimlik korunur: ekrandaki liste bayat olabilir, taze taramanın gördüğü kimliği ezmesin.
+  // 'acilmadi' = hesap yok: kimlik boşalır, sonradan görülen hesap not edilir (durum yükselmez).
+  const id = durum === 'acilmadi' ? '' : ((r.id || r.handle) ? r.id : kim.id);
+  const handle = durum === 'acilmadi' ? '' : ((r.id || r.handle) ? r.handle : kim.h);
+  if (!hamHesapYaz({ [k]: hamKayit(durum, id, handle, hamIlk(eski, durum), Date.now(), r.not, kaynak === 'oneri' ? 'oneri' : 'insan') })){
+    toast('✕ Hesap durumu kaydedilemedi (tarayıcı depolaması) — '+yer+' değişmedi','err',8000); hamHesapCizAcik(); return false;
+  }
+  addLog('info','uploadpost','Hesap durumu: '+yer+' '+eski.d+' → '+durum);
+  if (durum === 'hazir' && hamDurumGuvenli(profil, p) === 'dogrula')
+    toast('⚠ '+yer+': '+HAM_DOGRULA_NEDEN+'. O zamana kadar gönderim kapalı.','warn',9000);
+  try { hamIsinmaBildir(); notifKaydet(); notifRender(); } catch(e){}
+  try { hdBanner(); } catch(e){}
+  if (durum !== 'kisitli') delete HAM.plan[k];
+  hamHesapCizAcik();
+  if (durum === 'kisitli') hamPlanOlc(profil, p).catch(e => console.warn('[HAM] plan ölçümü:', e.message));
+  return true;
+}
+// Bağlı görünen 'belirsiz' hücreler; kısıt önerisi olanlar ve hesabı değişmiş görünenler toplu onaya GİRMEZ.
+function hamBelirsizListe(mat){
+  const liste = [], haric = [];
+  (mat || hamHesapMatris()).forEach(s => s.hucre.forEach(c => { if (c.bagli && c.d === 'belirsiz' && !c.suphe) (c.oneri ? haric : liste).push({ profil:s.profil, p:c.p, kim:c.kim, kayit:c.kayit }); }));
+  return { liste, haric };
+}
+function hamBelirsizHazirYap(){
+  let b; try { b = hamBelirsizListe(); } catch(e){ toast('✕ '+e.message,'err',7000); return 0; }
+  if (!b.liste.length){ toast('Bağlı görünen belirsiz hücre yok','warn'); return 0; }
+  const ad = x => '• '+x.profil+' · '+hamPlatAd(x.p)+(x.kim ? ' (@'+x.kim.h+')' : '');
+  if (!confirm('Şu '+b.liste.length+' hücre HAZIR sayılacak ve toplu gönderime açılacak:\n\n'+b.liste.map(ad).join('\n')
+      + (b.haric.length ? '\n\n"Kısıtlı olabilir" önerisi nedeniyle listeye ALINMAYAN:\n'+b.haric.map(ad).join('\n') : '')
+      + '\n\nBağlı görünmek hesabın sağlam olduğunu göstermez. Kısıtlı hesap varsa önce onu "Kısıtlı" yap.\n\nDevam edilsin mi?')) return 0;
+  // Onay penceresi açıkken öteki sekme hücreyi kısıtlamış ya da yeni hesap görmüş olabilir: TAZE okunur,
+  // yalnız hâlâ belirsiz ve kimliği onaylananla aynı kalan hücre yazılır.
+  const degisen = {}, kimlik = r => JSON.stringify([(r && r.id) || '', (r && r.handle) || '']);
+  let n = 0, atlanan = 0;
+  try {
+    b.liste.forEach(x => {
+      const o = hamEtkinDurum(x.profil, x.p), r = o.kayit || {}, kim = x.kim || {}, var_ = !!(r.id || r.handle);
+      if (o.d !== 'belirsiz' || kimlik(r) !== kimlik(x.kayit)){ atlanan++; return; }
+      degisen[hamAnahtar(x.profil, x.p)] = hamKayit('hazir', var_ ? r.id : kim.id, var_ ? r.handle : kim.h, hamIlk(o, 'hazir'), Date.now(), r.not, 'insan');
+      n++;
+    });
+  } catch(e){ toast('✕ '+e.message,'err',7000); hamHesapCizAcik(); return 0; }
+  if (n && !hamHesapYaz(degisen)){ toast('✕ Hesap durumu kaydedilemedi (tarayıcı depolaması)','err',8000); return 0; }
+  if (n) addLog('info','uploadpost','Hesap durumu: '+n+' belirsiz hücre hazır sayıldı');
+  if (atlanan){
+    toast('⚠ '+atlanan+' hücre onay sırasında değişti, DOKUNULMADI','warn',8000);
+    addLog('warn','uploadpost','Hesap durumu: '+atlanan+' hücre onay sırasında değiştiği için hazır sayılmadı');
+  }
+  try { hdBanner(); } catch(e){}
+  hamHesapCizAcik();
+  return n;
+}
+function hamHesapOnar(){
+  const kurtarilan = hamKurtarOku(), n = Object.keys(kurtarilan).length;
+  if (!confirm('Bozuk hesap durumu kaydı ayrı bir anahtara taşınacak ve depo yeniden kurulacak.\n\nBozuk metinden okunabilen '+n+' kapalı işaret (kısıtlı/açılmadı/ısınma/belirsiz) KORUNACAK'
+      + (n ? ':\n'+Object.keys(kurtarilan).map(k => '• '+k+' = '+HAM_DURUM[kurtarilan[k].d].ad).join('\n') : '')
+      + '\n\nOkunamayan kısıtlı/açılmadı işaretlerini yeniden koyman gerekir. Devam edilsin mi?')) return;
+  try {
+    localStorage.setItem(HAM_HESAP_ANAHTAR+'_bozuk', localStorage.getItem(HAM_HESAP_ANAHTAR) || '');
+    // tohum:0 → sonraki tarama kalan hücreleri tohumlar; kurtarılan kayıtların üstüne yazmaz
+    if (n) localStorage.setItem(HAM_HESAP_ANAHTAR, JSON.stringify({ v:1, tohum:0, h:kurtarilan }));
+    else localStorage.removeItem(HAM_HESAP_ANAHTAR);
+    HAM.bozuk = false;
+    addLog('warn','sistem','Hesap durumu deposu bozuktu — '+HAM_HESAP_ANAHTAR+'_bozuk altına ayrıldı, '+n+' kapalı işaret korundu');
+  } catch(e){ toast('✕ '+e.message,'err',7000); }
+  hamHesapCizAcik();
+}
+// Kısıtlı hücrenin Upload-Post'ta BEKLEYEN işleri (yalnız okuma, otomatik silme yok). null = okunamadı.
+async function hamBekleyenPlan(profil, plat){
+  const p = hamPlat(plat), out = { plan:null, kuyruk:null, kirpik:false, platformsuz:0 };
+  const eslesir = pl => (pl || []).some(z => CK_NP[String(z).toLowerCase()] === p);
+  try {
+    const { data } = await upFetchRetry('/uploadposts/schedule');
+    const s = Array.isArray(data) ? data : ((data && (data.scheduled_posts || data.scheduled)) || null);
+    if (Array.isArray(s)){
+      const benim = s.filter(x => String((x && x.profile_username) || '').trim() === profil);
+      const pl = x => x.platforms || (x.platform ? [x.platform] : []);
+      out.plan = benim.filter(x => eslesir(pl(x))).length;
+      out.platformsuz = benim.filter(x => !pl(x).length).length;
+    }
+  } catch(e){ console.warn('[HAM] schedule:', e.message); }
+  try {
+    const { data } = await upFetchRetry('/uploadposts/queue/preview?profile_username='+encodeURIComponent(profil)+'&count=50');
+    if (data && Array.isArray(data.slots)){
+      out.kuyruk = data.slots.filter(sl => sl && sl.scheduled_post
+        && eslesir(sl.scheduled_post.platforms || (sl.scheduled_post.platform ? [sl.scheduled_post.platform] : []))).length;
+      out.kirpik = data.slots.length >= 50;
+    }
+  } catch(e){ console.warn('[HAM] kuyruk:', e.message); }
+  return out;
+}
+function hamPlanMetni(b){
+  if (b.suruyor) return 'bekleyen plan okunuyor…';
+  return 'bekleyen: planlı '+(b.plan === null ? 'okunamadı' : b.plan)
+    + (b.platformsuz ? ' (+'+b.platformsuz+' platformu yazılmamış)' : '')
+    + ' · kuyruk '+(b.kuyruk === null ? 'okunamadı' : b.kuyruk + (b.kirpik ? '+ (ilk 50 yuva)' : ''))
+    + (b.plan === 0 && b.kuyruk === 0 && !b.platformsuz ? '' : ' — sunucuda durur, Takvim\'den elle sil');
+}
+async function hamPlanOlc(profil, plat){
+  const k = hamAnahtar(profil, plat), jeton = {};
+  HAM.plan[k] = { suruyor:true, jeton };
+  hamHesapCizAcik();
+  const b = await hamBekleyenPlan(profil, plat);
+  if (!HAM.plan[k] || HAM.plan[k].jeton !== jeton) return null;   // bu arada durum değişti / yeni ölçüm başladı
+  HAM.plan[k] = b;
+  hamHesapCizAcik();
+  return b;
+}
+function hamTakvimAc(profil){ try { TAK.profil = String(profil || ''); } catch(e){} acGo('takvim'); }
+
+// ── Eşitle / Doldur: "futbol öncesini de dahil et" ve seçim değişimi ────
+function hamEsitleEski(acik){ if (ESITLE.profil) esitleAc(ESITLE.profil, { eskiDahil: !!acik }); }
+function hamDoldurEski(acik){ PLAT_DOLDUR.eskiDahil = !!acik; platDoldurTara(); }
+// Doldur'un kaçış yolları (taze link / sınamayı atla) da kapıdan geçer: hücre bu arada kapanmışsa hiçbiri.
+function hamDoldurSuz(liste){
+  if (hamPlatSuz(PLAT_DOLDUR.profil, [PLAT_DOLDUR.hedef]).kapali.length){
+    toast('⛔ Hedef toplu gönderime kapalı — Platformlar › 🚦 Hesap Durumu','warn',7000);
+    return [];
+  }
+  const s = hamSuz(liste, PLAT_DOLDUR.hedef, PLAT_DOLDUR.profil), elenen = s.eski.length + s.tarihsiz.length;
+  if (elenen) toast('🚦 '+elenen+' futbol öncesi/tarihsiz short elendi','warn',6000);
+  return s.gecen;
+}
+// Kaynak/hedef değişti: süren tarama bayat, eldeki adaylar eski seçime ait.
+function hamDoldurSifirla(){
+  PLAT_DOLDUR.tur++; PLAT_DOLDUR.aday = []; PLAT_DOLDUR.olu = []; PLAT_DOLDUR.eskiDahil = false;
+  const s = document.getElementById('pd-sonuc'); if (s) s.innerHTML = '';
+  const a = document.getElementById('pd-alt'); if (a) a.style.display = 'none';
+  const b = document.getElementById('pd-tara-btn'); if (b) b.disabled = false;
 }
 
 // ── KAYNAK SAĞLIĞI ─────────────────────────────────────────────────────
@@ -9015,7 +9754,7 @@ async function eksikDenetimi(){
     // aksi halde ⚖ Eşitle de pencereli çalışır ve eski eksikleri görmez.
     window.PD_SINIR = EKSIK_GUN ? (Date.now() - EKSIK_GUN*864e5) : 0;
     const satirlar = [], tekPlatform = [], hatalilar = [];
-    let bitti = 0;
+    let bitti = 0, shortlar = null;
     await upSirali(profs, async u => {
       bitti++;
       kutu.innerHTML = durumHTML('yukleniyor',{kompakt:true, alt:'Profiller taranıyor… '+bitti+'/'+profs.length+' ('+u+')'});
@@ -9025,18 +9764,38 @@ async function eksikDenetimi(){
       try { ikili = await pdBasliklar(u, platlar, ES_SAYFA); }
       catch(e){ hatalilar.push(u+' ('+(e.message||'okunamadı')+')'); return; }
       // Hedef küme: HERHANGİ bir platformda var olan her short (Eşitle ile aynı)
-      const hedef = new Set();
-      platlar.forEach(p => ikili[p].yayinlanan.forEach((ham, n) => hedef.add(n)));
-      const eksik = {};
+      const hedef = new Map();
+      platlar.forEach(p => ikili[p].yayinlanan.forEach((ham, n) => { if (!hedef.has(n)) hedef.set(n, ham); }));
+      const eksik = {}, elenen = {}, tarihOnb = new Map();
       let toplam = 0;
-      platlar.forEach(p => {
-        let n = 0;
-        hedef.forEach(t => { if (!ikili[p].mevcut.has(t)) n++; });
-        eksik[p] = n; toplam += n;
-      });
-      satirlar.push({ u, platlar, eksik, toplam, kume: hedef.size, sifirlama: !!hsZaman(u, platlar[0]) || platlar.some(p => !!hsZaman(u, p)) });
+      // Kapalı hücre EKSİK SAYILMAZ: Eşitle oraya zaten göndermiyor, sayılırsa tablo hep kırmızı kalır
+      const suz = hamPlatSuz(u, platlar);
+      for (const p of suz.acik){
+        const yok = [];
+        hedef.forEach((ham, t) => { if (!ikili[p].mevcut.has(t)) yok.push(t); });
+        eksik[p] = yok.length; elenen[p] = 0;
+        // FUTBOL ÖNCESİ / TARİHSİZ de Eşitle'nin ölçütüyle ayrılır: sayılsaydı tabloyu yeşertmenin tek yolu
+        // "futbol öncesini de dahil et" kutusu olurdu. Kaynak tarihi yalnız kural işleyen hücrede çözülür.
+        let kural = HAM_KATI.includes(p);
+        try { kural = hamIcerikKural(u, p); } catch(e){}
+        if (kural && yok.length){
+          await (shortlar || (shortlar = ydEnsureShorts().catch(e => console.warn('[EKSIK] short listesi:', e.message))));
+          let cozulen = 0;
+          for (const t of yok) if (!tarihOnb.has(t)){
+            const k = ydFindSource(hedef.get(t), '', u, '');
+            tarihOnb.set(t, hamIcerikTs(k && k.olusturma));
+            if (++cozulen % 100 === 0) await new Promise(r => setTimeout(r, 0));   // "tüm ömür"de ekran donmasın
+          }
+          const s = hamSuz(yok.map(t => ({ _icerikTs: tarihOnb.get(t) })), p, u);
+          eksik[p] = s.gecen.length; elenen[p] = s.eski.length + s.tarihsiz.length;
+        }
+        toplam += eksik[p];
+      }
+      satirlar.push({ u, platlar: suz.acik, kapali: suz.kapali, eksik, elenen, toplam, kume: hedef.size, sifirlama: !!hsZaman(u, platlar[0]) || platlar.some(p => !!hsZaman(u, p)) });
     }, 2);
     satirlar.sort((a,b) => b.toplam - a.toplam);
+    const kapaliHucre = satirlar.reduce((a,s) => a + s.kapali.length, 0);
+    const elenenToplam = satirlar.reduce((a,s) => a + s.platlar.reduce((b,p) => b + (s.elenen[p] || 0), 0), 0);
     const genelToplam = satirlar.reduce((a,s) => a + s.toplam, 0);
     const PL_AD = { instagram:'IG', youtube:'YT', tiktok:'TT', facebook:'FB', x:'X' };
     const esc = esc0;
@@ -9082,12 +9841,17 @@ async function eksikDenetimi(){
           + '<td style="padding:4px 8px;color:var(--mt)" title="Herhangi bir platformda var olan farklı short sayısı">'+s.kume+'</td>'
           + '<td style="padding:4px 8px">'+s.platlar.map(p =>
               '<span class="badge '+(s.eksik[p]?'be':'bs2')+'" style="font-size:10.5px;margin-right:4px">'
-              +(PL_AD[p]||p)+': '+s.eksik[p]+'</span>').join('')+'</td>'
+              +(PL_AD[p]||p)+': '+s.eksik[p]+'</span>'
+              +(s.elenen[p] ? '<span class="badge bs2" style="font-size:10.5px;margin-right:4px;opacity:.75" title="Üretim tarihi futbol geçişinden önce ya da short-kaydetme tablosunda bulunamadı — bu hesaba toplu gönderilmez, eksik sayılmaz">🚦 '+(PL_AD[p]||p)+': '+s.elenen[p]+' futbol öncesi/tarihsiz</span>' : '')).join('')
+          +   s.kapali.map(k => '<span class="badge bs2" style="font-size:10.5px;margin-right:4px;opacity:.75" title="'+esc(k.neden)+' — Platformlar › 🚦 Hesap Durumu">🚦 '
+                +(PL_AD[k.plat]||k.plat)+': sayılmadı ('+esc(hamDurumAd(k.durum))+')</span>').join('')+'</td>'
           + '<td style="padding:4px 8px;font-weight:700;color:'+(s.toplam?'var(--er)':'var(--ok)')+'">'+s.toplam+'</td>'
           + '<td style="padding:4px 8px">'+(s.toplam
               ? '<button class="btn bg bsm" onclick="esitleAc(\''+jsStr(s.u)+'\')">⚖ Eşitle</button>' : '')+'</td>'
           + '</tr>').join('')
         + '</tbody></table>' : '<div style="color:var(--mt);font-size:12.5px">Kıyaslanabilir profil yok.</div>')
+      + (kapaliHucre ? '<div style="font-size:11px;color:#f5a623;margin-top:8px">🚦 '+kapaliHucre+' hücre hesap durumu nedeniyle sayılmadı (hazır değil) — Platformlar › 🚦 Hesap Durumu</div>' : '')
+      + (elenenToplam ? '<div style="font-size:11px;color:#f5a623;margin-top:4px">🚦 '+elenenToplam+' futbol öncesi/tarihsiz short eksik SAYILMADI (⚖ Eşitle de elemektedir)</div>' : '')
       + (tekPlatform.length ? '<div style="font-size:11px;color:var(--mt);margin-top:8px">Tek platformlu (kıyas yapılamayan) profiller: '+tekPlatform.map(esc).join(', ')+'</div>' : '')
       + (hatalilar.length ? '<div style="font-size:11px;color:var(--er);margin-top:4px">⚠ Okunamayan: '+hatalilar.map(esc).join(' · ')+' — sayılar EKSİK olabilir, yeniden dene.</div>' : '')
       + '</div>';
@@ -9278,7 +10042,7 @@ function kapsamaPlanArtir(profil, platform){
 // Yeniden bağlanan bir hesabı, aynı profilin başka platformundaki
 // short'larla geçmişe yetiştirir. add_to_queue ile gönderilir: hepsi aynı
 // anda düşmez, profilin kendi yayın ritmine girer.
-const PLAT_DOLDUR = { aday: [], profil:'', kaynak:'', hedef:'' };
+const PLAT_DOLDUR = { aday: [], olu: [], profil:'', kaynak:'', hedef:'', tur:0, eskiDahil:false };
 const PD_AD = { instagram:'Instagram', youtube:'YouTube', tiktok:'TikTok', facebook:'Facebook', x:'X' };
 const PD_PLAT_KEY = { instagram:'ig', youtube:'yt', tiktok:'tt', facebook:'fb', x:'x' };
 
@@ -9357,14 +10121,14 @@ function platDoldurAc(profil){
   kSel.innerHTML = platlar.map(opt).join('');
   hSel.innerHTML = platlar.map(opt).join('');
   kSel.value = platlar[0];
-  hSel.value = platlar.find(p => p !== platlar[0]);
+  // Varsayılan hedef toplu gönderime açık bir platform olsun (kapalıysa taramada nedeni yazılır)
+  const acikHedef = hamPlatSuz(profil, platlar).acik;
+  hSel.value = platlar.find(p => p !== platlar[0] && acikHedef.includes(p)) || platlar.find(p => p !== platlar[0]);
   setEl('pd-modal-baslik', '🔁 Hesabı Doldur — ' + profil);
-  document.getElementById('pd-sonuc').innerHTML = '';
-  document.getElementById('pd-alt').style.display = 'none';
-  PLAT_DOLDUR.aday = [];
+  hamDoldurSifirla();                     // süren eski tarama bayatlar, önceki adaylar düşer
   document.getElementById('plat-doldur-modal').style.display = 'flex';
 }
-function platDoldurKapat(){ const m=document.getElementById('plat-doldur-modal'); if(m) m.style.display='none'; }
+function platDoldurKapat(){ PLAT_DOLDUR.tur++; const m=document.getElementById('plat-doldur-modal'); if(m) m.style.display='none'; }
 
 // Profilin bir platformdaki TÜM short başlıklarını topla (yayınlanmış +
 // tarihli plan + kuyruk). Üç kaynak da taranır ki "zaten var mı" kontrolü
@@ -9742,7 +10506,7 @@ async function khKaynakAra(){
       n++; yaz('Eşleştiriliyor ('+n+'/'+hedef.length+')…');
       if (!k){ yok++; return; }
       if (await pdVideoErisilebilir(k.url, 8000)){
-        r._video = k.url; bulundu++;
+        r._video = k.url; r._icerikTs = hamIcerikTs(k.tarih); bulundu++;
       } else olu++;
     }, 4);
     kapsamaHataCiz();
@@ -9765,12 +10529,14 @@ async function platDoldurTazele(){
   const kutu = document.getElementById('pd-tazele-durum');
   const btn  = document.getElementById('pd-tazele-btn');
   if (!olu.length || !kutu) return;
-  const yaz = m => { kutu.innerHTML = '<span style="color:var(--mt)">'+esc0(m)+'</span>'; };
+  const tur = PLAT_DOLDUR.tur, bayat = () => tur !== PLAT_DOLDUR.tur;
+  const yaz = m => { if (!bayat()) kutu.innerHTML = '<span style="color:var(--mt)">'+esc0(m)+'</span>'; };
   if (btn) btn.disabled = true;
   try {
     const kimliksiz = olu.filter(a => !a._clipId).length;
     yaz('OpusClip sorgulanıyor…');
     const harita = await pdTazeLinkler(olu.map(a => a._clipId), yaz);
+    if (bayat()) return;
     const tazelenen = [], bulunamadi = [], hala = [];
     let n = 0;
     await upSirali(olu, async a => {
@@ -9781,6 +10547,9 @@ async function platDoldurTazele(){
       yaz('Taze linkler sınanıyor ('+n+'/'+olu.length+')…');
       if (ok){ a._video = yeni; tazelenen.push(a); } else hala.push(a);
     }, 4);
+    if (bayat()) return;                 // seçim değişti: eski hedefin adayları yenisine yazılmaz
+    const suz = hamDoldurSuz(tazelenen); // süzgeç burada da geçerli
+    tazelenen.length = 0; suz.forEach(a => tazelenen.push(a));
     if (tazelenen.length){
       PLAT_DOLDUR.aday = (PLAT_DOLDUR.aday || []).concat(tazelenen);
       PLAT_DOLDUR.olu  = bulunamadi.concat(hala);
@@ -9795,7 +10564,7 @@ async function platDoldurTazele(){
     kutu.innerHTML = parca.join(' · ') || 'Sonuç yok';
     addLog(tazelenen.length?'ok':'warn','sistem','OpusClip taze link: '+parca.join(' · ').replace(/<[^>]+>/g,''));
   } catch(e){
-    kutu.innerHTML = '<span style="color:var(--er)">'+esc0(e.message||'tazeleme başarısız')+'</span>';
+    if (!bayat()) kutu.innerHTML = '<span style="color:var(--er)">'+esc0(e.message||'tazeleme başarısız')+'</span>';
   } finally { if (btn) btn.disabled = false; }
 }
 
@@ -9806,13 +10575,26 @@ async function platDoldurTara(){
   const kaynak = document.getElementById('pd-kaynak').value;
   const hedef  = document.getElementById('pd-hedef').value;
   document.getElementById('pd-alt').style.display = 'none';
+  // TUR BELİRTECİ: pd-* kutuları ortak; eski taramanın sonucu yeni profile/hedefe yazılamaz
+  const tur = ++PLAT_DOLDUR.tur, eskiDahil = !!PLAT_DOLDUR.eskiDahil;
+  const secimAyni = () => document.getElementById('pd-profil').value === profil
+    && document.getElementById('pd-kaynak').value === kaynak && document.getElementById('pd-hedef').value === hedef;
+  const bayat = () => tur !== PLAT_DOLDUR.tur || !secimAyni();
+  PLAT_DOLDUR.aday = []; PLAT_DOLDUR.olu = [];
   if (kaynak === hedef){ kutu.innerHTML = durumHTML('kurulum',{kompakt:true, alt:'Kaynak ve hedef aynı olamaz'}); return; }
   if (!S.cfg.blot && !getN8N()){ kutu.innerHTML = durumHTML('kurulum',{kompakt:true, alt:'Upload-Post API Key gerekli (Ayarlar)'}); return; }
+  const kapali = hamPlatSuz(profil, [hedef]).kapali;
+  if (kapali.length){
+    kutu.innerHTML = durumHTML('kurulum',{kompakt:true, alt:'Hedef toplu gönderime kapalı: '+kapali[0].neden}) + hamKapaliHTML(kapali);
+    return;
+  }
   btn.disabled = true;
   kutu.innerHTML = durumHTML('yukleniyor',{kompakt:true, alt:'Geçmiş + plan + kuyruk taranıyor…'});
   try {
     await ydEnsureShorts();
+    if (bayat()) return;
     const ikili = await pdBasliklar(profil, [kaynak, hedef]);   // TEK tarama
+    if (bayat()) return;
     const k = ikili[kaynak], h = ikili[hedef];
     const esc = s=>String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const aday = [], zatenVar = [], kaynaksiz = [];
@@ -9820,9 +10602,14 @@ async function platDoldurTara(){
       if (h.mevcut.has(n)){ zatenVar.push(hamBaslik); return; }   // hedefte zaten var → atla
       const s = ydFindSource(hamBaslik, '', profil, '');
       if (s && s.video) aday.push({ _profil: profil, _video: s.video, _caption: s.caption||'', _tarih: s.tarih||'',
-                                    _clipId: s.clipId||'', plat: PD_PLAT_KEY[hedef], title: hamBaslik });
+                                    _clipId: s.clipId||'', plat: PD_PLAT_KEY[hedef], title: hamBaslik, _icerikTs: hamIcerikTs(s.olusturma) });
       else kaynaksiz.push(hamBaslik);
     });
+    // Futbol öncesi / tarihsiz: erişilebilirlik sınamasından ÖNCE ayrılır
+    const suz = hamSuz(aday, hedef, profil);
+    const eskiTum = suz.eski.concat(suz.tarihsiz);
+    if (eskiDahil) eskiTum.forEach(a => { a._eskiOnay = true; });
+    else if (eskiTum.length){ const ele = new Set(eskiTum); for (let i = aday.length-1; i >= 0; i--) if (ele.has(aday[i])) aday.splice(i,1); }
     // ÖN KONTROL: linkler gerçekten indirilebiliyor mu? Eski short'ların
     // mp4'ü ölü çıkabiliyor. Bunu göndermeden ÖNCE bilmezsek kullanıcıya
     // 30 short vaat edip 0 teslim ederiz.
@@ -9832,11 +10619,13 @@ async function platDoldurTara(){
       let bakilan = 0;
       kutu.innerHTML = durumHTML('yukleniyor',{kompakt:true, alt:'Kaynak videoların hâlâ erişilebilir olduğu sınanıyor (0/'+aday.length+')…'});
       const sonuclar = await upSirali(aday, async a => {
+        if (bayat()) return false;
         const ok = await pdVideoErisilebilir(a._video, 8000);
         bakilan++;
-        kutu.innerHTML = durumHTML('yukleniyor',{kompakt:true, alt:'Kaynak videolar sınanıyor ('+bakilan+'/'+aday.length+')…'});
+        if (!bayat()) kutu.innerHTML = durumHTML('yukleniyor',{kompakt:true, alt:'Kaynak videolar sınanıyor ('+bakilan+'/'+aday.length+')…'});
         return ok;
       }, 6);
+      if (bayat()) return;
       olu = aday.filter((_,i) => sonuclar[i] !== true);
       // Tanı, aday listesi budanmadan ÖNCE kurulmalı: sonuclar[] bu dizinin
       // sırasına bağlı, splice sonrası hizalama bozulurdu.
@@ -9869,7 +10658,13 @@ async function platDoldurTara(){
       + sat('var(--mt)', PD_AD[hedef]+'\'da zaten var (atlanacak)', zatenVar.length, 'çift gönderim önlendi')
       + sat(kaynaksiz.length?'#f5a623':'var(--mt)', 'Kaynak mp4 bulunamadı (atlanacak)', kaynaksiz.length, 'short-kaydetme tablosunda eşleşmedi')
       + sat(olu.length?'#f5a623':'var(--mt)', 'Kaynak linki ölü (atlanacak)', olu.length, 'mp4 artık indirilemiyor — OpusClip medyası erişilemez durumda')
+      + (eskiTum.length ? sat('#f5a623', 'Futbol öncesi / tarihsiz '+(eskiDahil?'(dahil edildi)':'(elendi)'),
+            suz.eski.length+' + '+suz.tarihsiz.length, 'üretim tarihi futbol geçişinden önce ya da bilinmiyor') : '')
       + sat(aday.length?'var(--ok)':'var(--er)', '→ Kuyruğa alınacak', aday.length, '')
+      + (eskiTum.length ? '<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:6px;cursor:pointer">'
+          + '<input type="checkbox" id="pd-eski" style="width:auto"'+(eskiDahil?' checked':'')+' onchange="hamDoldurEski(this.checked)">'
+          + 'futbol öncesini de dahil et ('+suz.eski.length+' futbol öncesi + '+suz.tarihsiz.length+' tarihsiz) — yeniden tarar</label>' : '')
+      + hamIgttHTML([hedef])
       + '</div>'
       // NOT: .alert bir flex kabı — içine düz metin + <b> konursa her parça
       // ayrı sütun oluyor (yaşandı). Kendi kutumuzu kuruyoruz.
@@ -9898,15 +10693,20 @@ async function platDoldurTara(){
       setEl('pd-durum','');
     }
   } catch(e){
-    kutu.innerHTML = durumHTML('hata',{kompakt:true, alt:'Tarama başarısız: '+histHataMetni(e)});
-  } finally { btn.disabled = false; }
+    if (!bayat()) kutu.innerHTML = durumHTML('hata',{kompakt:true, alt:'Tarama başarısız: '+histHataMetni(e)});
+  } finally {
+    if (tur === PLAT_DOLDUR.tur){
+      btn.disabled = false;
+      if (!secimAyni()) kutu.innerHTML = durumHTML('kurulum',{kompakt:true, alt:'Seçim değişti — yeniden Tara'});
+    }
+  }
 }
 
 // Kaçış kapısı: erişilebilirlik sınayıcısı kullanıcının tarayıcısında
 // yanılmış olabilir (eklenti, ağ filtresi). Ölü sayılanları yine de
 // denemesine izin ver — sonuç yine de dürüstçe raporlanır.
 function platDoldurYineDe(){
-  const olu = PLAT_DOLDUR.olu || [];
+  const olu = hamDoldurSuz(PLAT_DOLDUR.olu || []);   // bu yol da süzgeçten geçer
   if (!olu.length) return;
   PLAT_DOLDUR.aday = olu.slice();
   PLAT_DOLDUR.olu = [];
@@ -9918,33 +10718,42 @@ function platDoldurYineDe(){
 async function platDoldurGonder(){
   const aday = PLAT_DOLDUR.aday || [];
   if (!aday.length) return;
+  const tur = PLAT_DOLDUR.tur, profil = PLAT_DOLDUR.profil, kaynak = PLAT_DOLDUR.kaynak, hedef = PLAT_DOLDUR.hedef;
   const btn = document.getElementById('pd-gonder-btn');
-  if (!confirm(aday.length+' short, '+PLAT_DOLDUR.profil+' profilinin '+PD_AD[PLAT_DOLDUR.hedef]+' KUYRUĞUNA eklenecek.\n\n'
+  const eskiN = aday.filter(a => a._eskiOnay === true).length;
+  if (!confirm(aday.length+' short, '+profil+' profilinin '+PD_AD[hedef]+' KUYRUĞUNA eklenecek.\n\n'
+      + (eskiN ? '🚦 '+eskiN+' tanesi FUTBOL ÖNCESİ ya da TARİHSİZ içerik (kutuyla dahil edildi).\n\n' : '')
+      + (hamIgttMi([hedef]) ? '⚠ '+HAM_IGTT_UYARI+'\n\n' : '')
       + 'Hepsi aynı anda yayınlanmaz — sıradaki boş yuvalara doğal aralıklarla dağıtılır.\n\nDevam edilsin mi?')) return;
   btn.disabled = true;
   let ok=0, hata=0; const hatalar=[];
+  const ret = hamRetYeni();
   await upSirali(aday, async it => {
     const s = await ydTopluGonder(it);
-    if (s.ok) ok++; else { hata++; if (hatalar.length<4) hatalar.push(s.mesaj||s.sebep); }
-    btn.textContent = '⏳ '+(ok+hata)+'/'+aday.length;
+    if (s.ok) ok++;
+    else if (hamRetMi(s)) hamRetSay(ret, s);
+    else { hata++; if (hatalar.length<4) hatalar.push(s.mesaj||s.sebep); }
+    btn.textContent = '⏳ '+(ok+hata+ret.n)+'/'+aday.length;
   }, 2);
   btn.disabled = false;
   btn.textContent = '↻ Kuyruğa Al';
-  const ozet = ok+' kuyruğa alındı'+(hata?' · '+hata+' başarısız':'');
+  const ozet = ok+' kuyruğa alındı'+(hata?' · '+hata+' başarısız':'')+hamRetOzet(ret);
+  const guncel = tur === PLAT_DOLDUR.tur;   // bu arada başka profil/hedef açıldıysa onun durumuna dokunma
   // "Video URL is not accessible" tek başına ne yapılacağını söylemiyor —
   // ne anlama geldiği burada yazılsın.
   const erisimHatasi = hatalar.some(h => /not accessible|inaccessible|could not download|failed to fetch/i.test(String(h)));
-  const eEl = document.getElementById('pd-durum');
+  const eEl = guncel ? document.getElementById('pd-durum') : null;
   if (eEl){
     eEl.innerHTML = esc0(ozet + (hatalar.length ? ' — '+hatalar[0] : ''))
       + (erisimHatasi ? '<div style="color:#f5a623;margin-top:4px;font-size:11.5px">Kaynak mp4 indirilemedi. '
           + 'Taramayı yeniden çalıştırıp <b>OpusClip\'ten taze link çek</b> düğmesini dene.</div>' : '');
   }
-  toast((ok?'✓ ':'✕ ')+ozet, ok?'ok':'err', 7000);
-  addLog(hata?'warn':'ok','uploadpost','Hesabı doldur ('+PLAT_DOLDUR.profil+' '+PLAT_DOLDUR.kaynak+'→'+PLAT_DOLDUR.hedef+'): '+ozet
+  const yalnizRet = !ok && !hata && ret.n;
+  toast((ok?'✓ ':(yalnizRet?'⚠ ':'✕ '))+ozet, ok?'ok':(yalnizRet?'warn':'err'), 7000);
+  addLog(hata?'warn':'ok','uploadpost','Hesabı doldur ('+profil+' '+kaynak+'→'+hedef+'): '+ozet
     +(hatalar.length?' | '+hatalar.join(' | '):''));
   // Liste boşaltılır: düğmeye ikinci kez basınca aynı short'lar tekrar gitmesin
-  if (ok){ PLAT_DOLDUR.aday = []; document.getElementById('pd-alt').style.display = 'none'; }
+  if (ok && guncel){ PLAT_DOLDUR.aday = []; document.getElementById('pd-alt').style.display = 'none'; }
 }
 
 // ── ÇİFT KONTROLÜ ──────────────────────────────────────────────────────
@@ -10615,27 +11424,43 @@ function hdBanner(){
   const el = document.getElementById('hd-uyari'); if (!el) return;
   const list = hdBekleyenler();
   if (!list.length){ el.innerHTML = ''; return; }
-  el.innerHTML = list.map(d =>
-    '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin-bottom:6px;'
+  el.innerHTML = list.map(d => {
+    const kapali = hamHdKapali(d);      // hücre 'hazir' değilse taşıma önerilmez; Yoksay kalır
+    const kisitli = !!kapali && kapali.durum === 'kisitli';
+    return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin-bottom:6px;'
     + 'border:1px solid var(--wn);border-left:3px solid var(--wn);border-radius:6px;background:rgba(245,158,11,.07)">'
     + '<span style="font-size:16px">🔁</span>'
     + '<div style="flex:1;min-width:220px"><b>'+esc0(d.profil)+'</b> · '+esc0(HS_PLAT_AD[d.plat]||d.plat)
     +   ' — yeni hesap tespit edildi: <span style="color:var(--er)">@'+esc0(d.eski)+'</span> → <span style="color:var(--ok)">@'+esc0(d.yeni)+'</span>'
-    +   '<div style="font-size:11.5px;color:var(--mt);margin-top:2px">Eski hesapta yayınlanmış short\'lar yeni hesapta yok. İstersen uygun kuyruk tarihlerine yeniden planlanır.</div></div>'
-    + '<button class="btn bp bsm" onclick="hdAc(\''+jsStr(d.k)+'\')">⏰ Yeniden planla</button>'
-    + '<button class="btn bg bsm" onclick="hdYoksay(\''+jsStr(d.k)+'\')" title="Bu değişimi kabul et, yeniden planlama yapma. Uyarı kalkar; sonradan 🔄 Hesap Sıfırlama + ⚖ Eşitle ile elle yapabilirsin.">Yoksay</button>'
-    + '</div>').join('');
+    +   '<div style="font-size:11.5px;color:var(--mt);margin-top:2px">'
+    +   (!kapali ? 'Eski hesapta yayınlanmış short\'lar yeni hesapta yok. İstersen uygun kuyruk tarihlerine yeniden planlanır.'
+          : kisitli ? '⛔ Bekliyor: itiraz / geri açılma. Kısıtlı hücreye planlama yapılmaz.'
+          : kapali.durum === 'dogrula' ? '🚦 '+esc0(kapali.neden)+'.'
+          : '🚦 '+esc0(kapali.neden)+'. Planlama için önce hücreyi 🚦 Hesap Durumu\'nda "Hazır" yap.')
+    +   '</div></div>'
+    + (!kapali ? '<button class="btn bp bsm" onclick="hdAc(\''+jsStr(d.k)+'\')">⏰ Yeniden planla</button>'
+        : kisitli ? '' : (kapali.durum === 'dogrula' ? '<button class="btn bp bsm" onclick="loadPlatforms(true)">↻ Yenile</button>' : '')
+          + '<button class="btn bg bsm" onclick="hamHesapCiz(\'plat-ham\')">🚦 Hesap Durumu</button>')
+    + '<button class="btn bg bsm" onclick="hdYoksay(\''+jsStr(d.k)+'\')" title="'+(kisitli
+        ? 'Bu değişim uyarısını kaldırır; hiçbir şey planlanmaz.'
+        : 'Bu değişimi kabul et, yeniden planlama yapma. Uyarı kalkar; sonradan 🔄 Hesap Sıfırlama + ⚖ Eşitle ile elle yapabilirsin.')+'">Yoksay</button>'
+    + '</div>'; }).join('');
 }
 
 function hdYoksay(k){
   const degisim = hdOku(); const d = degisim[k]; if (!d) return;
   if (!confirm(d.profil+' · '+(HS_PLAT_AD[d.plat]||d.plat)+' değişimi yok sayılacak.\n\n'
-      + 'Eski short\'lar yeni hesaba OTOMATİK planlanmayacak. Sonradan istersen '
-      + '🔄 Hesap Sıfırlama + ⚖ Eşitle ile elle yapabilirsin.\n\nDevam edilsin mi?')) return;
+      + 'Eski short\'lar yeni hesaba OTOMATİK planlanmayacak.'
+      + (hamDurumGuvenli(d.profil, d.plat) === 'kisitli' ? '' : ' Sonradan istersen 🔄 Hesap Sıfırlama + ⚖ Eşitle ile elle yapabilirsin.')
+      + (hamYoksayGerek(d) ? '\n\nYeni hesap doğrulanmadığı için hücre 🚦 Hesap Durumu\'nda Isınma\'ya alınır (gönderim kapalı).' : '')
+      + '\n\nDevam edilsin mi?')) return;
+  // Bekleyen kayıt silinmeden ÖNCE yazılır: kilit o kayda bakıyor; yazılamazsa uyarı yerinde kalır.
+  const yeniId = d.yeniId || htYeniKimlik(d.profil, d.plat) || '';
+  if (hamYoksayGerek(d) && !hamYoksayIsle(d, yeniId)) return;
   const temel = htOku();
   // id TAŞINIR — bkz. hdPlanla'daki aynı düzeltme (id düşerse sonraki ad
   // değişikliği TAKAS sanılıp toplu kopya yayına davet ediyordu).
-  temel[k] = { h: d.yeni, id: d.yeniId || htYeniKimlik(d.profil, d.plat) || '',
+  temel[k] = { h: d.yeni, id: yeniId,
                t: Date.now(), eskiler: ((temel[k]||{}).eskiler||[]).concat(d.eski).slice(-5) };
   htYaz(temel);
   delete degisim[k]; hdYaz(degisim);
@@ -10650,6 +11475,7 @@ function hdYoksay(k){
 // ── Aday toplama + onay penceresi ─────────────────────────────────────
 async function hdAc(k){
   const d = hdOku()[k]; if (!d || HD.calisiyor) return;
+  if (hamHdDur(d)) return;
   HD.acik = k; HD.adaylar = [];
   const eskiModal = document.getElementById('hd-modal'); if (eskiModal) eskiModal.remove();
   const div = document.createElement('div');
@@ -10745,19 +11571,23 @@ async function hdAc(k){
 
     // Kaynak çözümü: önce Sheet1; bulunamayanlar OpusClip dizininden.
     govde.innerHTML = durumHTML('yukleniyor',{kompakt:true, alt:ham.length+' aday bulundu — kaynak videolar çözülüyor…'});
-    ham.forEach(a => { const s = ydFindSource(a.ham, '', d.profil, ''); if (s && s.video){ a.video=s.video; a.caption=s.caption||''; a.clipId=s.clipId||''; a.kaynakTip='Sheet'; } });
+    ham.forEach(a => { const s = ydFindSource(a.ham, '', d.profil, ''); if (s && s.video){ a.video=s.video; a.caption=s.caption||''; a.clipId=s.clipId||''; a.kaynakTip='Sheet'; a._icerikTs=hamIcerikTs(s.olusturma); } });
     const kayip = ham.filter(a => !a.video);
     if (kayip.length){
       try {
         const dizin = await pdKlipDizini(m => { if (!bayat()) govde.innerHTML = durumHTML('yukleniyor',{kompakt:true, alt:m}); });
-        kayip.forEach(a => { const c = pdBaslikEslesme(dizin, a.ham); if (c){ a.video=c.url; a.clipId=c.clipId||''; a.kaynakTip='OpusClip'; } });
+        kayip.forEach(a => { const c = pdBaslikEslesme(dizin, a.ham); if (c){ a.video=c.url; a.clipId=c.clipId||''; a.kaynakTip='OpusClip'; a._icerikTs=hamIcerikTs(c.tarih); } });
       } catch(e){ console.warn('[HD] dizin:', e.message); }
     }
     if (bayat()) return;
-    HD.adaylar = ham.map((a,i) => ({ ...a, idx:i, sec: !!a.video }));
+    // Futbol öncesi / tarihsiz içerik seçilemez (bu pencerede "dahil et" kutusu YOK)
+    const suz = hamSuz(ham.filter(a => a.video), d.plat, d.profil);
+    suz.eski.forEach(a => a.kapi = 'futbol öncesi'); suz.tarihsiz.forEach(a => a.kapi = 'üretim tarihi bilinmiyor');
+    HD.adaylar = ham.map((a,i) => ({ ...a, idx:i, sec: !!a.video && !a.kapi }));
 
     const kaynakli = HD.adaylar.filter(a => a.video).length;
     const kaynaksiz = HD.adaylar.length - kaynakli;
+    const elenen = suz.eski.length + suz.tarihsiz.length;
     if (!HD.adaylar.length){
       govde.innerHTML = '<div style="color:var(--mt);padding:8px 2px">Eski hesaba ait yeniden planlanacak short bulunamadı.'
         + (zaten ? '<br>'+zaten+' short yeni hesapta zaten var/planlı — elendi.' : '')
@@ -10773,14 +11603,16 @@ async function hdAc(k){
       + 'yeni hesapta (<b style="color:var(--ok)">@'+esc0(d.yeni)+'</b>) OLMAYAN short\'lar. '
       + 'Kuyruğa eklenirler — sıradaki boş yuvalara dağıtılır, Takvim\'de görünürler.'
       + (zaten ? '<br>'+zaten+' short yeni hesapta zaten var/planlı — listelenmedi.' : '')
-      + (onb.kirpik ? '<br>⚠ Geçmiş penceresi kırpık — daha eski yayınlar bu listede olmayabilir (⚖ Eşitle tamamlar).' : '') + '</div>'
+      + (onb.kirpik ? '<br>⚠ Geçmiş penceresi kırpık — daha eski yayınlar bu listede olmayabilir (⚖ Eşitle tamamlar).' : '')
+      + (elenen ? '<br>🚦 '+suz.eski.length+' futbol öncesi, '+suz.tarihsiz.length+' tarihsiz short bu hesaba gönderilmez.' : '') + '</div>'
+      + hamIgttHTML([d.plat])
       + HD.adaylar.map(a =>
-        '<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border:1px solid var(--brd);border-radius:6px;margin-bottom:5px;cursor:'+(a.video?'pointer':'not-allowed')+';opacity:'+(a.video?'1':'.55')+'">'
-        + '<input type="checkbox" style="width:auto;margin-top:2px" '+(a.sec?'checked':'')+(a.video?'':' disabled')
+        '<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border:1px solid var(--brd);border-radius:6px;margin-bottom:5px;cursor:'+(a.video && !a.kapi?'pointer':'not-allowed')+';opacity:'+(a.video && !a.kapi?'1':'.55')+'">'
+        + '<input type="checkbox" style="width:auto;margin-top:2px" '+(a.sec?'checked':'')+(a.video && !a.kapi?'':' disabled')
         + ' onchange="if(HD.adaylar['+a.idx+'])HD.adaylar['+a.idx+'].sec=this.checked;hdSayacTazele()">'
         + '<div style="flex:1;min-width:0"><div style="color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc0(a.ham.slice(0,90))+'</div>'
         + '<div style="font-size:11px;color:var(--mt)">'+(a.t?new Date(a.t).toLocaleDateString('tr'):'tarihsiz')
-        + ' · '+(a.video ? 'kaynak: '+(a.kaynakTip||'Sheet')+' ✓' : '<span style="color:var(--er)">kaynak mp4 bulunamadı — gönderilemez</span>')+'</div></div></label>').join('');
+        + ' · '+(a.video ? (a.kapi ? '<span style="color:#f5a623">'+esc0(a.kapi)+' — gönderilmez</span>' : 'kaynak: '+(a.kaynakTip||'Sheet')+' ✓') : '<span style="color:var(--er)">kaynak mp4 bulunamadı — gönderilemez</span>')+'</div></div></label>').join('');
     const altEl = document.getElementById('hd-alt'); altEl.style.display='flex';
     document.getElementById('hd-planla-btn').style.display='';
     hdSayacTazele();
@@ -10791,7 +11623,7 @@ async function hdAc(k){
 }
 
 function hdSayacTazele(){
-  const n = (HD.adaylar||[]).filter(a => a.sec && a.video).length;
+  const n = (HD.adaylar||[]).filter(a => a.sec && a.video && !a.kapi).length;
   const btn = document.getElementById('hd-planla-btn');
   if (btn){ btn.textContent = '⏰ '+n+' short\'u yeni hesaba planla'; btn.disabled = !n; }
 }
@@ -10799,7 +11631,10 @@ function hdSayacTazele(){
 async function hdPlanla(){
   const k = HD.acik; const d = hdOku()[k]; if (!d || HD.calisiyor) return;
   if (!document.getElementById('hd-modal')) return;   // modal kapalıyken bayat çağrı
-  const secili = (HD.adaylar||[]).filter(a => a.sec && a.video);
+  // Hücre bu arada kapanmış olabilir: sıfırlama işareti (hsYaz) kapıdan ÖNCE asla yazılmaz — işaret
+  // kalıp gönderim düşerse çift koruması eski yayınları saymaz olurdu.
+  if (hamHdDur(d)) return;
+  const secili = (HD.adaylar||[]).filter(a => a.sec && a.video && !a.kapi);
   if (!secili.length) return;
   // İşaret d.t'den ESKİYSE İLERİ ALINIR (asla geri değil): ilerletilmezse
   // ikinci değişimde ckCiftMi ölü ara hesabın yayınlarını "yayınlanmış"
@@ -10809,10 +11644,12 @@ async function hdPlanla(){
   if (!confirm(secili.length+' short, '+d.profil+' · '+(HS_PLAT_AD[d.plat]||d.plat)+' kuyruğuna eklenecek.\n\n'
       + 'Hepsi aynı anda yayınlanmaz — sıradaki boş yuvalara dağıtılır ve Takvim\'de görünür.\n'
       + 'Yeni hesapta zaten olanlar çift korumasıyla ayrıca elenir.\n'
+      + (hamIgttMi([d.plat]) ? '\n⚠ '+HAM_IGTT_UYARI+'\n' : '')
       + (isaretGerekli ? '\nAyrıca bu profil+platform için sıfırlama işareti '
         + (hsZaman(d.profil,d.plat)?'İLERİ ALINACAK':'konacak')+' (eski hesabın yayınları '
         + '"yayınlanmış" sayılmayacak) — geri alınabilir.\n' : '')
       + '\nDevam edilsin mi?')) return;
+  if (hamHdDur(d)) return;               // onay açıkken öteki sekme hücreyi kapatmış olabilir: işaret yine yazılmaz
   HD.calisiyor = true;
   const btn = document.getElementById('hd-planla-btn'); if (btn) btn.disabled = true;
   // Önceki turun sebep kutusu kalmasın — düzeltilmiş bir hata ekranda
@@ -10830,6 +11667,7 @@ async function hdPlanla(){
       addLog('info','uploadpost','Sıfırlama işareti (otomatik): '+d.profil+' ['+d.plat+'] < '+new Date(d.t).toISOString());
     }
     let ok=0, cift=0, hata=0, atlanan=0; const hatalar=[];
+    const ret = hamRetYeni();
     // Sebep KIRILIMI: aynı sebepten düşenler tek kutuda toplanır. Ham mesajı
     // saklıyoruz ki hataCevir kuralları üzerinde çalışsın.
     const sebepler = {};
@@ -10837,9 +11675,10 @@ async function hdPlanla(){
     await upSirali(secili, async a => {
       if (dolu){ atlanan++; return; }
       const s = await ydTopluGonder({ _profil:d.profil, plat:d.plat, platform:d.plat,
-        _video:a.video, _caption:a.caption||'', _clipId:a.clipId||'', title:a.ham });
+        _video:a.video, _caption:a.caption||'', _clipId:a.clipId||'', title:a.ham, _icerikTs:a._icerikTs||0 });
       if (s.ok){ ok++; a._ok=true; }
       else if (s.sebep === 'cift'){ cift++; a._ok=true; }
+      else if (hamRetMi(s)) hamRetSay(ret, s);
       else {
         hata++;
         const ham = s.mesaj || s.sebep || 'bilinmeyen';
@@ -10850,7 +11689,7 @@ async function hdPlanla(){
         if (kuyrukDoluMu(s)) dolu = true;
       }
       const st = document.getElementById('hd-durum');
-      if (st) st.textContent = '⏳ '+(ok+cift+hata)+'/'+secili.length;
+      if (st) st.textContent = '⏳ '+(ok+cift+hata+ret.n)+'/'+secili.length;
     }, 2);
     // Sebepleri ekrana bas — kullanıcı ne yapacağını buradan öğrenir.
     const hEl = document.getElementById('hd-hata');
@@ -10865,10 +11704,11 @@ async function hdPlanla(){
         +   esc0(String(c.ham).slice(0,140))+'</div></div>';
     }).join('');
     const ozet = ok+' kuyruğa alındı'+(cift?' · '+cift+' çift önlendi':'')+(hata?' · '+hata+' başarısız':'')
+      + hamRetOzet(ret)
       + (atlanan?' · '+atlanan+' denenmedi (kuyruk dolu)':'')
       // ok=0 & hepsi çift: iş "başarılı" ama HİÇBİR ŞEY taşınmadı — bunu
       // açıkça söyle, yoksa banner sessizce kaybolur ve kullanıcı taşındığını sanır.
-      + ((!ok && cift && !hata) ? ' — hepsi yeni hesapta zaten vardı, taşınacak short yoktu' : '');
+      + ((!ok && cift && !hata && !ret.n) ? ' — hepsi yeni hesapta zaten vardı, taşınacak short yoktu' : '');
     // TEMİZLİK YALNIZ TAM BİTİŞTE. ok=0 (ağ kesintisi, kuyruk dolu) iken de
     // bekleyen silinseydi uyarı ve tek-tık yeniden deneme yolu KALICI olarak
     // kaybolurdu — özellik "hallettim" görüntüsü verip işi yarım bırakırdı
@@ -10914,12 +11754,17 @@ async function hdPlanla(){
 }
 
 const ES_SAYFA = 60;                 // 6000 kayda kadar
-const ESITLE = { profil:'', aday:[] };
-function esitleKapat(){ const m = document.getElementById('esitle-modal'); if (m) m.style.display = 'none'; }
+const ESITLE = { profil:'', aday:[], tur:0, eskiDahil:false };
+// Kapatmak süren taramayı da bayatlatır: sonucu gizli pencereye / sonra açılan profile yazılamaz.
+function esitleKapat(){ ESITLE.tur++; const m = document.getElementById('esitle-modal'); if (m) m.style.display = 'none'; }
 
-async function esitleAc(profil){
+async function esitleAc(profil, secenek){
   const govde = document.getElementById('es-govde');
-  ESITLE.profil = profil; ESITLE.aday = [];
+  // TUR BELİRTECİ: A taranırken B açılınca A'nın adayları B'nin penceresine yazılıyordu
+  const tur = ++ESITLE.tur, bayat = () => tur !== ESITLE.tur;
+  const eskiDahil = !!(secenek && secenek.eskiDahil);
+  const ilerle = m => { if (!bayat()) govde.innerHTML = durumHTML('yukleniyor',{kompakt:true, alt:m}); };
+  ESITLE.profil = profil; ESITLE.aday = []; ESITLE.eskiDahil = eskiDahil;
   document.getElementById('es-alt').style.display = 'none';
   // Önceki profilin hata bloğu kalmasın — yanlış profile ait sebep gösterirdi
   setEl('es-durum', '');
@@ -10933,15 +11778,24 @@ async function esitleAc(profil){
       govde.innerHTML = durumHTML('kurulum',{kompakt:true, alt:'Eşitleme için en az iki bağlı platform gerekiyor (şu an '+platlar.length+')'});
       return;
     }
+    // Kapalı hücre KAYNAK olarak kalır, HEDEF olamaz (hazır olmayan hesaba toplu gönderim yok)
+    const suz = hamPlatSuz(profil, platlar), acik = suz.acik;
+    if (!acik.length){
+      govde.innerHTML = durumHTML('kurulum',{kompakt:true, alt:'Bu profilde toplu gönderime açık platform yok'}) + hamKapaliHTML(suz.kapali);
+      return;
+    }
     await ydEnsureShorts();
+    if (bayat()) return;
     // DERİN GEÇMİŞ: 10 sayfalık pencere (1000 kayıt) 15 profile bölününce
     // her profilin eskisi görünmez oluyordu; "pencere dışı" yüzünden hiçbir
     // short gönderilemiyordu. Burada pencere BİTENE kadar okunur (histCek
     // son sayfaya varınca kendi durur), böylece koruma çoğu zaman hiç
     // devreye girmez. Sonuç paylaşılan önbelleğe yazılır.
-    govde.innerHTML = durumHTML('yukleniyor',{kompakt:true, alt:'Tam yayın geçmişi okunuyor (birkaç saniye)…'});
+    ilerle('Tam yayın geçmişi okunuyor (birkaç saniye)…');
     const onb = await histCek(ES_SAYFA);
+    if (bayat()) return;
     const ikili = await pdBasliklar(profil, platlar, ES_SAYFA);   // tüm platformlar TEK geçişte
+    if (bayat()) return;
     // Pencere başlangıcı: geçmiş HÂLÂ kırpıksa görünen en eski kayıt
     let pencereBasi = 0;
     if (onb.kirpik){
@@ -10954,11 +11808,11 @@ async function esitleAc(profil){
     const hedef = new Map();
     platlar.forEach(p => ikili[p].yayinlanan.forEach((ham, n) => { if (!hedef.has(n)) hedef.set(n, ham); }));
     const ozet = {};
-    platlar.forEach(p => ozet[p] = { eksik:0, kaynaksiz:0, belirsiz:0, olu:0, gonder:0 });
+    platlar.forEach(p => ozet[p] = { eksik:0, kaynaksiz:0, belirsiz:0, olu:0, gonder:0, eski:0, tarihsiz:0 });
     // 1. geçiş: Sheet'ten kaynak çöz, eksikleri topla
     const kaynakOnb = new Map(), eksikHarita = new Map();
     hedef.forEach((ham, n) => {
-      const eksikPlat = platlar.filter(p => !ikili[p].mevcut.has(n));
+      const eksikPlat = acik.filter(p => !ikili[p].mevcut.has(n));
       if (!eksikPlat.length) return;
       eksikHarita.set(n, { ham, platlar:eksikPlat });
       kaynakOnb.set(n, ydFindSource(ham, '', profil, ''));
@@ -10970,12 +11824,13 @@ async function esitleAc(profil){
     let dizinHatasi = '';
     if (kayipAd.length){
       try {
-        const dizin = await pdKlipDizini(m => { govde.innerHTML = durumHTML('yukleniyor',{kompakt:true, alt:m}); });
+        const dizin = await pdKlipDizini(ilerle);
         kayipAd.forEach(n => {
           const k = pdBaslikEslesme(dizin, eksikHarita.get(n).ham);
-          if (k) kaynakOnb.set(n, { video:k.url, caption:'', clipId:k.clipId||'', tarih:k.tarih||'' });
+          if (k) kaynakOnb.set(n, { video:k.url, caption:'', clipId:k.clipId||'', tarih:k.tarih||'', olusturma:k.tarih||'' });
         });
       } catch(e){ dizinHatasi = e.message || 'OpusClip taranamadı'; console.warn('[ES] dizin:', dizinHatasi); }
+      if (bayat()) return;
     }
     // 3. geçiş: adayları kur
     let aday = [];
@@ -10988,9 +11843,18 @@ async function esitleAc(profil){
         // Pencere koruması: tarih pencereden eski YA DA bilinmiyorsa çift riski
         if (pencereBasi && (!st || st < pencereBasi)){ ozet[p].belirsiz++; return; }
         aday.push({ _profil:profil, _video:s.video, _caption:s.caption||'', _clipId:s.clipId||'',
-                    plat:PD_PLAT_KEY[p], platform:p, title:v.ham });
+                    plat:PD_PLAT_KEY[p], platform:p, title:v.ham, _icerikTs:hamIcerikTs(s.olusturma) });
       });
     });
+    // FUTBOL ÖNCESİ / TARİHSİZ: erişilebilirlik sınamasından ÖNCE ayrılır. Kutu işaretliyse açıkça
+    // onaylanmış sayılır (_eskiOnay) ve sayısı onay metnine girer.
+    const elenen = new Set();
+    acik.forEach(p => {
+      const r = hamSuz(aday.filter(a => a.platform === p), p, profil);
+      ozet[p].eski = r.eski.length; ozet[p].tarihsiz = r.tarihsiz.length;
+      r.eski.concat(r.tarihsiz).forEach(a => { if (eskiDahil) a._eskiOnay = true; else elenen.add(a); });
+    });
+    if (elenen.size) aday = aday.filter(a => !elenen.has(a));
     // Erişilebilirlik: aynı video birden çok platforma gidebilir — TEK sına.
     // Ölü çıkanlar clip-id ile OpusClip'ten tazelenmeye çalışılır.
     let tazeHatasi = '';
@@ -11000,23 +11864,28 @@ async function esitleAc(profil){
       const urller = Array.from(urlDurum.keys());
       let n = 0;
       const sonuc = await upSirali(urller, async u => {
+        if (bayat()) return false;
         const ok = await pdVideoErisilebilir(u, 8000);
-        n++; govde.innerHTML = durumHTML('yukleniyor',{kompakt:true, alt:'Kaynaklar sınanıyor ('+n+'/'+urller.length+')…'});
+        n++; ilerle('Kaynaklar sınanıyor ('+n+'/'+urller.length+')…');
         return ok;
       }, 6);
+      if (bayat()) return;
       urller.forEach((u,i) => urlDurum.set(u, sonuc[i] === true));
       const oluAday = aday.filter(a => !urlDurum.get(a._video));
       if (oluAday.length){
         const idler = Array.from(new Set(oluAday.map(a => a._clipId).filter(Boolean)));
         let harita = new Map();
         if (idler.length){
-          try { harita = await pdTazeLinkler(idler, m => { govde.innerHTML = durumHTML('yukleniyor',{kompakt:true, alt:m}); }); }
+          try { harita = await pdTazeLinkler(idler, ilerle); }
           // Sessizce yutulursa "30 kaynağı indirilemedi" sebepsiz görünür
           catch(e){ tazeHatasi = e.message || 'tazeleme başarısız'; console.warn('[ES] tazeleme:', tazeHatasi); }
+          if (bayat()) return;
         }
         const tazeDurum = new Map();
-        for (const url of new Set(harita.values()))
+        for (const url of new Set(harita.values())){
           tazeDurum.set(url, await pdVideoErisilebilir(url, 8000));
+          if (bayat()) return;
+        }
         aday.forEach(a => {
           if (urlDurum.get(a._video)) return;
           const yeni = a._clipId ? harita.get(String(a._clipId)) : null;
@@ -11034,7 +11903,10 @@ async function esitleAc(profil){
     const sat = platlar.map(p => {
       const o = ozet[p];
       const parca = [];
+      const kapaliP = suz.kapali.find(k => k.plat === p);
       if (o.gonder)    parca.push('<b style="color:var(--ok)">'+o.gonder+' gönderilecek</b>');
+      if (o.eski)      parca.push(o.eski+' futbol öncesi'+(eskiDahil?' (dahil)':' elendi'));
+      if (o.tarihsiz)  parca.push(o.tarihsiz+' tarihsiz'+(eskiDahil?' (dahil)':' elendi'));
       if (o.kaynaksiz) parca.push(o.kaynaksiz+' kaynak yok');
       if (o.belirsiz)  parca.push(o.belirsiz+' pencere dışı');
       if (o.olu)       parca.push(o.olu+' kaynağı indirilemedi');
@@ -11051,7 +11923,8 @@ async function esitleAc(profil){
               // ayırt edici işareti budur.
               return par.length ? ': '+par.join(' · ') : ''; })()
         +   ')</span></div>'
-        + '<div style="color:var(--mt);text-align:right">'+(o.eksik ? parca.join(' · ') : '<span style="color:var(--ok)">eşit ✓</span>')+'</div></div>';
+        + '<div style="color:var(--mt);text-align:right">'+(kapaliP ? '<span style="color:#f5a623">🚦 hedef dışı: '+esc(kapaliP.neden)+'</span>'
+            : o.eksik ? parca.join(' · ') : '<span style="color:var(--ok)">eşit ✓</span>')+'</div></div>';
     }).join('');
     const grup = {};
     aday.forEach(a => (grup[a.platform] = grup[a.platform] || []).push(a.title));
@@ -11085,7 +11958,13 @@ async function esitleAc(profil){
       + '<div style="font-size:13px;font-weight:700;color:var(--tx);margin-bottom:6px">Hedef küme: '+hedef.size+' short (herhangi bir platformda var olan)</div>'
       + '<div style="font-size:11px;color:var(--mt);margin-bottom:6px">'+(onb.kayitlar||[]).length+' geçmiş kaydı okundu'
       + (onb.kirpik ? ' — <span style="color:#f5a623">pencere hâlâ dolu</span>' : ' — <span style="color:var(--ok)">tam geçmiş</span>')+'</div>'
-      + sat + uyari + '</div>' + listeHtml;
+      + sat + uyari + hamIgttHTML(acik)
+      + (() => {
+          const e = acik.reduce((n,p) => n + ozet[p].eski, 0), t = acik.reduce((n,p) => n + ozet[p].tarihsiz, 0);
+          return (e + t) ? '<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:8px;cursor:pointer">'
+            + '<input type="checkbox" id="es-eski" style="width:auto"'+(eskiDahil?' checked':'')+' onchange="hamEsitleEski(this.checked)">'
+            + 'futbol öncesini de dahil et ('+e+' futbol öncesi + '+t+' tarihsiz) — yeniden tarar</label>' : ''; })()
+      + '</div>' + listeHtml;
     if (aday.length){
       document.getElementById('es-alt').style.display = '';
       document.getElementById('es-gonder-btn').textContent = '⚖ '+aday.length+' short\'u kuyruğa al';
@@ -11093,13 +11972,15 @@ async function esitleAc(profil){
     }
   } catch(e){
     console.error('[ES]', e);
-    govde.innerHTML = durumHTML('hata',{kompakt:true, alt:'Tarama başarısız: '+histHataMetni(e)});
+    if (!bayat()) govde.innerHTML = durumHTML('hata',{kompakt:true, alt:'Tarama başarısız: '+histHataMetni(e)});
   }
 }
 
 async function esitleGonder(){
   const tumu = ESITLE.aday || [];
   if (!tumu.length) return;
+  // Gönderim sürerken başka profil açılabilir: profil ve tur BAŞTA sabitlenir
+  const tur = ESITLE.tur, profil = ESITLE.profil;
   const btn = document.getElementById('es-gonder-btn');
   // Platform başına sınır: yüzlerce short'u tek seferde kuyruğa basmak
   // aylarca sürecek bir kuyruk demek — kullanıcı parça parça ilerleyebilsin.
@@ -11113,14 +11994,18 @@ async function esitleGonder(){
   const sayim = {};
   aday.forEach(a => sayim[a.platform] = (sayim[a.platform]||0)+1);
   const dokum = Object.entries(sayim).map(([p,n]) => PD_AD[p]+': '+n).join(', ');
-  if (!confirm(aday.length+' short, '+ESITLE.profil+' profilinin eksik platform kuyruklarına eklenecek ('+dokum+').'
+  const eskiN = aday.filter(a => a._eskiOnay === true).length;
+  if (!confirm(aday.length+' short, '+profil+' profilinin eksik platform kuyruklarına eklenecek ('+dokum+').'
       + (aday.length < tumu.length ? '\n\n('+tumu.length+' adaydan sınır uygulanarak seçildi.)' : '')
+      + (eskiN ? '\n\n🚦 '+eskiN+' gönderim FUTBOL ÖNCESİ ya da TARİHSİZ içerik (kutuyla dahil edildi).' : '')
+      + (hamIgttMi(Object.keys(sayim)) ? '\n\n⚠ '+HAM_IGTT_UYARI : '')
       + '\n\nHepsi aynı anda yayınlanmaz — her platformun sıradaki boş yuvalarına dağıtılır.'
       + '\nZaten yayınlanmış ya da kuyrukta olanlar çift korumasıyla ayrıca elenir.\n\nDevam edilsin mi?')) return;
   btn.disabled = true;
   // Çift koruması tarafından elenenler HATA DEĞİL — ayrı sayılır, yoksa
   // "başarısız" sütunu korumanın çalışmasını arıza gibi gösterir.
   let ok=0, hata=0, cift=0, atlanan=0; const hatalar=[];
+  const ret = hamRetYeni();
   // PLATFORM BAŞINA hata: tek bir platform tamamen düşerken diğerleri
   // çalışıyorsa (ör. Instagram jetonu ölü, YouTube/Facebook sorunsuz)
   // toplam "N başarısız" bunu gizler. Sebebi hataCevir ile çevirip
@@ -11131,8 +12016,9 @@ async function esitleGonder(){
   await upSirali(aday, async it => {
     if (doluPlat.has(it.platform)){ atlanan++; return; }
     const s = await ydTopluGonder(it);
-    if (s.ok){ ok++; it._ok = true; kapsamaPlanArtir(ESITLE.profil, it.platform); }
+    if (s.ok){ ok++; it._ok = true; kapsamaPlanArtir(profil, it.platform); }
     else if (s.sebep === 'cift'){ cift++; it._ok = true; }   // zaten var → listeden düşsün
+    else if (hamRetMi(s)) hamRetSay(ret, s);                 // kapı reddi — arıza değil
     else {
       hata++; if (hatalar.length<4) hatalar.push(PD_AD[it.platform]+': '+(s.mesaj||s.sebep));
       const _ham = String(s.mesaj || s.sebep || '');
@@ -11142,14 +12028,16 @@ async function esitleGonder(){
       // platformlar etkilenmez, onlar denenmeye devam eder.
       if (kuyrukDoluMu(s)) doluPlat.add(it.platform);
     }
-    btn.textContent = '⏳ '+(ok+hata+cift)+'/'+aday.length;
+    if (tur === ESITLE.tur) btn.textContent = '⏳ '+(ok+hata+cift+ret.n)+'/'+aday.length;
   }, 2);
   btn.disabled = false;
   const ozet = ok+' kuyruğa alındı'+(cift?' · '+cift+' çift önlendi':'')+(hata?' · '+hata+' başarısız':'')
+    + hamRetOzet(ret)
     + (atlanan?' · '+atlanan+' denenmedi (kuyruk dolu)':'');
-  setEl('es-durum', ozet + (doluPlat.size ? ' — '+hataCevir('No available queue slots found').cozum : ''));
+  const guncel = tur === ESITLE.tur;       // başka profil açıldıysa onun penceresine dokunma
+  if (guncel) setEl('es-durum', ozet + (ret.n ? ' — '+hataCevir(ret.mesaj).cozum : '') + (doluPlat.size ? ' — '+hataCevir('No available queue slots found').cozum : ''));
   // Platform başına sebep — hangi kolun düştüğü tek bakışta görünsün.
-  const hEl = document.getElementById('es-hata');
+  const hEl = guncel ? document.getElementById('es-hata') : null;
   if (hEl) hEl.innerHTML = Object.keys(platHata).map(p => {
     const g = platHata[p], c = hataCevir(g.ham);
     return '<div style="padding:6px 8px;margin-top:4px;border:1px solid var(--er);border-left:3px solid var(--er);'
@@ -11160,8 +12048,10 @@ async function esitleGonder(){
       + '<div style="color:var(--mt);opacity:.65;font-size:10px;margin-top:2px" title="Platformdan gelen ham mesaj">'
       +   esc0(String(c.ham).slice(0,140))+'</div></div>';
   }).join('');
-  toast((ok?'✓ ':(cift?'⚠ ':'✕ '))+ESITLE.profil+' eşitleme: '+ozet, ok?'ok':(cift?'warn':'err'), 7000);
-  addLog(hata?'warn':'ok','uploadpost','Eşitle ('+ESITLE.profil+'): '+ozet+(hatalar.length?' | '+hatalar.join(' | '):''));
+  const uyari = cift || ret.n;             // yalnız koruma çalıştıysa kırmızı değil sarı
+  toast((ok?'✓ ':(uyari?'⚠ ':'✕ '))+profil+' eşitleme: '+ozet, ok?'ok':(uyari?'warn':'err'), 7000);
+  addLog(hata?'warn':'ok','uploadpost','Eşitle ('+profil+'): '+ozet+(hatalar.length?' | '+hatalar.join(' | '):''));
+  if (!guncel) return;
   // Gönderilen/elenen düşer. TÜMÜ üzerinden süzülür: sınır uygulandıysa
   // sıraya girmeyen adaylar listede KALMALI (aday alt kümeydi).
   ESITLE.aday = tumu.filter(a => !a._ok);
@@ -11197,13 +12087,20 @@ function kapsamaHataCiz(){
       r._video = (s && s.video) || '';
       r._caption = (s && s.caption) || '';
       r._clipId = (s && s.clipId) || '';        // ölü linki OpusClip'ten tazelemek için
+      r._icerikTs = hamIcerikTs(s && s.olusturma);
     }
   });
   // Başka ekrandan (Yayın Durumu) gönderilmiş olabilir — ortak hafızaya bak,
   // yoksa pop-up "çözülmemiş" derken tablo "gönderildi" der, çelişirler.
   liste.forEach(r => { if (!r._gonderildi && gndCozuldu(u, p, r.baslik, r.t)) r._gonderildi = true; });
   const kalan = liste.filter(r => !r._gonderildi);
-  const gonderilebilir = kalan.filter(r => r._video);
+  const kaynakli = kalan.filter(r => r._video);
+  // 🚦 hücre kapalıysa toplu düğme yok; kısıtlı/açılmadıda tekil de yok. Futbol öncesi hiç gönderilmez.
+  const hucre = hamPlatSuz(u, [p]).kapali[0] || null;
+  const sert = !!hucre && !HAM_TEKIL_ONAY.includes(hucre.durum);
+  const suz = hamSuz(kaynakli, p, u);
+  const eskiSet = new Set(suz.eski.concat(suz.tarihsiz));
+  const gonderilebilir = suz.gecen;
   setEl('kh-baslik', u + ' · ' + (KH_PL[p]||p) + ' — ' + kalan.length + ' çözülmemiş hata');
   const govde = document.getElementById('kh-govde');
   if (!liste.length){
@@ -11220,6 +12117,8 @@ function kapsamaHataCiz(){
       + enSik.map(([s,n])=>'<div style="color:var(--er);word-break:break-word">• '+esc(s)+' <b>('+n+')</b></div>').join('')
       + '</div>' : '')
     + khYapilandirmaUyarisi(kalan)
+    + (hucre ? '<div style="font-size:12px;color:#f5a623;margin-bottom:8px">🚦 '+esc(hucre.neden)+' — Platformlar › 🚦 Hesap Durumu</div>' : '')
+    + (kalan.length ? hamIgttHTML([p]) : '')
     + liste.map((r,i) => {
         const bitti = !!r._gonderildi;
         return '<div style="border:1px solid var(--brd);border-left:3px solid '+(bitti?'var(--ok)':'var(--er)')+';border-radius:6px;padding:8px 12px;margin-bottom:6px;background:var(--bg)'+(bitti?';opacity:.6':'')+'">'
@@ -11231,13 +12130,15 @@ function kapsamaHataCiz(){
         +   (bitti
               ? '<span style="flex-shrink:0;font-size:11px;color:var(--ok);white-space:nowrap">✓ kuyruğa alındı</span>'
               : (r._video
-                  ? '<button class="btn bsm" style="flex-shrink:0;padding:2px 8px;font-size:11px" onclick="kapsamaHataGonder('+i+')" title="Bu short&#39;u kuyruğa ekle">↻ Gönder</button>'
+                  ? (eskiSet.has(r) || sert
+                      ? '<span style="flex-shrink:0;font-size:10.5px;color:#f5a623;white-space:nowrap" title="'+esc(sert ? hucre.neden : 'Üretim tarihi futbol geçişinden önce ya da bilinmiyor')+'">🚦 '+(sert ? 'hesap kapalı' : (suz.eski.includes(r) ? 'futbol öncesi' : 'tarihsiz'))+'</span>'
+                      : '<button class="btn bsm" style="flex-shrink:0;padding:2px 8px;font-size:11px" onclick="kapsamaHataGonder('+i+')" title="Bu short&#39;u kuyruğa ekle">↻ Gönder</button>')
                   : '<span style="flex-shrink:0;font-size:10.5px;color:#f5a623;white-space:nowrap" title="short-kaydetme tablosunda bu başlıkla eşleşen mp4 bulunamadı">kaynak yok</span>'))
         + '</div>'
         + (bitti ? '' : '<div style="font-size:11.5px;color:var(--er);margin-top:4px;word-break:break-word">⚠ '+esc(r.hata)+'</div>')
         + '</div>';
       }).join('');
-  const kaynaksiz = kalan.length - gonderilebilir.length;
+  const kaynaksiz = kalan.length - kaynakli.length;
   // "Kaynak yok" = short-kaydetme tablosunda başlık eşleşmedi; clip-id de
   // yok. Son çare OpusClip'te BAŞLIKLA aramak — düğme onun için.
   const araDugmesi = kaynaksiz
@@ -11246,10 +12147,11 @@ function kapsamaHataCiz(){
       + '🔎 '+kaynaksiz+' kaydın kaynağını OpusClip\'te ara</button>'
       + '<div id="kh-ara-durum" style="font-size:11.5px;color:var(--mt);margin-top:6px"></div>'
     : '';
-  document.getElementById('kh-alt-eylem').innerHTML = (gonderilebilir.length
+  document.getElementById('kh-alt-eylem').innerHTML = (gonderilebilir.length && !hucre
     ? '<button class="btn bp bsm" id="kh-toplu-btn" onclick="kapsamaHataTumu()">↻ '+gonderilebilir.length+' short\'u kuyruğa al</button>'
       + (kaynaksiz ? '<span style="font-size:11.5px;color:#f5a623;margin-left:8px">'+kaynaksiz+' kaydın kaynak videosu bulunamadı, atlanacak</span>' : '')
-    : (kalan.length ? '<span style="font-size:11.5px;color:#f5a623">Hiçbirinin kaynak videosu tabloda bulunamadı</span>' : ''))
+    : (kalan.length && !kaynakli.length ? '<span style="font-size:11.5px;color:#f5a623">Hiçbirinin kaynak videosu tabloda bulunamadı</span>' : ''))
+    + (eskiSet.size ? '<span style="font-size:11.5px;color:#f5a623;margin-left:8px">🚦 '+suz.eski.length+' futbol öncesi, '+suz.tarihsiz.length+' tarihsiz — gönderilmez</span>' : '')
     + araDugmesi;
 }
 
@@ -11385,13 +12287,20 @@ async function khTazele(kayitlar, ilerle){
 // Kuyruğa ekler (add_to_queue): hepsi aynı anda yayınlanmaz, profilin
 // sıradaki boş yuvalarına dağılır.
 async function kapsamaHataGonder(i){
-  const liste = KAPSAMA_HATA[KH.u+'|'+KH.p] || [];
+  // Hedef BAŞTA sabitlenir: pencere bu arada başka hesapla açılırsa onay/gönderim ona kaymasın
+  const hu = KH.u, hp = KH.p;
+  const liste = KAPSAMA_HATA[hu+'|'+hp] || [];
   const r = liste[i]; if (!r || r._gonderildi || !r._video) return;
-  // Yükleme kimliği KH.u: hata bu profilde oluştu. Sheet eşleşmesinin
+  // Tekil onay BİR KEZ alınır (r._hamOnay); taze linkle ikinci denemede yeniden sorulmaz
+  r._hamOnay = false;                      // onay yalnız bu tıklama için
+  const kapi = hamGonderimKapisi(hu, hp, r, { tekil:true });
+  if (!kapi.ok){ toast('⛔ '+kapi.mesaj,'warn',9000); return; }
+  // Yükleme kimliği hu: hata bu profilde oluştu. Sheet eşleşmesinin
   // profili kullanılMAZ — başlık benzerliği başka profilin satırını
   // seçebiliyor ve short yanlış hesaba yükleniyordu (yaşandı: General-3).
-  const yolla = () => ydTopluGonder({ _profil: KH.u, _video: r._video,
-                                      _caption: r._caption, plat: PD_PLAT_KEY[KH.p] || KH.p, title: r.baslik });
+  const yolla = () => ydTopluGonder({ _profil: hu, _video: r._video,
+                                      _caption: r._caption, plat: PD_PLAT_KEY[hp] || hp, title: r.baslik,
+                                      _icerikTs: r._icerikTs || 0, _tekil: true, _hamOnay: r._hamOnay === true });
   let s = await yolla();
   // Kaynak ölüyse kullanıcıyı aynı hataya ikinci kez bastırma: OpusClip'ten
   // taze link çekip BİR KEZ yeniden dene.
@@ -11409,19 +12318,28 @@ async function kapsamaHataGonder(i){
   }
   if (s.ok){
     r._gonderildi = true;
-    gndIsaretle(KH.u, KH.p, r.baslik);
-    kapsamaYenidenGonderildi(KH.u, KH.p);
+    gndIsaretle(hu, hp, r.baslik);
+    kapsamaYenidenGonderildi(hu, hp);
     toast('✓ Kuyruğa alındı','ok');
     kapsamaHataCiz();
   }
+  else if (hamRetMi(s)) toast('⛔ '+(s.mesaj||s.sebep),'warn',9000);
   else toast('✕ Gönderilemedi: '+(s.mesaj||s.sebep),'err',7000);
 }
 
 async function kapsamaHataTumu(){
-  const liste = KAPSAMA_HATA[KH.u+'|'+KH.p] || [];
+  const hu = KH.u, hp = KH.p;              // hedef BAŞTA sabitlenir (bkz. kapsamaHataGonder)
+  const liste = KAPSAMA_HATA[hu+'|'+hp] || [];
   let hedef = liste.filter(r => !r._gonderildi && r._video);   // tazelenemeyenler aşağıda elenir
   if (!hedef.length) return;
-  if (!confirm(hedef.length+' short, '+KH.u+' profilinin '+(KH_PL[KH.p]||KH.p)+' KUYRUĞUNA eklenecek.\n\n'
+  const hucre = hamPlatSuz(hu, [hp]).kapali[0];
+  if (hucre){ toast('⛔ '+hu+' · '+(KH_PL[hp]||hp)+': '+hucre.neden,'warn',9000); kapsamaHataCiz(); return; }
+  const suz = hamSuz(hedef, hp, hu), elenen = suz.eski.length + suz.tarihsiz.length;
+  hedef = suz.gecen;
+  if (!hedef.length){ toast('🚦 Gönderilecek short kalmadı: '+suz.eski.length+' futbol öncesi, '+suz.tarihsiz.length+' tarihsiz','warn',7000); return; }
+  if (!confirm(hedef.length+' short, '+hu+' profilinin '+(KH_PL[hp]||hp)+' KUYRUĞUNA eklenecek.\n\n'
+    + (elenen ? '🚦 Elenen: '+suz.eski.length+' futbol öncesi, '+suz.tarihsiz.length+' tarihsiz.\n\n' : '')
+    + (hamIgttMi([hp]) ? '⚠ '+HAM_IGTT_UYARI+'\n\n' : '')
     + 'Hepsi aynı anda yayınlanmaz — sıradaki boş yuvalara dağıtılır.\n\nDevam edilsin mi?')) return;
   const btn = document.getElementById('kh-toplu-btn');
   if (btn) btn.disabled = true;
@@ -11449,25 +12367,29 @@ async function kapsamaHataTumu(){
     return;
   }
   let ok=0, hata=0, atlanan=0, kuyrukDoldu=false; const hatalar=[];
+  const ret = hamRetYeni();
   await upSirali(hedef, async r => {
     if (kuyrukDoldu){ atlanan++; return; }        // kalanlar da aynı hatayı alır
-    const s = await ydTopluGonder({ _profil: KH.u, _video: r._video,
-                                    _caption: r._caption, plat: PD_PLAT_KEY[KH.p] || KH.p, title: r.baslik });
+    const s = await ydTopluGonder({ _profil: hu, _video: r._video,
+                                    _caption: r._caption, plat: PD_PLAT_KEY[hp] || hp, title: r.baslik,
+                                    _icerikTs: r._icerikTs || 0 });
     if (s.ok){
       ok++; r._gonderildi = true;
-      gndIsaretle(KH.u, KH.p, r.baslik);
-      kapsamaYenidenGonderildi(KH.u, KH.p);
-    } else {
+      gndIsaretle(hu, hp, r.baslik);
+      kapsamaYenidenGonderildi(hu, hp);
+    } else if (hamRetMi(s)) hamRetSay(ret, s);
+    else {
       hata++; if (hatalar.length<3) hatalar.push(s.mesaj||s.sebep);
       if (kuyrukDoluMu(s)) kuyrukDoldu = true;
     }
-    if (btn) btn.textContent = '⏳ '+(ok+hata)+'/'+hedef.length;
+    if (btn) btn.textContent = '⏳ '+(ok+hata+ret.n)+'/'+hedef.length;
   }, 2);
   kapsamaHataCiz();
-  const ozet = ok+' kuyruğa alındı'+(hata?' · '+hata+' başarısız':'')
+  const ozet = ok+' kuyruğa alındı'+(hata?' · '+hata+' başarısız':'') + hamRetOzet(ret)
     + (atlanan?' · '+atlanan+' denenmedi (kuyruk dolu)':'') + tazeNot;
-  toast((ok?'✓ ':'✕ ')+ozet+(hatalar.length?' — '+hatalar[0]:''), ok?'ok':'err', 8000);
-  addLog(hata?'warn':'ok','uploadpost','Kapsama pop-up ('+KH.u+' '+KH.p+'): '+ozet+(hatalar.length?' | '+hatalar.join(' | '):''));
+  const yalnizRet = !ok && !hata && ret.n;
+  toast((ok?'✓ ':(yalnizRet?'⚠ ':'✕ '))+ozet+(hatalar.length?' — '+hatalar[0]:''), ok?'ok':(yalnizRet?'warn':'err'), 8000);
+  addLog(hata?'warn':'ok','uploadpost','Kapsama pop-up ('+hu+' '+hp+'): '+ozet+(hatalar.length?' | '+hatalar.join(' | '):''));
 }
 
 // ── GERÇEK YAYIN HATALARI (Upload-Post geçmişinden) ────────────────────
@@ -12835,6 +13757,7 @@ function yedekYukle(input){
       + 'Yedek tarihi : ' + String(y.tarih||'?').slice(0,16).replace('T',' ') + '\n'
       + 'Anahtar      : ' + anahtarlar.length + surumUyari + '\n'
       + '• ' + birlesecek.join(', ') + ' BİRLEŞTİRİLİR (çift yayın koruması kaybolmasın)\n'
+      + (anahtarlar.includes(HAM_HESAP_ANAHTAR) ? '• '+HAM_HESAP_ANAHTAR+' BİRLEŞTİRİLİR (kısıtlı/açılmadı işareti korunur)\n' : '')
       + '• Diğer tüm anahtarlar yedektekiyle DEĞİŞTİRİLİR\n'
       + '• Yedekte olmayan anahtarlara dokunulmaz\n\n'
       + 'Ardından sayfa yenilenecek ve Oto Yakala + çerçeve ayarları n8n\'e\n'
@@ -12851,6 +13774,7 @@ function yedekYukle(input){
           if (t > 0) localStorage.setItem(k, String(t));
           birlestirilen++;
         }
+        else if (k === HAM_HESAP_ANAHTAR) { hamHesapYedekBirlestir(y.veri[k]); birlestirilen++; }   // kısıtlayıcı durum korunur
         else { localStorage.setItem(k, y.veri[k]); yazilan++; }
       } catch(e){ hata.push(k+': '+e.message); }
     }
@@ -16212,6 +17136,10 @@ document.addEventListener('DOMContentLoaded', function() {
       ciftYoksay,ciftYoksayTumu,ciftYoksayGoster,ciftYoksayGeriAl,ciftYoksayTemizle,ciftYenidenTara,
       fafSonuc,panelSheetOnb,sheetTbodyYaz,ydBekleyenHata,
       hsAc,hsKapat,hsOnizle,hsUygula,hsGeriAl,hsListeCiz,hsSayilir,hsZaman,hsAnahtar,
+      hamHesapAc,hamHesapKapat,hamHesapCiz,hamHesapCizAcik,hamHesapDegis,hamBelirsizHazirYap,hamHesapOnar,hamPlanOlc,hamTakvimAc,
+      hamHesapOku,hamHesapYaz,hamHesapDurum,hamHesapTara,hamGonderimKapisi,hamNativeKapisi,hamPlatSuz,hamSuz,hamIcerikTs,
+      hamEtkinDurum,hamKimlikSuphe,hamKurtar,hamBozukBildir,hamYoksayIsle,hamOneAlTazele,
+      hamEsitleEski,hamDoldurEski,hamDoldurSifirla,
       ksAc,ksKapat,ksOlc,
       rapVizOlcut,rapKategoriToplamlar,rapVizBilesim,rapRenderPlatToplam,
       rapHareketDenetimi,rapHareketCiz,rapHareketListe,hrkGonder,hrkGonderTumu,hrkListeCiz,hrkKaynakCoz,hrkOpusAra,
@@ -18635,6 +19563,25 @@ function takBilinmeyenUyari(){
 // Sıralama PLATFORM İÇİNDE yapılır: IG gönderisi YouTube yuvasına
 // oturtulmaz, yoksa platformların günlük tempoları birbirine karışırdı.
 const ONEAL = { kayitlar:[], secim:new Set(), tarihsiz:0 };
+// 🚦 Kısıtlı/açılmadı hücrenin bekleyen işi öne ALINMAZ (planlama önerisi yok). Çok platformlu işte biri
+// kapalıysa iş kapalıdır; platformu yazılmamış iş, profilde kısıtlı hücre varsa kapalı sayılır.
+// Sıralama aynı platform kümesi içinde olduğundan kapalı işin tarihi de yerinde kalır. Dönüş: seçimden düşen iş.
+function hamOneAlTazele(){
+  // Profil KAYITTAN: yavaş gelen eski liste, seçili profil değiştikten sonra ekrana düşebilir
+  const onb = {}, d = (u, p) => onb[u+'|'+p] || (onb[u+'|'+p] = hamDurumGuvenli(u, p));
+  const neden = (u, p) => ['kisitli','acilmadi','hata'].includes(d(u, p)) ? hamPlatAd(p)+': '+hamDurumNeden(d(u, p)) : '';
+  let dusen = 0;
+  ONEAL.kayitlar.forEach(k => {
+    k.kapali = (k.platlar || []).length ? k.platlar.map(p => neden(k.profil, hamPlat(p))).find(Boolean) || ''
+      : (HAM_PLATLAR.some(p => d(k.profil, p) === 'kisitli') ? 'platformu yazılmamış, profilde kısıtlı hücre var' : '');
+    if (k.kapali && ONEAL.secim.delete(k.jid)) dusen++;
+  });
+  return dusen;
+}
+function hamOneAlUyar(){
+  toast('⛔ Kısıtlı/açılmamış hesabın bekleyen işi öne alınmaz — liste güncellendi, seçimi gözden geçir','warn',8000);
+  oneAlCiz();
+}
 function oneAlKapat(){ const m = document.getElementById('oneal-modal'); if (m) m.style.display = 'none'; }
 
 async function oneAlAc(){
@@ -18651,6 +19598,7 @@ async function oneAlAc(){
   await oneAlYukle();
 }
 
+function hamOneAlPlatlar(x){ return (Array.isArray(x.platforms) && x.platforms.length) ? x.platforms.map(String) : (x.platform ? [String(x.platform)] : []); }
 async function oneAlYukle(){
   const kutu = document.getElementById('oneal-liste'); if (!kutu) return;
   const profil = (document.getElementById('oneal-profil')||{}).value || '';
@@ -18665,7 +19613,7 @@ async function oneAlYukle(){
     liste.filter(x => String(x.profile_username||'') === profil).forEach(x => {
       const t = Date.parse(x.scheduled_date||x.scheduledDate||'') || 0;
       if (!t) tarihsiz++;
-      ham.push({ jid:String(x.job_id||''), t, baslik:String(x.title||x.post_title||'(başlıksız)'),
+      ham.push({ jid:String(x.job_id||''), t, baslik:String(x.title||x.post_title||'(başlıksız)'), platlar:hamOneAlPlatlar(x), profil,
                  plat:(Array.isArray(x.platforms)&&x.platforms.length ? x.platforms.join('+') : String(x.platform||'')) || 'platformsuz' });
     });
     // KUYRUK YUVALARI da alınmalı: panelin asıl gönderim yolu add_to_queue ve
@@ -18681,7 +19629,7 @@ async function oneAlYukle(){
         const t = Date.parse(sl.datetime_utc||sp.scheduled_date||'') || 0;
         if (!t) { tarihsiz++; return; }
         kuyruktan++;
-        ham.push({ jid:String(sp.job_id||sp.id||''), t, baslik:String(sp.title||sp.post_title||'(başlıksız)'),
+        ham.push({ jid:String(sp.job_id||sp.id||''), t, baslik:String(sp.title||sp.post_title||'(başlıksız)'), platlar:hamOneAlPlatlar(sp), profil,
                    plat:(Array.isArray(sp.platforms)&&sp.platforms.length ? sp.platforms.join('+') : String(sp.platform||'')) || 'platformsuz' });
       });
     } catch(e){ console.warn('[ONEAL] kuyruk:', e.message); }
@@ -18706,6 +19654,7 @@ async function oneAlYukle(){
       ONEAL.isaretEtiket = isaret.etiket || '';
       ONEAL.isaretZaman = isaret.t || 0;
     }
+    hamOneAlTazele();
     oneAlCiz();
   } catch(e){
     kutu.innerHTML = durumHTML('hata',{kompakt:true, alt:'Okunamadı: '+histHataMetni(e)});
@@ -18726,7 +19675,7 @@ function oneAlCiz(){
     if (btn){ btn.disabled = true; btn.textContent = '⏫ Başa Al'; }
     return;
   }
-  const gorunen = ONEAL.kayitlar.filter(oneAlEsle);
+  const gorunen = ONEAL.kayitlar.filter(oneAlEsle), kapaliN = ONEAL.kayitlar.filter(k => k.kapali).length;
   const bant = ONEAL.yeni
     ? '<div style="background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.35);border-radius:6px;'
       + 'padding:8px 11px;margin-bottom:8px;font-size:11.5px;line-height:1.55;color:var(--tx)">'
@@ -18739,15 +19688,17 @@ function oneAlCiz(){
     + '<div style="font-size:11px;color:var(--mt);margin-bottom:6px">'+ONEAL.kayitlar.length+' bekleyen gönderi · '
     + gorunen.length+' görünüyor · <b style="color:var(--acc)">'+ONEAL.secim.size+' seçili</b>'
     + (ONEAL.kuyruktan ? ' · '+ONEAL.kuyruktan+'\'i kuyruk yuvasından' : '')
-    + (ONEAL.tarihsiz ? ' · '+ONEAL.tarihsiz+' kayıt tarihsiz (sıralamaya giremez)' : '')+'</div>'
+    + (ONEAL.tarihsiz ? ' · '+ONEAL.tarihsiz+' kayıt tarihsiz (sıralamaya giremez)' : '')
+    + (kapaliN ? ' · <span style="color:#f5a623">🚦 '+kapaliN+' iş kapalı hesapta (öne alınmaz, tarihi değişmez)</span>' : '')+'</div>'
     + gorunen.slice(0,300).map(k=>{
         const s = ONEAL.secim.has(k.jid);
         return '<label style="display:flex;gap:8px;align-items:flex-start;padding:3px 0;border-bottom:1px solid var(--brd);cursor:pointer;font-size:11.5px">'
-          + '<input type="checkbox" '+(s?'checked':'')+' onchange="oneAlSec(\''+esc(k.jid).replace(/'/g,"\\'")+'\',this.checked)" style="width:auto;margin:2px 0 0">'
+          + '<input type="checkbox" '+(s?'checked':'')+(k.kapali?' disabled':'')+' onchange="oneAlSec(\''+esc(k.jid).replace(/'/g,"\\'")+'\',this.checked)" style="width:auto;margin:2px 0 0">'
           + '<span style="flex-shrink:0;color:var(--mt);font-variant-numeric:tabular-nums">'
           +   new Date(k.t).toLocaleString('tr',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span>'
           + '<span class="badge bi" style="flex-shrink:0;font-size:10px">'+esc(k.plat)+'</span>'
           + (k.yeni ? '<span class="badge bs2" style="flex-shrink:0;font-size:10px" title="Öne alma işaretinden SONRA kuyruğa girdi">yeni</span>' : '')
+          + (k.kapali ? '<span style="flex-shrink:0;font-size:10px;color:#f5a623">🚦 '+esc(k.kapali)+'</span>' : '')
           + '<span style="color:'+(s?'var(--tx)':'var(--mt)')+';word-break:break-word">'+esc(k.baslik)+'</span></label>';
       }).join('')
     + (gorunen.length>300 ? '<div style="font-size:11px;color:var(--mt);padding:4px 0">… ve '+(gorunen.length-300)+' tane daha (aramayla daralt)</div>' : '');
@@ -18756,7 +19707,10 @@ function oneAlCiz(){
     btn.textContent = ONEAL.secim.size ? '⏫ '+ONEAL.secim.size+' short\'u başa al' : '⏫ Başa Al';
   }
 }
-function oneAlSec(jid, v){ if (v) ONEAL.secim.add(jid); else ONEAL.secim.delete(jid); oneAlCiz(); }
+function oneAlSec(jid, v){
+  if (v && !ONEAL.kayitlar.some(k => k.jid === jid && k.kapali)) ONEAL.secim.add(jid); else ONEAL.secim.delete(jid);
+  oneAlCiz();
+}
 // İşareti at: yanlış yakalamışsa kullanıcı elle seçmek isteyebilir
 function oneAlIsaretiUnut(){
   oncelikTemizle();
@@ -18767,7 +19721,7 @@ function oneAlIsaretiUnut(){
   toast('Öne alma işareti temizlendi — seçim sende','info',4000);
 }
 function oneAlFiltreSec(v){
-  ONEAL.kayitlar.filter(oneAlEsle).forEach(k=>{ if (v) ONEAL.secim.add(k.jid); else ONEAL.secim.delete(k.jid); });
+  ONEAL.kayitlar.filter(oneAlEsle).forEach(k=>{ if (v && !k.kapali) ONEAL.secim.add(k.jid); else ONEAL.secim.delete(k.jid); });
   oneAlCiz();
 }
 
@@ -18788,12 +19742,15 @@ function oneAlHesapla(){
 
 async function oneAlUygula(){
   if (!ONEAL.secim.size) return;
+  if (hamOneAlTazele()) return hamOneAlUyar();      // liste açıldıktan sonra kapanan hücre
   const degisen = oneAlHesapla();
   if (!degisen.length){ toast('Seçilenler zaten en başta — değişiklik gerekmiyor','info',4000); return; }
   if (!confirm(ONEAL.secim.size+' short kuyruğun BAŞINA alınacak.\n\n'
     + 'Bunun için '+degisen.length+' gönderinin tarihi güncellenecek — tarih yuvaları aynı kalır, '
     + 'yalnız sahipleri değişir; hiçbir gönderi silinmez ya da çiftlenmez.\n'
     + 'Her güncelleme bir API isteği: yaklaşık '+Math.max(1, Math.ceil(degisen.length*0.4))+' sn sürer.\n\nDevam edilsin mi?')) return;
+  hamOneAlTazele();                                 // onay açıkken öteki sekme hücreyi kapatmış olabilir
+  if (degisen.some(d => d.k.kapali)) return hamOneAlUyar();
   const btn = document.getElementById('oneal-btn');
   btn.disabled = true;
   let ok=0, hata=0, sonHata='';
@@ -20021,7 +20978,8 @@ async function notifCheck(derin){
     // Hesap değişimi: tespit loadPlatforms'ta yapılır, burada yalnız
     // bekleyen kayıt bildirime çevrilir (panel açılışında da görünsün).
     try{ const hd=hdBekleyenler();
-      if(hd.length) notifEkle('hesap-degisim','🔁',hd.length+' hesapta değişim tespit edildi','Eski short\'lar yeni hesaba yeniden planlanabilir','platformlar'); else notifSil('hesap-degisim'); }catch(e){}
+      if(hd.length) notifEkle('hesap-degisim','🔁',hd.length+' hesapta değişim tespit edildi',hamHdZilMetni(hamHdOzet(hd)),'platformlar'); else notifSil('hesap-degisim'); }catch(e){}
+    try{ hamIsinmaBildir(); }catch(e){}
     // YouTube görünürlük: zil DİSKTEN türetilir — başka sekmenin notifKaydet'i op_notif'i bütün
     // yazdığında kayıt 15 dk içinde geri gelir; tur sonrası açılan değişim susturulur.
     try{ ytGorBildir(); }catch(e){}
@@ -20290,13 +21248,24 @@ function gcClearAll() {
 // "son 2 gün"ü gösterip daha eski hataları hiç görmüyordu. Raporlar 10,
 // Takvim 3 sayfa çekiyordu; hataları bulmakla görevli sayfa en sığıydı.
 const YD = { items: [], filter: 'failed', retry: null, cozulen: 0, cozulenGoster: false,
-             derinlik: 5, kirpik: false, kapsam: '' };   // sayfalama: ortak SAYFA bileşeni
+             derinlik: 5, kirpik: false, yarim: false, kapsam: '' };   // sayfalama: ortak SAYFA bileşeni
 const YD_PLATMAP   = { instagram:'ig', youtube:'yt', tiktok:'tt', facebook:'fb', x:'x', twitter:'x', threads:'ig', linkedin:'fb' };
 
 // ── Ham Upload-Post/platform hata metnini SADE TÜRKÇE'ye çevir ──
 // Dönüş: {baslik, cozum, ciddiyet:'kritik'|'gecici'|'icerik', ham}
 // Sıra önemli: en spesifik kalıp üstte.
 const HATA_KURALLARI = [
+  // Panelin KENDİ kapısı (hamGonderimKapisi) — platform hatası değil. En üstte: varsayılan metin
+  // "hesabı yeniden bağla" derdi, kısıtlı hesapta tam ters tavsiye.
+  [/hesap-kilit/i,
+    'Hesap durumu gönderime kapalı',
+    'Panel bu profil × platform hücresini koruma için kapalı tutuyor; gönderim yapılmadı. Durumu Platformlar › 🚦 Hesap Durumu\'nda gör. '
+    + 'Kısıtlı hesapta itirazın sonuçlanması / hesabın geri açılması beklenir; tekrar denemek ya da başka yoldan göndermek çözüm değildir. '
+    + 'Hesap yeni bağlandıysa önce ↻ Yenile; gerçekten hazırsa hücreyi "Hazır" yap.', 'kritik'],
+  [/futbol-oncesi/i,
+    'Futbol öncesi ya da tarihi bilinmeyen içerik',
+    'Kaynağı futbol geçişinden (24 Kas 2026) önce üretilmiş ya da üretim tarihi bilinmeyen short bu hesaba gönderilmez. '
+    + 'Bilerek göndermek için ⚖ Eşitle ya da 🔁 Doldur penceresinde "futbol öncesini de dahil et" kutusunu işaretle.', 'icerik'],
   // Facebook Sayfa hatası EN ÜSTTE: mesajın sonundaki belge bağlantısı
   // "…common-errors#configuration-permissions" içerdiği için aşağıdaki
   // izin kuralına takılıp "Yayınlama izni yok" diye YANLIŞ sınıflanıyordu
@@ -20342,7 +21311,7 @@ const HATA_KURALLARI = [
     + '(2) "privacy_level_option_mismatch" → istenen gizlilik düzeyi hesabın sunduğu seçeneklerde yok (ör. hesap gizli); TikTok\'ta hesap gizlilik ayarını kontrol et.', 'kritik'],
   [/(account|user|profile) (is |has been |was )?(restricted|suspended|banned|disabled|deactivated)|banned_from_posting|user_banned|\b2207050\b|\b2207051\b|restrict certain activity/i,
     'Hesap kısıtlanmış — platform yayını engelliyor',
-    'Bu bir video sorunu DEĞİL: platform hesabı kısıtlamış. YENİDEN GÖNDERME — kısıtlı hesaba her deneme durumu uzatabilir. Önce uygulamada Ayarlar → Hesap Durumu\'na bak. Hesap kurtarılamaz ve yerine yeni hesap bağlanırsa 🔄 Hesap Sıfırlama ile tarihi işaretle.', 'kritik'],
+    'Bu bir video sorunu DEĞİL: platform hesabı kısıtlamış. YENİDEN GÖNDERME — kısıtlı hesaba her deneme durumu uzatabilir. Önce uygulamada Ayarlar → Hesap Durumu\'na bak ve itiraz et; hesap geri açılana kadar Platformlar › 🚦 Hesap Durumu\'nda hücreyi "Kısıtlı" işaretle (panel bu hesaba gönderim, planlama ve taşıma önermez). Eski short\'ları başka bir hesaba taşımak çözüm değildir.', 'kritik'],
   [/spam_risk_too_many_posts|too many posts|\b2207042\b|maximum number of posts|uploadLimitExceeded|exceeded the number of videos|daily (upload|post|posting) limit/i,
     'Platformun günlük gönderi tavanı doldu',
     'Hesap kısıtlı değil; bugünkü gönderim hakkı bitti. Yarın yeniden dene ve bu profile günde daha az gönderi planla.', 'gecici'],
@@ -20588,6 +21557,8 @@ function ydFindSource(title, thumb, profile, caption){
     video:  ydRowUrl(best),
     caption:best['safe-description'] || best['safeDescription'] || best['description'] || '',
     tarih:  best['created-at'] || best['createdAt'] || best['tarih'] || best['Tarih'] || '',
+    // Futbol öncesi süzgeci YALNIZ üretim tarihini okur; 'tarih' kolonu plan/yayın tarihi olabilir
+    olusturma: best['created-at'] || best['createdAt'] || '',
     clipId: String(best['clip-id'] || best['clipId'] || '').trim()
   };
 }
@@ -20595,7 +21566,7 @@ function ydFindSource(title, thumb, profile, caption){
 // Upload-Post history + schedule → normalize (DOM'a dokunmaz; Aksiyon Merkezi de kullanır)
 async function ydFetchItems(){
   const items = [];
-  YD.kirpik = false;
+  YD.kirpik = false; YD.yarim = false;
   try {
     const hist = [];
     for (let pg = 1; pg <= YD.derinlik; pg++) {
@@ -20605,6 +21576,7 @@ async function ydFetchItems(){
       } catch(e) {
         console.warn('[YD] history sayfa ' + pg + ':', e.message);
         if (pg === 1) throw e;      // ilk sayfa düşerse geçmiş yok
+        YD.yarim = true;             // eksik okundu: native retry kardeş satırları göremiyor olabilir
         break;                       // sonrakiler düşerse elimizdekiyle devam
       }
       const h = Array.isArray(data) ? data : (data.history || data.data || data.results || data.posts || data.items || []);
@@ -20617,6 +21589,7 @@ async function ydFetchItems(){
       const plat = YD_PLATMAP[String(h.platform||'').toLowerCase()] || (String(h.platform||'').toLowerCase() || 'yt');
       items.push({
         status: ok ? 'published' : 'failed', plat,
+        platHam: String(h.platform||'').toLowerCase(),   // threads/linkedin ig/fb'ye eşleniyor; hücre ham addan
         profile: h.profile_username || h.user || '',
         title:   h.post_title || h.title || h.post_caption || '(başlıksız)',
         caption: h.post_caption || h.caption || '',
@@ -20663,7 +21636,7 @@ async function ydFetchItems(){
       // short'larda "Video URL is not accessible" ile reddediliyor. Panelin
       // beş ekranı bu durumda clip-id'den taze link alıyor; Yayın Durumu
       // alamıyordu çünkü kimliği burada atıyordu.
-      if (src){ it._video = src.video; it._caption = src.caption || it.caption; it._clipId = src.clipId || ''; }
+      if (src){ it._video = src.video; it._caption = src.caption || it.caption; it._clipId = src.clipId || ''; it._icerikTs = hamIcerikTs(src.olusturma); }
     }
   });
   items.sort((a,b)=>{ const ta=Date.parse(a.time)||0, tb=Date.parse(b.time)||0; return tb-ta; });
@@ -21013,6 +21986,10 @@ function renderYayinDurumu(){
       // yıldız gizleniyordu (native retry kaynak istemiyordu); artık kuyruk
       // yolu asıl yol olduğu için ölçüt yalnızca kaynağın bilinip bilinmemesi.
       right = `<button class="${sinif}" onclick="ydRetry(${realIdx})"${known}>${etiket}${it._video?'':' *'}</button>`;
+      // 🚦 Kapalı hücrede düğme çizilmez: kapı zaten reddeder, kısıtlı hesaba gönderim ÖNERİSİ de çıkmasın
+      const hucre = hamPlatSuz(it.profile, [it.plat]).kapali[0];
+      if (hucre && !HAM_TEKIL_ONAY.includes(hucre.durum))
+        right = `<span style="font-size:11.5px;color:#f5a623;white-space:nowrap" title="${esc0(hucre.neden)} — Platformlar › 🚦 Hesap Durumu">🚦 ${hucre.durum === 'kisitli' ? 'itiraz / geri açılma bekleniyor' : 'hesap kapalı'}</span>`;
     }
     return `<div style="display:flex;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--brd);border-left:3px solid ${stColor};border-radius:6px;margin-bottom:6px;background:var(--sur)">
       ${thumb}
@@ -21154,6 +22131,9 @@ function ydCozulenGoster(v){
 // Upload-Post yerel yeniden deneme: yalnız başarısız platformlar, orijinal medya
 // yeniden kullanılır — kaynak mp4 aramaya gerek yok (tek tık).
 async function ydNativeRetry(it, idx){
+  // HESAP DURUMU: bu uç aynı isteğin BÜTÜN başarısız platformlarını yeniden dener → kardeş satırlar da denetlenir
+  const kapi = hamNativeKapisi(it);
+  if (!kapi.ok){ toast('⛔ '+kapi.mesaj,'warn',9000); addLog('info','uploadpost','Native retry yapılmadı: '+kapi.mesaj); return; }
   const body = it.reqId ? { request_id: it.reqId } : { job_id: it.jobId };
   toast('↻ Upload-Post üzerinden yeniden deneniyor…','info');
   addLog('info','uploadpost','Native retry: '+(it.reqId||it.jobId)+' ['+it.plat+'] '+it.title);
@@ -21208,13 +22188,13 @@ async function ydRetry(idx){
   // düğmesi ona gitmeye devam ediyordu — asıl kusur buydu.
   // 1) Kaynak elde varsa doğrudan kuyruğa
   if (it._video){
-    await ydDoRetry({ profil: it.profile, platform: ydPlatApi(it.plat), video: it._video, title: it.title, description: it._caption||it.caption, clipId: it._clipId||'' }, idx);
+    await ydDoRetry({ profil: it.profile, platform: ydPlatApi(it.plat), video: it._video, title: it.title, description: it._caption||it.caption, clipId: it._clipId||'', _icerikTs: it._icerikTs||0 }, idx);
   } else {
     // 2) Kaynağı Sheet'ten / OpusClip'ten çözmeyi dene
     await ydEnsureShorts();
     const late = ydFindSource(it.title, it.thumb, it.profile, it.caption);
     if (late && late.video){
-      it._video = late.video; it._caption = late.caption || it.caption; it._clipId = late.clipId || '';
+      it._video = late.video; it._caption = late.caption || it.caption; it._clipId = late.clipId || ''; it._icerikTs = hamIcerikTs(late.olusturma);
       return ydRetry(idx);
     }
     // 3) Kaynak yok. Native retry tek seçenek ama kuyruğa yazmıyor —
@@ -21258,7 +22238,10 @@ async function ydRetryConfirm(){
   if (!v) return toast('Video URL gir','warn');
   if (/youtube\.com\/watch|youtu\.be\/|tiktok\.com\/@/.test(v)) return toast('Doğrudan mp4/mov URL gir — watch linki değil','err');
   const idx = YD.retry.idx; ydRetryClose();
-  await ydDoRetry({ profil: it.profile, platform: ydPlatApi(it.plat), video: v, title: it.title, description: it.caption }, idx);
+  // Elle girilen mp4'ün tarihi ancak short-kaydetme satırıyla birebir eşleşirse bilinir; yoksa tarihsiz (0)
+  const satir = ydShortsAll().find(r => ydRowUrl(r) === v);
+  await ydDoRetry({ profil: it.profile, platform: ydPlatApi(it.plat), video: v, title: it.title, description: it.caption,
+                    _icerikTs: satir ? hamIcerikTs(satir['created-at'] || satir['createdAt']) : 0 }, idx);
 }
 // ── TOPLU KUYRUĞA ALMA ─────────────────────────────────────────────────
 // Başarısız gönderimleri profilin KUYRUĞUNA ekler (add_to_queue=true).
@@ -21336,6 +22319,9 @@ async function ydTopluGonder(it){
   const platform = ydPlatApi(it.plat);
   if (!video)  return { ok:false, sebep:'kaynak-yok' };
   if (!profil) return { ok:false, sebep:'profil-yok' };
+  // HESAP DURUMU kapısı — çift taramasından ÖNCE: kapalı hücre için ağ isteği de yapılmaz
+  const kapi = hamGonderimKapisi(profil, platform, it, { tekil: it._tekil === true });
+  if (!kapi.ok) return kapi;
   // ÇİFT KORUMASI: aynı short bu hesapta zaten yayınlanmış ya da
   // planda/kuyruktaysa ikinci kopya gönderilmez
   if (await ckCiftMi(profil, platform, it.title))
@@ -21430,17 +22416,29 @@ async function ydTopluKuyruk(){
   hedef.forEach(it => {
     if (it._video) return;
     const s = ydFindSource(it.title, it.thumb, it.profile, it.caption);
-    if (s && s.video){ it._video = s.video; it._caption = s.caption || it.caption; it._clipId = s.clipId || ''; }
+    if (s && s.video){ it._video = s.video; it._caption = s.caption || it.caption; it._clipId = s.clipId || ''; it._icerikTs = hamIcerikTs(s.olusturma); }
   });
-  const gonderilebilir = hedef.filter(i => i._video);
-  const kaynaksiz = hedef.length - gonderilebilir.length;
-  if (!gonderilebilir.length)
+  const kaynakli = hedef.filter(i => i._video);
+  const kaynaksiz = hedef.length - kaynakli.length;
+  if (!kaynakli.length)
     return toast('Hiçbirinin kaynak videosu bulunamadı — tek tek "Yeniden Gönder" ile mp4 URL girebilirsin','err',6000);
+  // HESAP DURUMU ve futbol öncesi: kapıda düşecekler onaydan ÖNCE ayrılır, sayıları yazılır
+  const kapiRet = hamRetYeni();
+  const gonderilebilir = kaynakli.filter(i => {
+    i._icerikTs = Number(i._icerikTs) || 0;
+    const k = hamGonderimKapisi(i.profile, i.plat, i);
+    if (!k.ok) hamRetSay(kapiRet, k);
+    return k.ok;
+  });
+  if (!gonderilebilir.length)
+    return toast('⛔ Kuyruğa alınacak kayıt kalmadı'+hamRetOzet(kapiRet)+' — '+hataCevir(kapiRet.mesaj).cozum,'warn',9000);
 
   if (!confirm(gonderilebilir.length+' başarısız gönderim ('+kapsamAd+') profilin KUYRUĞUNA eklenecek.\n\n'
       + 'Hepsi aynı anda yayınlanmaz — Upload-Post her birini sıradaki boş yuvaya koyar, '
       + 'yani mevcut yayın ritmin bozulmaz.\n'
       + (kaynaksiz ? '\n⚠ '+kaynaksiz+' kaydın kaynak videosu bulunamadı, onlar atlanacak.\n' : '')
+      + (kapiRet.n ? '\n🚦 Elenen'+hamRetOzet(kapiRet)+'\n' : '')
+      + (hamIgttMi(gonderilebilir.map(i => i.plat)) ? '\n⚠ '+HAM_IGTT_UYARI+'\n' : '')
       + (zatenGonderilmis ? '\nℹ '+zatenGonderilmis+' kayıt zaten yeniden gönderilmişti, ikinci kez gönderilmeyecek.\n' : '')
       + (function(){
           // Davranış değişmez (hepsi yine gönderilir) — yalnız operatör bilerek karar versin.
@@ -21451,7 +22449,7 @@ async function ydTopluKuyruk(){
       + '\nDevam edilsin mi?')) return;
 
   if (btn){ btn.disabled = true; btn.textContent = '⏳ 0/'+gonderilebilir.length; }
-  let ok=0, hata=0; const hatalar=[];
+  let ok=0, hata=0; const hatalar=[], onEleme = kapiRet.n;   // ilerleme yalnız gönderim SIRASINDAKİ retleri sayar
   await upSirali(gonderilebilir, async (it) => {
     const s = await ydTopluGonder(it);
     if (s.ok){
@@ -21460,25 +22458,34 @@ async function ydTopluKuyruk(){
       it.error=(it.error?it.error+' · ':'')+'↻ kuyruğa alındı';
       gndIsaretle(it.profile, ydPlatApi(it.plat), it.title);   // kimlik: Upload-Post profili
       kapsamaYenidenGonderildi(it.profile, ydPlatApi(it.plat));
-    } else {
+    } else if (hamRetMi(s)) hamRetSay(kapiRet, s);
+    else {
       hata++;
       if (hatalar.length < 4) hatalar.push((it.profile||'?')+': '+(s.mesaj||s.sebep));
     }
-    if (btn) btn.textContent = '⏳ '+(ok+hata)+'/'+gonderilebilir.length;
+    if (btn) btn.textContent = '⏳ '+(ok+hata+kapiRet.n-onEleme)+'/'+gonderilebilir.length;
   }, 2);
   if (btn){ btn.disabled = false; btn.textContent = '↻ Başarısızları Kuyruğa Al'; }
 
   ydUpdateCounts(); renderYayinDurumu();
   const ozet = ok+' kuyruğa alındı'
     + (hata ? ' · '+hata+' başarısız' : '')
+    + hamRetOzet(kapiRet)
     + (kaynaksiz ? ' · '+kaynaksiz+' kaynaksız atlandı' : '');
-  toast((ok?'✓ ':'✕ ')+ozet, ok?'ok':'err', 7000);
+  const yalnizRet = !ok && !hata && kapiRet.n > onEleme;     // yalnız koruma çalıştı: kırmızı değil sarı
+  toast((ok?'✓ ':(yalnizRet?'⚠ ':'✕ '))+ozet, ok?'ok':(yalnizRet?'warn':'err'), 7000);
   addLog(hata?'warn':'ok','uploadpost','Toplu kuyruk ('+platAd+'): '+ozet+(hatalar.length?' | '+hatalar.join(' | '):''));
   if (hata) console.warn('[YD] toplu kuyruk hataları:', hatalar);
 }
 
 async function ydDoRetry(payload, idx){
   if (!payload.video) return toast('Kaynak video yok','err');
+  const kapi = hamGonderimKapisi(payload.profil, payload.platform, payload, { tekil:true });
+  if (!kapi.ok){
+    toast('⛔ '+kapi.mesaj,'warn',9000);
+    addLog('info','uploadpost','Retry yapılmadı: '+kapi.mesaj);
+    return;
+  }
   // ÇİFT KORUMASI — tek tık yolunda kullanıcıya sorulur: bilerek ikinci
   // kopya isteme ihtimali var (ör. video platformdan silinmişse)
   if (await ckCiftMi(payload.profil, payload.platform, payload.title)
@@ -21533,7 +22540,8 @@ async function ydDoRetry(payload, idx){
       ok = u.ok; msg = u.mesaj;
     } else {
       const base = getN8N();
-      const res  = await faf(base+'/webhook/yeniden-gonder', payload);
+      const { _icerikTs, _hamOnay, _eskiOnay, ...govde } = payload;   // panelin kapı alanları n8n'e gitmez
+      const res  = await faf(base+'/webhook/yeniden-gonder', govde);
       ok = res && res.ok === true; msg = ok?'':'n8n Active mi / yeniden-gonder webhook\'u var mı?';
     }
     if (ok){
@@ -21569,6 +22577,12 @@ try { const _s=parseInt(localStorage.getItem('op_yd_sayfa')); if(_s>0) YD.derinl
 // ═══════════════════════════════════════════════════════════
 // Upload-Post /users → profil başına bağlı hesap / süresi dolmuş tespiti
 async function phFetchAccounts(){
+  const raw = await phHesaplarGetir();
+  // Tazeliği bilinmiyor → yalnız tohum; geçiş (yeni hesap algısı) YOK.
+  try { hamHesapTara(raw, false); } catch(e){ console.warn('[HAM] tarama:', e.message); }
+  return raw;
+}
+async function phHesaplarGetir(){
   if (S.uploadPostAccounts) return S.uploadPostAccounts;
   if (S._panelCache && S._panelCache.accounts && Object.keys(S._panelCache.accounts).length) return S._panelCache.accounts;
   const base = getN8N();
@@ -21749,7 +22763,7 @@ function acEkOlc(){
   const urls = acUrlListesi(true);
   return [
     { n: say(() => urls.length ? uretimBasarisizlar(urls).length : null), zil:'uretim-basarisiz', target:'uretim', icon:'✖', label:'Üretilemedi (son 72 sa)', hint:'OpusClip klip döndürmedi', sev:'var(--er)' },
-    { n: say(() => hdBekleyenler().length), zil:'hesap-degisim', target:'hesap', icon:'🔁', label:'Hesap değişimi bekliyor', hint:`Platformlar'da incele`, sev:'var(--wn)' },
+    { n: say(() => hdBekleyenler().length), zil:'hesap-degisim', target:'hesap', icon:'🔁', label:'Hesap değişimi bekliyor', hint:(() => { try { return hamHdIpucu(hamHdOzet(hdBekleyenler())); } catch(e){ return `Platformlar'da incele`; } })(), sev:'var(--wn)' },
     { n: say(() => cerEngelSayisi()), zil:'', target:'cerceve', icon:'🖼', label:'Çerçeve engeli', hint:'Çerçeve sayfasındaki kırmızı kutu', sev:'var(--er)' }
   ];
 }
