@@ -42,7 +42,7 @@ Kestirme: `https://dash.cloudflare.com/?to=/:account/r2/overview`
 > | Ne | Değer | Nerede |
 > |---|---|---|
 > | Bucket adı | `opus-arsiv` | `bucket_name` — panelde oluşturduğun bucket |
-> | Worker adı | `opus-arsiv` | `name` — `opus-arsiv.mehmetakar8812.workers.dev` adresini verir |
+> | Worker adı | `opus-arsiv` | `name` — `<WORKER-ADRESIN>` adresini verir |
 > | Binding adı | `ARSIV` | `binding` — koddaki `env.ARSIV` değişkeni |
 >
 > Bunlar farklı isim uzaylarında; aynı olmaları gerekmiyor, çakışma da değil.
@@ -153,10 +153,10 @@ Aynısını panele gireceksin. Bu, Worker'a yalnız senin n8n'inin erişmesini s
 
 ## 4. Doğrula
 
-Deploy çıktısındaki adresi al (`https://opus-arsiv.mehmetakar8812.workers.dev`) ve:
+Deploy çıktısındaki adresi al (`https://<WORKER-ADRESIN>`) ve:
 
 ```bash
-curl https://opus-arsiv.mehmetakar8812.workers.dev/saglik
+curl https://<WORKER-ADRESIN>/saglik
 ```
 
 Beklenen: `{"opus":true,"ok":true,"surum":"w2026.09.11-4","upKey":true,"opusKey":true,"r2":true}`
@@ -176,7 +176,7 @@ SÜRÜM"** kutusu çıkar.
 
 Panel → **Çerçeve** → **Arşiv Köprüsü** kartı:
 
-- **Worker adresi**: `https://opus-arsiv.mehmetakar8812.workers.dev`
+- **Worker adresi**: `https://<WORKER-ADRESIN>`
 - **Paylaşılan sır**: `OPUS_KEY` olarak girdiğin dize
 
 Önce **Worker'ı Sına** (yanlış sır girersen açıkça "SIR TUTMUYOR" der), sonra

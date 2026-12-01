@@ -1,0 +1,22 @@
+# YALNIZ BELGE AMACLI. Worker PANELDEN kurulur (KURULUM.md); bu dosya KULLANILMIYOR.
+# Canli ad, adres, hesap kimligi ve D1 kimligi BILEREK yok: depo herkese acik.
+#
+# name = "ham-<RASTGELE-SON-EK>"        # gercek ad depoya yazilmaz
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[r2_buckets]]
+binding = "HAM"
+bucket_name = "opus-ham"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "opus-ham"
+# database_id = "<PANELDEN>"            # depoya yazilmaz
+
+# Sirlar (Settings > Variables and Secrets, tur: Secret) BURAYA YAZILMAZ:
+#   HAM_KEY (>= 32 karakter), OPUS_API_1, OPUS_API_2 (istege bagli), YT_KEY (zorunlu)
+# Istege bagli duz degisken: EK_KOKEN (virgulle ayrilmis kokenler)
