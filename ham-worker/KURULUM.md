@@ -110,7 +110,7 @@ gelebilir, mutlaka değiştir). Hepsini girdikten sonra **Deploy**.
 Tarayıcıda `https://<WORKER-ADRESIN>/saglik` aç. Beklenen:
 
 ```json
-{"ham":true,"ok":true,"surum":"h2026.12.01-1","r2":true,"d1":true,"hamKey":true,"opus1":true,"opus2":false,"ytKey":true,"sonCron":null}
+{"ham":true,"ok":true,"surum":"h2026.12.02-3","r2":true,"d1":true,"hamKey":true,"opus1":true,"opus2":false,"ytKey":true,"sonCron":null}
 ```
 
 - `ok:false` ise `false` görünen alanın adımı eksik. `hamKey:false` = anahtar 32 karakterden kısa.
@@ -169,7 +169,8 @@ OpusClip'te kısa bir deneme projesi açmaktır (kredi harcar).
 - **OpusClip / YouTube:** sağlayıcıda yeni anahtar → Worker'da secret'ı değiştir → **Deploy** →
   panelde "takımı yeniden aç" → eskisini iptal et.
 - **HAM_KEY:** yeni dize üret → secret'ı değiştir → **Deploy** → panele yeni anahtarı yaz.
-  Değişince **verilmiş bütün linkler ölür** (bilerek).
+  Değişince **verilmiş bütün linkler ölür** (bilerek). Paneldeki "Anahtarları Sil" yalnız tarayıcıdaki anahtarı
+  ve ekrandaki linkleri siler; verilmiş linkler süresi dolana kadar çalışır — hemen öldürmenin yolu bu döndürmedir.
 - Secret değiştirmek **kodu** değiştirmez; kod için her seferinde Edit code → yapıştır → Deploy.
 
 ## Kod güncelleme
@@ -198,6 +199,12 @@ tek kopyadır; istersen ayda bir rclone ile ikinci kopya al.
   URL-Takip kayıtlarından tanıttıkları taranmaya ve indirilmeye devam eder.
 - Karantinadaki klibin videosu ve önizlemesi kapalıdır; yalnız **poster** (tek kare) açıktır ki kaynağı görüp onaylayabilesin.
 - Önizleme linki en çok 6 saat yaşar ve `?indir=1` eklense de dosya indirtmez; dağıtım linki ayrı imzalanır.
+  Paneldeki önizleme oynatıcısında indirme düğmesi ve sağ tık kapalıdır, ama tarayıcı araçlarıyla atlatılabilir.
+- `son_alma` "link ya da indirme linki **üretildi**" demektir, dosyanın gerçekten indirildiği/kullanıldığı değil
+  (panel indirme linklerini tıklanabilir liste olarak verir; tıklanmayan da sayılır). Arşivden yayın (Faz D) bunu
+  yalnız ipucu sayar; asıl kayıt "Elle kullandım" (`yayin`) ve yayın kayıtlarıdır.
+- `POST /onay` kayıtta `onceki:{kulup, alt_kulup, kulup_onay}` verilirse yalnız klip hâlâ o karardaysa yazar,
+  değilse `degismis[]` döner (panel bayat ekrandan onay vermesin diye gönderir).
 - `kisitli` işareti yalnız paneli bağlar: Worker yalnız saklar (hiçbir uçta hesap durumuna bakmaz), n8n bilmez.
   Otomatik kayıt bir hesabı ancak daha **kapalı** yöne taşıyabilir; `hazir` yalnız insan kaydıyla (ya da boş hücreye ilk tohumla) yazılır.
 - Cloudflare hesabı tek noktadır: telif bildirimi iki hattı birlikte düşürebilir.

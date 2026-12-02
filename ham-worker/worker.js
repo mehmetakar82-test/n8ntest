@@ -20,7 +20,7 @@
  * bağlı), YT_KEY (zorunlu). DEĞİŞKEN: EK_KOKEN (isteğe bağlı, virgüllü). CRON: 5 dakikada bir.
  */
 
-const SURUM = 'h2026.12.01-1';          // kod her değiştiğinde artır: /saglik'ta görünür
+const SURUM = 'h2026.12.02-3';          // kod her değiştiğinde artır: /saglik'ta görünür
 const KOKEN = 'https://mehmetakar82-test.github.io';
 const OPUS = 'https://api.opus.pro/api/';
 const YT = 'https://www.googleapis.com/youtube/v3/videos';
@@ -1299,8 +1299,34 @@ async function yayinlar(env, idler) {
   const grup = (d) => { const o = {}; for (const x of d) { (o[x.clip_id] = o[x.clip_id] || []).push({ platform: x.platform, profil: x.profil, kaynak: x.kaynak, ts: x.ts }); } return o; };
   return { y: grup(y.results || []), g: grup(g.results || []) };
 }
+// eksik= süzgeci ile say=1 sayımı AYNI parçayı kullanır: ayrışırlarsa matristeki sayı listeyi tutmaz. pl: '?' ya da sabit dize.
+const eksikKos = (pl) => 'NOT EXISTS (SELECT 1 FROM yayin y WHERE y.clip_id=k.clip_id AND y.platform=' + pl + ' AND y.' + YAYIN_AKTIF + ')' +
+  ' AND NOT EXISTS (SELECT 1 FROM gecmis g WHERE g.clip_id=k.clip_id AND g.platform=' + pl + ')';
+// Onaylı klipte insanın kulübü, onaysızda öneri (kulup seçilmiş ama onaylanmamışsa da öneri).
+const SAY_KULUP = 'CASE WHEN k.kulup_onay=1 THEN k.kulup ELSE k.kulup_oneri END';
+// Koşul = linkAcik(x,'mp4'): linki alınamayan klip "bekliyor" sayılmaz. ENGEL proje başına BİR kez sorulur (MATERIALIZED):
+// klip başına sorulsa kaynak listesi her klipte yeniden ayrıştırılırdı. ?1 = gün, ?2 = kulüp ('' = hepsi).
+const SAY_SQL = "WITH acik AS MATERIALIZED (SELECT p.proje_id,p.kaynak_durum FROM proje p WHERE p.durum<>'engel' AND p.kaynak_durum<>'engel' AND NOT " + engelCanli('?1') + ')' +
+  ' SELECT ' + SAY_KULUP + ' AS kulup,k.kulup_onay AS onayli,COUNT(*) AS adet,' + PLATFORMLAR.map((x) => 'SUM(' + eksikKos("'" + x + "'") + ') AS ' + x).join(',') +
+  " FROM klip k CROSS JOIN acik ON acik.proje_id=k.proje_id WHERE k.durum='hazir' AND (acik.kaynak_durum='tamam' OR k.kaynak_onay=1) AND (?2='' OR " + SAY_KULUP + '=?2) GROUP BY 1,2 ORDER BY 1,2 DESC';
+// GET /liste?say=1[&kulup=]: hazır kliplerin kulüp × platform eksik sayımı (tek okuma, yazma yok). kulup burada çıktıdaki kulüptür.
+async function listeSay(env, c) {
+  const sp = c.u.searchParams;
+  // Uygulanmayan süzgeç sessizce yutulsa panel yanlış anlamda sayı gösterirdi.
+  if (sp.get('say') !== '1' || [...sp.keys()].some((k) => k !== 'say' && k !== 'kulup')) throw new Hata('parametre', 400, 'say=1 yalniz kulup ile birlikte');
+  const r = await q(env, SAY_SQL, gunTR(c.simdi), (sp.get('kulup') || '').slice(0, 120)).all();
+  const toplam = { adet: 0, eksik: Object.fromEntries(PLATFORMLAR.map((x) => [x, 0])) };
+  const say = (r.results || []).map((s) => {
+    const eksik = {};
+    for (const x of PLATFORMLAR) { eksik[x] = s[x]; toplam.eksik[x] += s[x]; }
+    toplam.adet += s.adet;
+    return { kulup: s.kulup, onayli: s.onayli, adet: s.adet, eksik };
+  });
+  return { say, toplam };
+}
 async function liste(env, c) {
   const sp = c.u.searchParams, al = (k) => (sp.get(k) || '').slice(0, 120);
+  if (sp.has('say')) return listeSay(env, c);
   if (sp.get('id')) return tekKayit(env, c, sp.get('id'));
   const kos = [], p = [], ekle = (sql, ...v) => { kos.push(sql); p.push(...v); };
   const d = al('durum') || 'hazir';
@@ -1315,7 +1341,7 @@ async function liste(env, c) {
   if (al('kaynak')) ekle('p.kaynak_durum=?', al('kaynak'));
   if (al('eksik')) {
     if (PLATFORMLAR.indexOf(al('eksik')) < 0) throw new Hata('parametre', 400, 'eksik: platform gecersiz');
-    ekle('NOT EXISTS (SELECT 1 FROM yayin y WHERE y.clip_id=k.clip_id AND y.platform=? AND y.' + YAYIN_AKTIF + ') AND NOT EXISTS (SELECT 1 FROM gecmis g WHERE g.clip_id=k.clip_id AND g.platform=?)', al('eksik'), al('eksik'));
+    ekle(eksikKos('?'), al('eksik'), al('eksik'));
   }
   // instr: LIKE'ın 50 bayt sınırı ve ASCII-yalnız katlaması yok; %, _ ve tırnak sıradan karakter.
   for (const w of katla(al('ara')).split(/\s+/).filter(Boolean).slice(0, 5)) ekle('instr(k.arama,?)>0', w);
@@ -1338,8 +1364,11 @@ async function liste(env, c) {
       if (sp.get('poster') === '1' && x.poster && a && linkAcik({ durum: x.durum, pdurum: x.projeDurum, kaynak_durum: x.kaynakDurum, canli: x.engelCanli }, 'jpg')) x.posterUrl = c.u.origin + await imzaliYol(env, a.pid, a.cid, 'jpg', bitis, 'o');
     }
   }
-  const son = k[k.length - 1];
-  return { klipler: k, imlec: tum.length > adet ? son.olusturma + '~' + son.clipId : null };
+  const son = k[k.length - 1], cikti = { klipler: k, imlec: tum.length > adet ? son.olusturma + '~' + son.clipId : null };
+  // Proje süzgecinde (Galeri rozeti) projenin kendi durumu da: ENGEL ve futbol öncesi projede klip satırı hiç açılmaz,
+  // panel yoksa "arşivde yok — Ham Arşivle ile eklenebilir" derdi. Yalnız ilk sayfada (tek satır, birincil anahtar).
+  if (al('proje') && !sp.get('imlec')) cikti.proje = (await q(env, 'SELECT p.durum, p.kaynak_durum AS kaynakDurum, ' + engelCanli('?2') + ' AS engelCanli FROM proje p WHERE p.proje_id=?1', al('proje'), gunTR(c.simdi)).first()) || null;
+  return cikti;
 }
 async function tekKayit(env, c, id) {
   const a = parcala(id);
@@ -1396,12 +1425,18 @@ async function onay(env, c) {
   kimlikler(l.map((x) => (duzNesne(x) ? x.clipId : null)), 100);
   const d = l.map((x) => {
     for (const a of ['kulup', 'alt_kulup']) if (x[a] !== undefined && x[a] !== '' && KULUPLER.indexOf(x[a]) < 0) throw new Hata('parametre', 400, a + ' gecersiz');
+    // onceki: panelin gördüğü kulüp kararı. Verilirse YALNIZ D1 hâlâ bu karardaysa yazılır: bayat listeden toplu/tekil onay,
+    // başka tarayıcıda o arada verilmiş insan kararını sessizce ezmesin. Eşleşmeyen 'degismis' döner.
+    const o = x.onceki === undefined ? null : x.onceki;
+    if (o !== null && (!duzNesne(o) || [o.kulup, o.alt_kulup].some((v) => typeof v !== 'string' || (v !== '' && KULUPLER.indexOf(v) < 0)) || typeof o.kulup_onay !== 'boolean')) throw new Hata('parametre', 400, 'onceki gecersiz');
     const t = (v) => (v === undefined ? null : v), bv = (v) => (v === undefined ? null : v === true || v === 1 ? 1 : 0);
     return q(env, "UPDATE klip SET kulup=COALESCE(?2,kulup), alt_kulup=COALESCE(?3,alt_kulup), kulup_onay=CASE WHEN COALESCE(?2,kulup)='' THEN 0 ELSE COALESCE(?4,kulup_onay) END," +
-      ' kaynak_onay=COALESCE(?5,kaynak_onay), notu=COALESCE(?6,notu), onay_ts=?7 WHERE clip_id=?1', x.clipId, t(x.kulup), t(x.alt_kulup), bv(x.kulup_onay), bv(x.kaynak_onay), x.notu === undefined ? null : temiz(x.notu, 500), c.simdi);
+      ' kaynak_onay=COALESCE(?5,kaynak_onay), notu=COALESCE(?6,notu), onay_ts=?7 WHERE clip_id=?1' + (o ? ' AND kulup=?8 AND alt_kulup=?9 AND kulup_onay=?10' : ''),
+    x.clipId, t(x.kulup), t(x.alt_kulup), bv(x.kulup_onay), bv(x.kaynak_onay), x.notu === undefined ? null : temiz(x.notu, 500), c.simdi, ...(o ? [o.kulup, o.alt_kulup, o.kulup_onay ? 1 : 0] : []));
   });
   const r = await env.DB.batch(d);
-  return { yazilan: r.reduce((t, x) => t + degisen(x), 0), bilinmeyen: l.filter((x, i) => degisen(r[i]) === 0).map((x) => x.clipId) };
+  return { yazilan: r.reduce((t, x) => t + degisen(x), 0), bilinmeyen: l.filter((x, i) => degisen(r[i]) === 0).map((x) => x.clipId),
+    degismis: l.filter((x, i) => x.onceki !== undefined && degisen(r[i]) === 0).map((x) => x.clipId) };
 }
 
 async function kaynak(env, c) {

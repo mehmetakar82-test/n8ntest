@@ -7,7 +7,7 @@
      artir (git revert bu satiri da geri alir, damga ASLA kuculmez). Bicim yYYYY.AA.GG-N, N genel sayac.
      Nitelik sirasini ve bicimi DEGISTIRME: acik kalan eski sekmeler sayfanin yalniz ilk 4 KB'ini
      okuyup bu satiri duzenli ifadeyle ariyor. -->
-<meta name="opus-yapi" content="y2026.12.02-105">
+<meta name="opus-yapi" content="y2026.12.02-106">
 <!-- Sayfanin adresi ucuncu taraflara (Google Fonts, YouTube, ytimg) sizmasin.
      API anahtarlarini sizdirmiyordu - anahtar giden istegin URL'sinde, Referer'da
      degil - ama IP + tam adres yine de gereksiz yere paylasiliyordu. -->
@@ -1202,9 +1202,11 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
           <button class="btn bg bsm" onclick="opcDeselectAll()">Seçimi Kaldır</button>
           <button class="btn bg bsm" onclick="opcMarkSelectedDone()" title="Seçili clipleri işlendi olarak işaretle (göndermeden)">✓ İşlendi İşaretle</button>
           <button class="btn bg bsm" onclick="opcUnmarkSelectedDone()" title="Seçili cliplerin işlendi işaretini kaldır">✗ İşareti Kaldır</button>
+          <button class="btn bg bsm" id="opc-ham-arsivle" style="display:none" onclick="hamGaleriArsivle()" title="Seçili kliplerin ham çıktısını Ham Klipler arşivinin kuyruğuna ekler (yayın yapmaz; indirme Worker'ın cron turunda)">🗄 Ham Arşivle</button>
           <button class="btn bp bsm" onclick="opcBackToProjects()">← Projelere Dön</button>
         </div>
       </div>
+      <div id="opc-ham-res" style="display:none;font-size:12px;color:var(--mt);margin-top:6px"></div>
     </div>
 
     <!-- Clip grid -->
@@ -1645,6 +1647,50 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
       </table>
     </div>
   </div>
+</div>
+
+<!-- HAM KLİPLER — ham short arşivi (ayrı Worker). Bu sayfadan yayın yapılmaz. -->
+<div id="page-hamarsiv" class="page">
+  <div class="ph"><div class="pt">Ham Klipler</div><div class="ps">OpusClip'in ham klipleri (altyazılı, banner'sız) ayrı bir Cloudflare Worker'da saklanır. Bu sayfadan yayın yapılmaz.</div></div>
+  <div class="utab-bar" data-group="takip" data-utab="hamarsiv"></div>
+  <div id="ham-uyari"></div>
+  <div id="ham-kurulum"></div>
+  <div class="card" style="margin-bottom:12px">
+    <div class="ct">🔌 Worker bağlantısı</div>
+    <div class="g2">
+      <div class="fg" style="margin:0"><label>Worker adresi</label>
+        <!-- Gizli alan: ekran görüntüsünde adres okunmasın (sızan adresle /saglik ve /h/ kota tüketir) -->
+        <div style="display:flex;gap:6px">
+          <input id="ham-url" type="password" autocomplete="off" spellcheck="false" placeholder="https://&lt;worker-adresin&gt;" style="flex:1" oninput="hamFormKirli()"/>
+          <button class="btn bg bsm" type="button" onclick="hamAdresGoster()" title="Adresi göster/gizle">👁</button>
+        </div></div>
+      <div class="fg" style="margin:0"><label>Anahtar (<code>HAM_KEY</code>)</label>
+        <!-- Üç düğme yanında alan 90 px'e iniyordu: en az 240 px, sığmazsa düğmeler alt satıra geçer -->
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <input id="ham-anahtar" type="password" autocomplete="off" spellcheck="false" placeholder="en az 32 karakter" style="flex:1 1 240px;min-width:240px" oninput="hamFormKirli()"/>
+          <button class="btn bg bsm" type="button" onclick="hamAnahtarGoster()" title="Anahtarı göster/gizle">👁</button>
+          <button class="btn bg bsm" type="button" onclick="hamAnahtarKopyala()" title="Alandaki anahtarı panoya kopyala">⧉ Kopyala</button>
+          <button class="btn bg bsm" type="button" onclick="hamAnahtarUret()" title="32 baytlık rastgele anahtar üretir. Kaydet'e basılmadan saklanmaz.">Anahtar üret</button>
+        </div></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn bp bsm" type="button" onclick="hamAyarKaydet()">💾 Kaydet</button>
+      <button class="btn bg bsm" type="button" onclick="hamSina()" title="Önce anahtarsız /saglik çağrılır; yanıtta ham:true yoksa anahtar hiç gönderilmez.">Sına</button>
+      <button class="btn bg bsm" type="button" onclick="hamBaglantiKaldir()">Bağlantıyı kaldır</button>
+    </div>
+    <div id="ham-ayar-res" class="res"></div>
+    <div id="ham-saglik"></div>
+  </div>
+  <div id="ham-durum"></div>
+  <div id="ham-kaynak"></div>
+  <div class="card" id="ham-hesap-kart" style="display:none;margin-bottom:12px">
+    <div class="ct" style="margin-bottom:0;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>🚦 Hesap Durumu <span style="letter-spacing:0;text-transform:none;font-weight:400;color:var(--mt)">— kayıtların tek kaynağı Worker; bu tarayıcı önbellek ve çevrimdışı kapıdır</span></span>
+      <button class="btn bg bsm" onclick="hamHesapCiz('ham-hesap')">Matrisi aç</button></div>
+  </div>
+  <div id="ham-hesap" style="margin-bottom:12px"></div>
+  <div id="ham-yedek"></div>
+  <!-- Klip listesi (kulüp onayı, süreli link, indirme) buraya çizilir -->
+  <div id="ham-liste"></div>
 </div>
 
 <!-- GÖNDERİM GEÇMİŞİ -->
@@ -3092,8 +3138,13 @@ function kaynakListeOku(){
 function kaynakListeYaz(cid, kayit){
   let disk = {};
   try { const h = JSON.parse(localStorage.getItem('op_kaynak_liste') || '{}'); if (h && typeof h === 'object' && !Array.isArray(h)) disk = h; } catch(e){}
+  const eski = disk[cid];
   if (kayit) disk[cid] = kayit; else delete disk[cid];
-  try { localStorage.setItem('op_kaynak_liste', JSON.stringify(disk)); return true; }
+  try {
+    localStorage.setItem('op_kaynak_liste', JSON.stringify(disk));
+    try { hamKaynakKanca(cid, eski, kayit); } catch(e){ console.warn('[HAM] kaynak kancası:', e.message); }
+    return true;
+  }
   catch(e){ addLog('err','sistem','Kaynak listesi yazılamadı (op_kaynak_liste): '+(e.message||e.name)); return false; }
 }
 function kaynakGomuluSatir(cid, bugun){
@@ -3341,6 +3392,7 @@ function go(id, el) {
     shortlist:  ()=>loadSheetPage('shortlist'),
     urltakip:   ()=>loadSheetPage('urltakip'),
     arsiv:      ()=>loadSheetPage('arsiv'),
+    hamarsiv:   hamArsivAc,
     raporlar:   ()=>{ loadReports(); try{ klipSeriDurumYaz(); }catch(e){} },
     ytkanal:    initYTKanal,
     yayin:      initYayin,
@@ -3380,7 +3432,8 @@ const UTAB_GROUPS = {
     { id:'kuyruk',    icon:'≡', label:'İşlem Kuyruğu' },
     { id:'urltakip',  icon:'⊙', label:'URL Takip' },
     { id:'shortlist', icon:'◎', label:'Short Listesi' },
-    { id:'arsiv',     icon:'▣', label:'Arşiv' }
+    { id:'arsiv',     icon:'▣', label:'Arşiv' },
+    { id:'hamarsiv',  icon:'🗄', label:'Ham Klipler' }
   ],
   durum: [
     { id:'yayindurumu', icon:'🚦', label:'Yayın Durumu' },
@@ -3510,7 +3563,7 @@ function sekmeNabizTur(){
   bayatSeritCiz();
 }
 // Periyodik YAZAN döngülerin başında, REZERVASYONDAN/disk yazımından ÖNCE: true → tur atlanır.
-// Yalnız cerPeriyodik, ciftOtoTik, klipSeriOtoTur, ytGorTur (otomatik) ve 15 dk'lık zil turu. Elle yapılan işler etkilenmez.
+// Yalnız cerPeriyodik, ciftOtoTik, klipSeriOtoTur, ytGorTur (otomatik), ham arşiv arka plan turu ve 15 dk'lık zil turu. Elle yapılan işler etkilenmez.
 function bayatDongu(){
   PANEL_BAYAT_NABIZ = sekmeNabizDahaYeni();
   bayatDurumLog();
@@ -3520,7 +3573,7 @@ function bayatDongu(){
 function bayatDurumLog(){
   const y = PANEL_BAYAT_NABIZ ? PANEL_BAYAT_NABIZ.yapi : '';
   if (y === PANEL_BAYAT_LOG) return;
-  if (y) addLog('warn','sistem', 'Bu sekme eski sürüm (' + PANEL_YAPI + '); daha yeni sürümlü sekme (' + y + ') son 15 dk içinde çalışıyor — bu sekmede otomatik çift temizliği, klip serisi turu, YouTube görünürlük turu, çerçeve ayarı yeniden gönderimi ve 15 dk\'lık zil taraması DURAKLATILDI (o sekme yürütüyor).');
+  if (y) addLog('warn','sistem', 'Bu sekme eski sürüm (' + PANEL_YAPI + '); daha yeni sürümlü sekme (' + y + ') son 15 dk içinde çalışıyor — bu sekmede otomatik çift temizliği, klip serisi turu, YouTube görünürlük turu, ham arşiv arka plan turu, çerçeve ayarı yeniden gönderimi ve 15 dk\'lık zil taraması DURAKLATILDI (o sekme yürütüyor).');
   else addLog('info','sistem', 'Daha yeni sürümlü sekmenin nabzı 15 dk\'dır görülmüyor — bu sekmede otomatik döngüler yeniden etkin');
   PANEL_BAYAT_LOG = y;
 }
@@ -9186,6 +9239,7 @@ function hamHesapTara(raw, taze, temelGoruntu){
     addLog('err','uploadpost','Hesap durumu yazılamadı (tarayıcı depolaması) — yeni hesap koruması bu turda kaydedilmedi');
     return [];
   }
+  if (yeniler.length) hamBekleEkle(yeniler.map(g => hamAnahtar(g.u, g.p)), 'oto', Object.fromEntries(yeniler.map(g => { const k = hamAnahtar(g.u, g.p); return [k, (depo.h[k] || {}).d || '']; })));
   korunan.forEach(g => addLog('warn','uploadpost','Hesap durumu: '+g.u+' ['+g.p+'] yeni kimlik @'+g.h+' — kapalı durum KORUNDU'));
   if (yeniler.length){
     yeniler.forEach(g => addLog('warn','uploadpost','Yeni hesap görüldü, ısınmaya alındı: '+g.u+' ['+g.p+'] @'+g.h));
@@ -9272,6 +9326,7 @@ function hamYoksayIsle(d, yeniId){
       hamNotEkle(r && r.not, 'önceki: '+(r ? r.d : 'kayıt yok')+', hesap değişimi yok sayıldı @'+d.eski+' → @'+d.yeni), 'otomatik') });
   } catch(e){ console.warn('[HAM] yoksay:', e.message); }
   if (!yazildi){ toast('✕ Hesap durumu kaydedilemedi — '+d.profil+' · '+hamPlatAd(hamPlat(d.plat))+' değişimi yok sayılmadı','err',8000); return false; }
+  hamBekleEkle([hamAnahtar(d.profil, d.plat)], 'insan');
   try { hamIsinmaBildir(); notifKaydet(); notifRender(); } catch(e){}
   hamHesapCizAcik();
   return true;
@@ -9330,7 +9385,9 @@ function hamHesapMatris(){
 }
 function hamHesapCiz(kapId){
   const kap = document.getElementById(kapId); if (!kap) return;
+  const yeniAcildi = !HAM.kaplar.has(kapId);
   HAM.kaplar.add(kapId);
+  if (yeniAcildi) hamMatrisAcildi();
   const bas = '<div class="ct">🚦 Hesap Durumu <span style="letter-spacing:0;text-transform:none;font-weight:400;color:var(--mt)">— bu sekme '+esc0(PANEL_YAPI)+'</span>'
     + '<button class="btn bsm" style="float:right" onclick="hamHesapKapat(\''+jsStr(kapId)+'\')">✕</button></div>'
     + '<div style="font-size:11.5px;color:var(--mt);margin-bottom:8px;line-height:1.6">'
@@ -9346,7 +9403,7 @@ function hamHesapCiz(kapId){
     return;
   }
   if (!mat.length){
-    kap.innerHTML = '<div class="card">'+bas+durumHTML('kurulum',{kompakt:true, alt:'Profil listesi yok — önce ↻ Yenile\'ye bas'})+'</div>';
+    kap.innerHTML = '<div class="card">'+bas+hamEsitSeritHTML()+durumHTML('kurulum',{kompakt:true, alt:'Profil listesi yok — önce ↻ Yenile\'ye bas'})+'</div>';
     return;
   }
   const tarih = t => t ? new Date(t).toLocaleDateString('tr') : '';
@@ -9357,13 +9414,16 @@ function hamHesapCiz(kapId){
       k && k.handle ? 'kimlik: @'+k.handle : '', k && k.not ? 'not: '+k.not : '' ].filter(Boolean).join(' · ');
     const arg = '\''+jsStr(profil)+'\',\''+jsStr(c.p)+'\'';
     const bekle = HAM.plan[hamAnahtar(profil, c.p)];
-    return '<td style="border-left:3px solid '+meta.renk+';padding:3px 6px;vertical-align:top" title="'+esc0(ipucu)+'">'
+    // min-width: uzun uyarı metni olan sütunlar 1280 px'te FB/X seçicisini okunmaz kılıyordu (tablo kaydırmalı kapta)
+    return '<td style="border-left:3px solid '+meta.renk+';padding:3px 6px;vertical-align:top;min-width:120px" title="'+esc0(ipucu)+'">'
       + '<select style="width:100%;font-size:11.5px;padding:1px 3px" onchange="hamHesapDegis('+arg+',this.value)">'
       + Object.keys(HAM_DURUM).map(d => '<option value="'+d+'"'+(d === c.d ? ' selected' : '')+'>'+HAM_DURUM[d].ikon+' '+HAM_DURUM[d].ad+'</option>').join('') + '</select>'
       + '<div style="font-size:10.5px;color:'+(c.bagli ? 'var(--ok)' : 'var(--mt)')+'">'+(c.bagli ? '● bağlı'+(c.kim ? ' @'+esc0(c.kim.h.slice(0,24)) : '') : '○ bağlı değil')
       + (k && k.ilk ? ' <span style="color:var(--mt)">ilk '+esc0(tarih(k.ilk))+'</span>' : '')+'</div>'
       + (c.bagli && c.d === 'acilmadi' ? '<div style="font-size:10.5px;color:#f5a623;font-weight:700">bağlı görünüyor — durumu güncelle</div>' : '')
       + (c.suphe ? '<div style="font-size:10.5px;color:#f5a623;font-weight:700" title="'+esc0(HAM_DOGRULA_NEDEN)+'">hesap yeni ya da değişmiş görünüyor — gönderim kapalı, önce ↻ Yenile</div>' : '')
+      + hamHucreEsitHTML(hamAnahtar(profil, c.p))
+      + hamSayHTML(profil, c.p, c.d)
       + (c.oneri ? '<div style="font-size:10.5px;color:#f5a623" title="'+esc0(c.oneri.slice(0,200))+'">⚠ kısıtlı olabilir '
           + '<button class="btn bsm" style="padding:0 5px;font-size:10px" onclick="hamHesapDegis('+arg+',\'kisitli\',\'oneri\')">Kısıtlı yap</button></div>' : '')
       + (c.d === 'kisitli' ? '<div style="font-size:10.5px;color:var(--er)">itiraz / geri açılma bekleniyor</div>'
@@ -9373,7 +9433,7 @@ function hamHesapCiz(kapId){
       + '</td>';
   };
   const belirsiz = hamBelirsizListe(mat);
-  kap.innerHTML = '<div class="card">' + bas
+  kap.innerHTML = '<div class="card">' + bas + hamEsitSeritHTML()
     + (S.uploadPostAccounts ? '' : '<div style="font-size:11.5px;color:#f5a623;margin-bottom:6px">Bağlı hesap bilgisi bu oturumda yüklenmedi — önce ↻ Yenile\'ye bas.</div>')
     + '<div style="margin-bottom:8px"><button class="btn bg bsm" onclick="hamBelirsizHazirYap()"'+(belirsiz.liste.length ? '' : ' disabled')+'>🟢 Bağlı görünen belirsizleri hazır say ('+belirsiz.liste.length+')</button></div>'
     + '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead style="color:var(--mt);font-size:11px"><tr><th style="text-align:left">Profil</th>'
@@ -9408,6 +9468,7 @@ function hamHesapDegis(profil, plat, durum, kaynak){
   if (!hamHesapYaz({ [k]: hamKayit(durum, id, handle, hamIlk(eski, durum), Date.now(), r.not, kaynak === 'oneri' ? 'oneri' : 'insan') })){
     toast('✕ Hesap durumu kaydedilemedi (tarayıcı depolaması) — '+yer+' değişmedi','err',8000); hamHesapCizAcik(); return false;
   }
+  hamBekleEkle([k], 'insan', { [k]: eski.d });
   addLog('info','uploadpost','Hesap durumu: '+yer+' '+eski.d+' → '+durum);
   if (durum === 'hazir' && hamDurumGuvenli(profil, p) === 'dogrula')
     toast('⚠ '+yer+': '+HAM_DOGRULA_NEDEN+'. O zamana kadar gönderim kapalı.','warn',9000);
@@ -9444,6 +9505,7 @@ function hamBelirsizHazirYap(){
     });
   } catch(e){ toast('✕ '+e.message,'err',7000); hamHesapCizAcik(); return 0; }
   if (n && !hamHesapYaz(degisen)){ toast('✕ Hesap durumu kaydedilemedi (tarayıcı depolaması)','err',8000); return 0; }
+  if (n) hamBekleEkle(Object.keys(degisen), 'insan', Object.fromEntries(Object.keys(degisen).map(k => [k, 'belirsiz'])));
   if (n) addLog('info','uploadpost','Hesap durumu: '+n+' belirsiz hücre hazır sayıldı');
   if (atlanan){
     toast('⚠ '+atlanan+' hücre onay sırasında değişti, DOKUNULMADI','warn',8000);
@@ -9531,6 +9593,2050 @@ function hamDoldurSifirla(){
   const a = document.getElementById('pd-alt'); if (a) a.style.display = 'none';
   const b = document.getElementById('pd-tara-btn'); if (b) b.disabled = false;
 }
+
+// ═══════════════════════════════════════════════════════════════════════
+// HAM KLİPLER (🗄) — ham short arşivi Worker'ı: bağlantı, durum, eşitleme, uyarı, yedek
+// ───────────────────────────────────────────────────────────────────────
+// Uç sözleşmesinin tek kaynağı ham-worker/worker.js. Bu bloktan YAYIN YAPILMAZ (arşivden yayın ayrı onay).
+// Anahtar yalnız X-HAM-KEY başlığında ve yalnız DOĞRULANMIŞ adrese gider; URL'ye, loga, hata metnine,
+// özet depolarına yazılmaz. Worker yanıtı güvenilmez veridir: metin esc0/jsStr, sayı hamN ile alınır.
+// ═══════════════════════════════════════════════════════════════════════
+const HAM_AYAR_ANAHTAR  = 'op_ham_ayar';          // {url, anahtar, dogru:<doğrulanan adres>, t} — SIR
+const HAM_DURUM_ANAHTAR = 'op_ham_durum';         // {ozet, hata, esit, kaynak, yedek, kabul} — sır yok, yedeğe girmez
+const HAM_BEKLE_ANAHTAR = 'op_ham_hesap_bekle';   // {v:1, h:{hücre:{k,t,j,eski}}, g:{hücre:[d1.t, alışveriş anı]}} — yedeğe girmez
+const HAM_YEDEK_ANAHTAR = 'op_ham_yedek';         // haftalık insan verisi (Tam Yedek'e girer)
+// Bu tarayıcıya ve bu Worker'a özgü: başka zamana/makineye taşınırsa yanlış "eşit" ya da yanlış alarm üretir.
+const HAM_YEDEK_DISI = [HAM_DURUM_ANAHTAR, HAM_BEKLE_ANAHTAR];
+const HAM_WORKER_SURUM = 'h2026.12.02-3';         // ham-worker/worker.js SURUM; fark yalnız sarı uyarı, kilit yok
+const HAM_KURULUM_URL = 'https://github.com/mehmetakar82-test/n8ntest/blob/main/ham-worker/KURULUM.md';
+const HAM_SAGLIK_MS = 15000, HAM_API_MS = 30000;
+const HAM_DURUM_ARALIK = 5 * 60000;               // /durum tam tablo taraması yapar: seyrek yoklanır
+const HAM_ESIT_ARALIK = 30 * 60000, HAM_ESIT_HATA_ARALIK = 2 * 60000;
+const HAM_ARKA_ESIT = 6 * 3600000, HAM_ARKA_KAYNAK = 24 * 3600000;       // arka plan: günde en çok 4 eşitleme, 1 kaynak karşılaştırması
+const HAM_ARKA_DURUM = 6 * 3600000, HAM_OZET_NITELE = 3 * 3600000;      // arka plan /durum: günde en çok 4 (zil ölü cron'u görsün)
+const HAM_SAY_ARALIK = 10 * 60000;
+const HAM_OZET_BAYAT = 48 * 3600000, HAM_CRON_DUR = 30 * 60000, HAM_ONAYSIZ_ESIK = 20;
+const HAM_YEDEK_ARALIK = 7 * 86400000, HAM_YEDEK_TAVAN = 400000, HAM_YEDEK_SAYFA = 60;
+const HAM_SIRA = { hazir:0, belirsiz:1, isinma:2, acilmadi:3, kisitli:4 };   // büyük olan daha kapalı
+// Bellek: son yanıtlar ve süren işler (hiçbiri diske yazılmaz)
+const HAMA = { durum:null, durumT:0, durumDeneme:0, durumSoz:null, durumHata:null, sinaUrl:'', sinaSuruyor:false, saglik:null,
+  surum:'', kirli:false, eylem:false, acilis:false, zaman:null, taraSon:null, esitSoz:null, esitZ:null, esitTekrar:false,
+  esitKapali:{}, say:null, sayT:0, sayDeneme:0, kaynakSoz:null, kaynakZ:null, kaynakTekrar:false, yedekSuruyor:false, yedekVeri:null, dogruDustu:null };
+
+// ── Ortak yardımcılar (klip listesi de kullanır) ────────────────────────
+function hamDuz(x){ return (x && typeof x === 'object' && !Array.isArray(x)) ? x : {}; }
+function hamDiz(x){ return Array.isArray(x) ? x : []; }
+function hamN(x){ const n = Number(x); return (isFinite(n) && n > 0) ? n : 0; }
+function hamOz(o, k){ return Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined; }
+function hamNesne(k){ try { return hamDuz(JSON.parse(localStorage.getItem(k) || 'null')); } catch(e){ return {}; } }
+function hamT(x){ const n = hamN(x); return n < 8e12 ? n : 0; }                  // zaman damgası: aralık dışı değer çizimi düşürmesin
+function hamZamanMetni(t){ return hamT(t) ? new Date(hamT(t)).toLocaleString('tr-TR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '—'; }
+function hamYasMetni(ms){
+  const dk = Math.max(0, Math.round(ms / 60000));
+  return dk < 1 ? 'az önce' : dk < 90 ? dk+' dk' : dk < 2880 ? Math.round(dk/60)+' saat' : Math.round(dk/1440)+' gün';
+}
+
+// ── Ayar ────────────────────────────────────────────────────────────────
+// Yalnız https kök adresi: yol, sorgu, kullanıcı bilgisi, port, IP ve bilinen yerel/özel ağ adı yok. KABA SÜZGEÇTİR (yazım hatası
+// ve bariz yerel adlar): DNS'i loopback'e çözülen her adı ya da DNS rebinding'i yakalayamaz. Asıl koruma: anahtar yalnız
+// /saglik ham:true diyen ve x-ham-key için CORS izni veren adrese gider; doğrulanmış adres sonradan Ham Worker yanıtı
+// vermezse doğrulama düşer (hamApi).
+function hamUrlDuzelt(ham){
+  const s = String(ham == null ? '' : ham).trim(), red = hata => ({ url:'', hata });
+  if (!s) return red('Worker adresi boş');
+  let u; try { u = new URL(s); } catch(e){ return red('Adres okunamadı — https://… biçiminde yaz'); }
+  if (u.protocol !== 'https:') return red('Adres https:// ile başlamalı');
+  if (u.username || u.password) return red('Adreste kullanıcı bilgisi olamaz');
+  if (u.port) return red('Adreste port olamaz');
+  if (u.pathname !== '/' || /[?#]/.test(s)) return red('Yalnız adresin kökü yazılır (yol ve sorgu olmadan)');
+  const h = u.hostname;
+  if (!/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/.test(h)
+      || /(?:^|\.)(?:localhost|local|localdomain|internal|intranet|private|lan|home|corp|arpa|onion|nip\.io|sslip\.io|xip\.io|localtest\.me|lvh\.me|traefik\.me|localhost\.direct|vcap\.me|fuf\.me|localho\.st)$/.test(h)
+      || /(?:^|[.-])\d{1,3}[.-]\d{1,3}[.-]\d{1,3}[.-]\d{1,3}(?:[.-]|$)/.test(h)          // ada gömülü IPv4 (joker DNS hizmetleri)
+      || /(?:^|\.)localhost[.-]/.test(h))
+    return red('Bu adres kabul edilmez: IP, localhost ya da özel ağ adı olamaz');
+  return { url:'https://' + h, hata:'' };
+}
+function hamAnahtarGecerli(a){ return /^[\x21-\x7e]{32,200}$/.test(String(a || '')); }
+function hamAyarOku(){
+  const o = hamNesne(HAM_AYAR_ANAHTAR), a = typeof o.anahtar === 'string' ? o.anahtar.trim() : '';
+  return { url: typeof o.url === 'string' ? hamUrlDuzelt(o.url).url : '', anahtar: hamAnahtarGecerli(a) ? a : '',
+           dogru: typeof o.dogru === 'string' ? o.dogru : '', t: Number(o.t) || 0 };
+}
+function hamAyarYaz(parca){
+  try { localStorage.setItem(HAM_AYAR_ANAHTAR, JSON.stringify(Object.assign(hamNesne(HAM_AYAR_ANAHTAR), parca, { t:Date.now() }))); return true; }
+  catch(e){ console.warn('[HAM] ayar yazılamadı:', e.message); return false; }
+}
+// Anahtarlı çağrı ancak: adres + anahtar var ve adres Sına ile doğrulanmış.
+function hamHazirMi(){ const a = hamAyarOku(); return !!(a.url && a.anahtar && a.dogru === a.url); }
+// Özet depo: bölüm bazlı oku-birleştir-yaz. f, o bölümü değiştirir ya da yenisini döndürür.
+function hamDurumDepo(){ return hamNesne(HAM_DURUM_ANAHTAR); }
+function hamDurumYaz(bolum, f){
+  try {
+    const o = hamDurumDepo(), b = hamDuz(o[bolum]), y = f(b);
+    o[bolum] = y === undefined ? b : y;
+    localStorage.setItem(HAM_DURUM_ANAHTAR, JSON.stringify(Object.assign(o, { v:1 })));
+    return true;
+  } catch(e){ console.warn('[HAM] özet yazılamadı:', e.message); return false; }
+}
+// Adres değişti/kaldırıldı: eski Worker'ın özeti ve "bunu gördüm" izleri yeni Worker için geçerli değil.
+function hamWorkerDegisti(){
+  try { localStorage.removeItem(HAM_DURUM_ANAHTAR); } catch(e){}
+  hamBekleYaz(o => { o.g = {}; });
+  // esitSoz da düşer: eski Worker'la süren eşitleme yeni adresin ilk eşitlemesini bekletmesin (o kendisi adres
+  // değişimini görüp hiçbir şey yazmadan çıkar — hamEsitKos)
+  Object.assign(HAMA, { durum:null, durumT:0, durumDeneme:0, durumHata:null, saglik:null, surum:'', taraSon:null, esitKapali:{}, say:null, sayT:0, sayDeneme:0, yedekVeri:null, sinaUrl:'', esitSoz:null, esitTekrar:false, dogruDustu:null });
+  try { hamListeSifirla(); } catch(e){}               // eski Worker'ın klipleri ve linkleri de gider
+}
+// "Anahtarları Sil": adres kalır, anahtar ve doğrulama gider. Sayfadaki süreli linkler (poster, önizleme) de
+// DOM'dan ve bellekten silinir: "her şey silindi" sanılırken çalışan link ekranda kalmasın (HMAC: panel iptal edemez).
+function hamAnahtarSil(){
+  if (hamNesne(HAM_AYAR_ANAHTAR).anahtar) hamAyarYaz({ anahtar:'', dogru:'' });
+  try { hamListeSifirla(); hamListeCiz(); } catch(e){}
+  HAMA.kirli = false;
+  hamSayfaCiz();
+}
+// Yedekten gelen ayar: adres bu tarayıcıda YENİDEN doğrulanmadan anahtar hiçbir yere gitmez.
+function hamAyarGeriYukle(metin){
+  let o = null; try { o = JSON.parse(metin); } catch(e){}
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return;
+  const onceki = hamAyarOku().url;
+  localStorage.setItem(HAM_AYAR_ANAHTAR, JSON.stringify(Object.assign({}, o, { dogru:'' })));
+  if (hamAyarOku().url !== onceki) hamWorkerDegisti();
+}
+function hamYedekGeriYukle(metin){      // diskteki dışa aktarım daha yeniyse kalır
+  let o = null; try { o = JSON.parse(metin); } catch(e){}
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return;
+  if (hamN(o.t) >= hamN(hamNesne(HAM_YEDEK_ANAHTAR).t)) localStorage.setItem(HAM_YEDEK_ANAHTAR, metin);
+}
+
+// ── İstemci ─────────────────────────────────────────────────────────────
+const HAM_API_HATA = {
+  kurulu_degil: 'Ham Worker kurulu değil: adres ve anahtarı girip Kaydet, sonra Sına',
+  dogrulanmadi: 'Worker adresi doğrulanmadı (yeni ya da değişmiş): önce Sına. Anahtar gönderilmedi',
+  yol:          'İç hata: geçersiz uç yolu',
+  ag:           'Ham Worker\'a ulaşılamadı: adres yanlış, Deploy edilmemiş, yönlendiriyor ya da tarayıcı engelliyor (ağ hatası ile CORS ayırt edilemez)',
+  zaman:        'Ham Worker zamanında yanıt vermedi',
+  json:         'Yanıt beklenen biçimde değil: adres bir Ham Worker değil ya da Cloudflare hata sayfası döndü',
+  ham_degil:    'Bu adres bir Ham Worker değil (yanıtta ham:true yok)',
+  imlec:        'Dışa aktarım ilerlemiyor (imleç tekrar etti ya da çok uzun)',
+  yetkisiz:     'HAM_KEY tutmuyor (401): paneldeki anahtar ile Worker\'daki HAM_KEY farklı (KURULUM 7. adım)',
+  http_401:     'Yetki reddedildi (401): paneldeki anahtar ile Worker\'daki HAM_KEY farklı (KURULUM 7. adım)',
+  http_403:     'Erişim reddedildi (403): Cloudflare güvenlik kuralı ya da erişim kısıtı',
+  http_404:     'Worker bu ucu bilmiyor (404): canlıdaki kod eski olabilir (KURULUM 6. adım, Deploy)',
+  uc:           'Worker bu ucu bilmiyor (404): canlıdaki kod eski olabilir (KURULUM 6. adım, Deploy)',
+  http_413:     'İstek çok büyük (413)',
+  buyuk:        'İstek çok büyük (413)',
+  http_429:     'Çok sık istek ya da günlük kota (429): bir süre sonra yeniden dene',
+  http_503:     'Worker geçici olarak kullanılamıyor (503)',
+  d1_kota:      'D1 günlük ücretsiz kotası doldu (503): 03:00\'te (TR) sıfırlanır',
+  anahtar_yok:  'Worker\'da HAM_KEY tanımlı değil (KURULUM 7. adım)',
+  anahtar_kisa: 'Worker\'daki HAM_KEY 32 karakterden kısa (KURULUM 7. adım)',
+  d1_yok:       'Worker\'da DB (D1) bağlaması yok (KURULUM 3 ve 5. adım)',
+  r2_yok:       'Worker\'da HAM (R2) bağlaması yok (KURULUM 2 ve 5. adım)',
+  supheli_liste:'Kaynak listesinde hiç ENGEL satırı yok: Worker reddetti',
+  adres:        'Worker adresi işlem sürerken değişti: eski Worker\'ın yanıtı uygulanmadı'
+};
+// Hata nesnesi: .kod, .http, .veri (Worker gövdesi). Metinde anahtar ASLA geçmez.
+function hamHata(kod, http, veri){
+  const anahtar = hamOz(HAM_API_HATA, kod) ? kod : 'http_' + http;
+  let m = hamOz(HAM_API_HATA, anahtar) || 'Ham Worker hatası' + (http ? ' (HTTP ' + http + ')' : '');
+  if (!hamOz(HAM_API_HATA, kod) && veri && typeof veri.hata === 'string') m += ' — ' + veri.hata.slice(0, 160);
+  const e = new Error(hamSirSil(m)); e.kod = String(kod || ''); e.http = http || 0; e.veri = veri || null;
+  return e;
+}
+function hamSirSil(m){ const a = hamAyarOku().anahtar; return a ? String(m).split(a).join('•••') : String(m); }
+// Ham getirme: kimlik bilgisi yok, yönlendirme izlenmez, zaman aşımı gövde okumayı da kapsar.
+async function hamGetir(url, o){
+  const ac = new AbortController(), z = setTimeout(() => ac.abort(), o.zaman);
+  const asim = new Promise((_, r) => ac.signal.addEventListener('abort', () => r(hamHata('zaman'))));
+  asim.catch(() => {});
+  try {
+    const s = { method: o.yontem || 'GET', headers: Object.assign({}, o.baslik), credentials:'omit', redirect:'error',
+                cache:'no-store', referrerPolicy:'no-referrer', signal: ac.signal };
+    if (o.govde !== undefined){ s.headers['content-type'] = 'application/json'; s.body = JSON.stringify(o.govde); }
+    const is = (async () => {
+      try { const r = await fetch(url, s); return { http:r.status, ok:r.ok, m: await r.text() }; }
+      catch(e){ throw hamHata(ac.signal.aborted ? 'zaman' : 'ag'); }
+    })();
+    const y = await Promise.race([is, asim]);
+    let j = null; try { j = JSON.parse(y.m); } catch(e){}
+    return { http:y.http, ok:y.ok, j: (j && typeof j === 'object' && !Array.isArray(j)) ? j : null };
+  } finally { clearTimeout(z); }
+}
+// hamApi(yol, {yontem, govde, zaman}) → Worker'ın JSON gövdesi. Hata FIRLATIR (hamHata). Yeniden deneme YOK.
+async function hamApi(yol, o){
+  o = o || {};
+  const a = hamAyarOku();
+  if (!a.url || !a.anahtar) throw hamHata('kurulu_degil');
+  // Sına: yalnız az önce ham:true diyen adres, doğrulama yazılmadan önce tek /durum çağrısı
+  if (a.dogru !== a.url && !(o.sina === true && HAMA.sinaUrl === a.url)) throw hamHata('dogrulanmadi');
+  if (!/^\/[a-z-]+(\?[^#\s]*)?$/.test(String(yol))) throw hamHata('yol');
+  const y = await hamGetir(a.url + yol, { yontem:o.yontem, govde:o.govde, zaman:o.zaman || HAM_API_MS, baslik:{ 'X-HAM-KEY':a.anahtar } });
+  if (!y.j || y.j.ham !== true){
+    // 2xx ama Ham Worker yanıtı değil (alan adı el değiştirdi, yönlendirme değişti): doğrulama düşer, anahtar her turda
+    // yeniden gitmez; yeniden Sına gerekir. 5xx/ağ hatası doğrulamayı düşürmez (geçici olabilir).
+    if (y.ok && hamAyarOku().url === a.url){
+      hamAyarYaz({ dogru:'' });
+      HAMA.dogruDustu = { t:Date.now(), metin: hamOz(HAM_API_HATA, y.j ? 'ham_degil' : 'json') };
+    }
+    throw hamHata(y.ok ? (y.j ? 'ham_degil' : 'json') : 'http_' + y.http, y.http);
+  }
+  HAMA.surum = String(y.j.surum || '');
+  if (!y.ok || y.j.ok !== true) throw hamHata(String(y.j.kod || ''), y.http, y.j);
+  return y.j;
+}
+// ANAHTARSIZ yoklama: ham:true görülmeden anahtar hiçbir yere gitmez.
+async function hamSaglik(url){
+  const y = await hamGetir(url + '/saglik', { zaman:HAM_SAGLIK_MS });
+  if (!y.j) throw hamHata('json', y.http);
+  if (y.j.ham !== true) throw hamHata('ham_degil', y.http);
+  HAMA.surum = String(y.j.surum || '');
+  return y.j;
+}
+function hamSurumSayi(s){
+  const m = /^h(\d{4})\.(\d{2})\.(\d{2})-(\d{1,4})$/.exec(String(s || '').trim());
+  return m ? Number(m[1] + m[2] + m[3]) * 10000 + Number(m[4]) : -1;
+}
+// '' = aynı. Fark kilit değil: yeni Worker + eski sekme de olağan.
+function hamSurumUyari(canli){
+  const c = hamSurumSayi(canli), b = hamSurumSayi(HAM_WORKER_SURUM);
+  if (c === b) return '';
+  if (c < 0) return 'Worker sürümü okunamadı ('+(String(canli || '').slice(0,30) || 'damgasız')+'), panel '+HAM_WORKER_SURUM+' bekliyor';
+  return c < b ? 'Worker ESKİ sürüm: '+canli+' (panel '+HAM_WORKER_SURUM+' bekliyor) — Edit code → ham-worker/worker.js → Deploy (Save değil)'
+               : 'Worker panelden YENİ: '+canli+' (bu sekme '+HAM_WORKER_SURUM+' bekliyor) — sayfayı Ctrl+F5 ile yenile';
+}
+
+// ── Sayfa ───────────────────────────────────────────────────────────────
+function hamArsivAc(){
+  hamAyarFormDoldur();
+  hamSayfaCiz();
+  if (!hamHazirMi()) return;                          // kurulu değil: ağ isteği YOK
+  if (!HAMA.zaman) HAMA.zaman = setInterval(hamDurumTik, 60000);
+  hamAcilisTur().catch(e => console.warn('[HAM] açılış:', e.message));
+  try { if (typeof hamListeAc === 'function') hamListeAc(); } catch(e){ console.warn('[HAM] liste:', e.message); }
+}
+function hamDurumTik(){
+  const s = document.getElementById('page-hamarsiv');
+  if (!s || !s.classList.contains('active') || document.hidden || !hamHazirMi() || bayatDongu()) return;
+  hamDurumYukle(false).catch(() => {});
+  hamUstTur().catch(() => {});                         // üst veri turu kendi 10 dk kapısıyla
+}
+async function hamAcilisTur(){
+  if (HAMA.acilis) return;
+  HAMA.acilis = true;
+  try {
+    const j = await hamDurumYukle(false);
+    if (!j){                                          // Worker'a ulaşılamadı: ötekileri de bekletme, nedeni şeritte
+      const h = HAMA.durumHata;
+      if (h) hamDurumYaz('esit', b => { b.hata = h.metin; b.hataT = h.t; });
+      hamSayfaCiz(); hamHesapCizAcik();
+      return;
+    }
+    await hamEsitTetik('sayfa');
+    await hamSayYukle(false);
+    await hamYedekTur(false);
+    await hamKaynakEsitle('sayfa');                   // son: onay penceresi açabilir
+  } finally { HAMA.acilis = false; }
+}
+// Arka plan (panel açıkken saatte bir bakar): başka bilgisayarda konan kısıt bu tarayıcının kapısına da ulaşsın ve
+// kancadan geçmeyen liste değişikliği (gömülü liste, yedek) Worker'a gitsin. /durum (tam tablo taraması) yalnız 6 saatte
+// bir: yoksa Ham Klipler açılmadıkça zil ölü cron'u 48 saat yeşil, düzelmiş durumu kırmızı gösterirdi. Pencere AÇILMAZ.
+async function hamArkaTur(){
+  if (!hamHazirMi() || bayatDongu()) return 'atlandi';
+  const D0 = hamDurumDepo(), simdi = Date.now();
+  if (simdi - Math.max(hamN(hamDuz(D0.ozet).t), hamN(hamDuz(D0.hata).t)) >= HAM_ARKA_DURUM) await hamDurumYukle(false);
+  const e = hamDuz(hamDurumDepo().esit);
+  if (simdi - Math.max(hamN(e.t), hamN(e.hataT)) >= HAM_ARKA_ESIT) await hamHesapEsitle('arka');
+  if (hamKaynakBekliyor() && simdi - hamN(hamDuz(hamDurumDepo().kaynak).arkaT) >= HAM_ARKA_KAYNAK){
+    hamDurumYaz('kaynak', b => { b.arkaT = simdi; });
+    await hamKaynakEsitle('arka');
+  }
+  return 'bakildi';
+}
+function hamFormKirli(){ HAMA.kirli = true; }
+function hamAyarFormDoldur(){
+  if (HAMA.kirli) return;                             // üretilmiş ama kaydedilmemiş anahtar kaybolmasın
+  const a = hamAyarOku(), u = document.getElementById('ham-url'), k = document.getElementById('ham-anahtar');
+  if (u) u.value = a.url; if (k) k.value = a.anahtar;
+}
+function hamAnahtarUret(){
+  const k = document.getElementById('ham-anahtar'); if (!k) return;
+  if (hamAyarOku().anahtar && !confirm('Kayıtlı bir HAM_KEY var. Yeni anahtar üretilirse Worker\'daki HAM_KEY secret\'ını da aynı değere çevirmen gerekir; verilmiş bütün linkler ölür.\n\nYeni anahtar üretilsin mi?')) return;
+  const b = crypto.getRandomValues(new Uint8Array(32));
+  let s = ''; b.forEach(x => { s += String.fromCharCode(x); });
+  k.value = btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  HAMA.kirli = true;
+  showRes('ham-ayar-res', 'Anahtar üretildi, henüz KAYDEDİLMEDİ. Kopyala → Worker\'da HAM_KEY secret\'ına yapıştır → burada Kaydet.', 'info');
+}
+async function hamAnahtarKopyala(){
+  const k = document.getElementById('ham-anahtar');
+  if (!k || !k.value){ toast('Kopyalanacak anahtar yok','warn'); return; }
+  try { await navigator.clipboard.writeText(k.value); toast('Anahtar panoya kopyalandı','ok',3000); }
+  catch(e){ toast('Panoya kopyalanamadı — 👁 ile gösterip elle kopyala','warn',5000); }
+}
+function hamAnahtarGoster(){ const k = document.getElementById('ham-anahtar'); if (k) k.type = k.type === 'password' ? 'text' : 'password'; }
+function hamAdresGoster(){ const k = document.getElementById('ham-url'); if (k) k.type = k.type === 'password' ? 'text' : 'password'; }
+function hamAyarKaydet(){
+  const u = hamUrlDuzelt((document.getElementById('ham-url') || {}).value);
+  const a = String((document.getElementById('ham-anahtar') || {}).value || '').trim();
+  if (u.hata){ showRes('ham-ayar-res', u.hata, 'err'); return false; }
+  if (!hamAnahtarGecerli(a)){ showRes('ham-ayar-res', a ? 'Anahtar en az 32 karakter, boşluksuz ve düz (ASCII) olmalı' : 'Anahtar boş — silmek için "Bağlantıyı kaldır"', 'err'); return false; }
+  const eski = hamAyarOku(), ayni = eski.url === u.url && eski.anahtar === a;
+  if (!hamAyarYaz({ url:u.url, anahtar:a, dogru: ayni ? eski.dogru : '' })){ showRes('ham-ayar-res', 'Kaydedilemedi (tarayıcı depolaması)', 'err'); return false; }
+  if (eski.url !== u.url) hamWorkerDegisti();
+  HAMA.kirli = false;
+  hamAyarFormDoldur();
+  showRes('ham-ayar-res', ayni && eski.dogru === u.url ? 'Kaydedildi (değişiklik yok)' : 'Kaydedildi. Şimdi Sına: adres doğrulanmadan anahtar hiçbir yere gönderilmez.', 'ok');
+  hamSayfaCiz();
+  return true;
+}
+function hamBaglantiKaldir(){
+  if (!confirm('Ham arşiv bağlantısı (adres + HAM_KEY) bu tarayıcıdan silinecek.\n\nWorker, arşiv ve veritabanı olduğu gibi kalır. Hesap Durumu işaretleri bu tarayıcıda korunur.\n\nDevam edilsin mi?')) return;
+  try { localStorage.removeItem(HAM_AYAR_ANAHTAR); } catch(e){ toast('✕ '+e.message,'err'); return; }
+  hamWorkerDegisti();
+  HAMA.kirli = false;
+  hamAyarFormDoldur();
+  showRes('ham-ayar-res', 'Bağlantı kaldırıldı', 'ok');
+  try { hamZil(); notifKaydet(); notifRender(); } catch(e){}
+  hamSayfaCiz(); hamHesapCizAcik();
+  addLog('info','sistem','Ham arşiv bağlantısı bu tarayıcıdan kaldırıldı');
+}
+// SINA: (1) anahtarsız /saglik → ham:true yoksa DUR; (2) anahtarlı /durum → başarılıysa adres doğrulanır.
+async function hamSina(){
+  if (HAMA.sinaSuruyor) return false;
+  if (HAMA.kirli){ showRes('ham-ayar-res', 'Formda kaydedilmemiş değişiklik var — önce Kaydet', 'warn'); return false; }
+  const a = hamAyarOku();
+  if (!a.url || !a.anahtar){ showRes('ham-ayar-res', hamOz(HAM_API_HATA, 'kurulu_degil'), 'err'); return false; }
+  HAMA.sinaSuruyor = true;
+  showRes('ham-ayar-res', 'Sınanıyor: önce anahtarsız /saglik…', 'info');
+  let asama = 'saglik';
+  try {
+    HAMA.saglik = { t:Date.now(), j: await hamSaglik(a.url) };
+    hamSayfaCiz();
+    HAMA.sinaUrl = a.url; asama = 'durum';
+    const j = await hamApi('/durum', { sina:true });
+    const simdi = hamAyarOku();
+    if (simdi.url !== a.url || simdi.anahtar !== a.anahtar){ showRes('ham-ayar-res', 'Ayar sınama sırasında değişti — yeniden Sına', 'warn'); return false; }
+    hamAyarYaz({ dogru:a.url });
+    HAMA.dogruDustu = null;
+    HAMA.durumDeneme = Date.now();
+    hamDurumIsle(j);
+    showRes('ham-ayar-res', '✓ Bağlantı doğrulandı' + (hamSurumUyari(HAMA.surum) ? ' · ⚠ ' + hamSurumUyari(HAMA.surum) : ' (' + HAMA.surum + ')'), hamSurumUyari(HAMA.surum) ? 'warn' : 'ok');
+    addLog('ok','sistem','Ham arşiv Worker sınandı: bağlantı doğrulandı');
+    hamArsivAc();
+    return true;
+  } catch(e){
+    // Adres ham:true demiyorsa eski doğrulama da geçersizdir; ağ hatası ise doğrulamayı silmez.
+    if (asama === 'saglik'){
+      HAMA.saglik = null;
+      if (e.kod === 'ham_degil' || e.kod === 'json') hamAyarYaz({ dogru:'' });
+    } else if (e.http === 401) hamAyarYaz({ dogru:'' });
+    showRes('ham-ayar-res', '✗ ' + (asama === 'saglik' ? 'Anahtar GÖNDERİLMEDİ. ' : '') + e.message, 'err');
+    hamSayfaCiz();
+    return false;
+  } finally { HAMA.sinaSuruyor = false; HAMA.sinaUrl = ''; }
+}
+
+// ── Çizim ───────────────────────────────────────────────────────────────
+function hamSayfaCiz(){
+  const kur = hamHazirMi(), yaz = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
+  try {
+    // Yeniden çizim kullanıcının yazdığı tarihi ve açtığı olay listesini silmesin
+    const bas = (document.getElementById('ham-baslangic') || {}).value || '', acik = !!document.querySelector('#ham-durum details[open]');
+    yaz('ham-kurulum', kur ? '' : hamKurulumHTML());
+    yaz('ham-saglik', hamSaglikHTML());
+    yaz('ham-uyari', kur ? hamUyariHTML() : '');
+    yaz('ham-durum', kur ? hamDurumHTML() : '');
+    const b2 = document.getElementById('ham-baslangic'), d2 = document.querySelector('#ham-durum details');
+    if (b2 && bas) b2.value = bas; if (d2 && acik) d2.open = true;
+    yaz('ham-kaynak', kur ? hamKaynakHTML() : '');
+    yaz('ham-yedek', kur ? hamYedekHTML() : '');
+    const h = document.getElementById('ham-hesap-kart'); if (h) h.style.display = kur ? '' : 'none';
+    const l = document.getElementById('ham-liste'); if (l) l.style.display = kur ? '' : 'none';
+  } catch(e){ console.warn('[HAM] sayfa çizimi:', e.message); }
+}
+function hamKurulumHTML(){
+  const a = hamAyarOku();
+  return '<div class="card" style="margin-bottom:12px"><div class="ct">🧭 Kurulum</div>'
+    + (a.url && a.anahtar ? '<div class="alert aw" style="font-size:12px"><span>⚠</span><div>Adres ve anahtar kayıtlı ama <b>doğrulanmadı</b>. Sına\'ya bas; doğrulanana kadar hiçbir istek atılmaz.'
+        + (HAMA.dogruDustu ? '<br><b>Doğrulama düştü</b> (' + esc0(hamZamanMetni(HAMA.dogruDustu.t)) + '): adres artık Ham Worker yanıtı vermiyor — ' + esc0(HAMA.dogruDustu.metin) : '') + '</div></div>' : '')
+    + '<div style="font-size:12px;color:var(--mt);line-height:1.7">OpusClip projeleri ~30 gün sonra geri getirilemez biçimde siliniyor. Ayrı bir Cloudflare Worker yeni kliplerin ham çıktısını özel bir R2 bucket\'ına kopyalar. '
+    + 'Adım adım anlatım: <a href="' + guvenliUrl(HAM_KURULUM_URL) + '" target="_blank" rel="noopener" style="color:var(--acc)">ham-worker/KURULUM.md</a>'
+    + '<ol style="margin:8px 0 8px 18px">'
+    + '<li>Cloudflare bütçe uyarısı ($5 ve $10)</li>'
+    + '<li>Yeni <b>özel</b> R2 bucket: <code>opus-ham</code> (public erişim kapalı)</li>'
+    + '<li>Yeni D1 veritabanı: <code>opus-ham</code></li>'
+    + '<li>Yeni Worker (adı rastgele son ekli; adresi hiçbir yere yazma)</li>'
+    + '<li>Bağlamalar: <code>HAM</code> → R2, <code>DB</code> → D1</li>'
+    + '<li><code>ham-worker/worker.js</code> kodunu yapıştır → <b>Deploy</b> (Save değil)</li>'
+    + '<li>Secret: <code>HAM_KEY</code> (aşağıda "Anahtar üret"), <code>OPUS_API_1</code>, <code>YT_KEY</code> (zorunlu), <code>OPUS_API_2</code> (isteğe bağlı)</li>'
+    // Numaralar KURULUM.md ile birebir: panel mesajları "KURULUM 11" gibi o belgenin adım numarasını yazar
+    + '<li>Doğrula: tarayıcıda <code>&lt;adres&gt;/saglik</code> → <code>"ham":true</code></li>'
+    + '<li>Aşağıya adres ve anahtarı gir → <b>Kaydet</b> → <b>Sına</b></li>'
+    + '<li>Elle tarama: Sına\'dan sonra açılan "Arşiv durumu" kartında <b>🔎 Şimdi tara</b></li>'
+    + '<li>Cron tetikleyicisi: <code>*/5 * * * *</code></li></ol>'
+    + '<b>Bugün yapılabilir:</b> OpusClip Pro\'da <b>auto-save</b> aç (100 GB, ücretsiz ikinci kopya; yalnız açıldıktan sonraki projeleri kapsar).</div></div>';
+}
+// /saglik bayrakları: eksik olan KURULUM adımına atıfla
+function hamSaglikHTML(){
+  const s = HAMA.saglik; if (!s) return '';
+  const j = hamDuz(s.j), m = [
+    ['r2', 'R2 bağlaması (HAM)', 'KURULUM 2 ve 5', true], ['d1', 'D1 bağlaması (DB)', 'KURULUM 3 ve 5', true],
+    ['hamKey', 'HAM_KEY (en az 32 karakter)', 'KURULUM 7', true], ['opus1', 'OPUS_API_1', 'KURULUM 7', true],
+    ['opus2', 'OPUS_API_2 (isteğe bağlı)', 'KURULUM 7', false], ['ytKey', 'YT_KEY (yoksa klip inmez)', 'KURULUM 7', true] ];
+  const sat = (ok, ad, not, zorunlu) => '<div style="color:' + (ok ? 'var(--ok)' : zorunlu ? 'var(--er)' : 'var(--mt)') + '">' + (ok ? '✓' : zorunlu ? '✗' : '○') + ' ' + ad + (ok || !not ? '' : ' <span style="color:var(--mt)">→ ' + not + '</span>') + '</div>';
+  const uy = hamSurumUyari(j.surum), cron = hamN(j.sonCron);
+  return '<div style="font-size:12px;line-height:1.7;margin-top:8px;border-top:1px solid var(--brd);padding-top:8px"><b>/saglik</b> · ' + esc0(hamZamanMetni(s.t))
+    + m.map(x => sat(j[x[0]] === true, x[1], x[2], x[3])).join('')
+    + '<div style="color:' + (uy ? 'var(--wn)' : 'var(--ok)') + '">' + (uy ? '⚠ ' + esc0(uy) : '✓ sürüm ' + esc0(String(j.surum || '').slice(0, 40))) + '</div>'
+    + sat(!!cron, 'son cron: ' + esc0(cron ? hamZamanMetni(cron) : 'henüz koşmadı'), 'KURULUM 11', false) + '</div>';
+}
+const HAM_CT = 'display:flex;align-items:center;justify-content:space-between;gap:8px';      // kart başlığı: solda ad, sağda düğmeler
+function hamKutu(ad, deger, renk, ipucu){
+  return '<div title="' + esc0(ipucu || ad) + '" style="border:1px solid var(--brd);border-left:3px solid ' + renk + ';border-radius:6px;padding:7px 11px;background:var(--sur);min-width:104px">'
+    + '<div style="font-size:18px;font-weight:800;font-family:var(--fh);color:' + renk + ';line-height:1.1">' + esc0(deger) + '</div><div style="font-size:11px;color:var(--mt)">' + esc0(ad) + '</div></div>';
+}
+const HAM_ENGEL_AD = {
+  yt_key_yok:         ['YT_KEY tanımlı değil: kaynak denetlenemediği için klip indirilmiyor', 'KURULUM 7'],
+  kaynak_listesi_yok: ['kaynak (ENGEL) listesi Worker\'da yok: klip indirilmiyor', 'aşağıdaki "Kaynak listesi" kartı'],
+  opus_anahtari_yok:  ['OPUS_API_1 tanımlı değil', 'KURULUM 7'],
+  durduruldu:         ['arşivleme elle durduruldu', '"Arşivlemeyi sürdür"'],
+  takim_anahtarsiz:   ['klibi bekleyen takımın OpusClip anahtarı yok', 'KURULUM 7']
+};
+function hamEngelMetni(e){
+  const k = String(hamDuz(e).kod || ''), ad = hamOz(HAM_ENGEL_AD, k), no = hamN(hamDuz(e).takim);
+  return { ad: (no ? no + '. takım: ' : '') + (ad ? ad[0] : 'bilinmeyen engel (' + k.slice(0, 40) + ')'), yer: ad ? ad[1] : '' };
+}
+// R2'de duran baytlar: hazır + 14 gün geri alınabilir çöp. Ücretsiz 10 GB çerçeveli arşivle ORTAK.
+function hamMaliyet(j){
+  const say = hamDuz(hamDuz(j).say), b = d => hamN(hamDuz(hamOz(say, d)).bayt);
+  const gb = (b('hazir') + b('cop') + b('siliniyor')) / 1e9, ay = hamN(hamDuz(hamDuz(j).son30).bayt) / 1e9;
+  return { gb, ay, alt: Math.max(0, gb - 10) * 0.015, ust: gb * 0.015, gelecekUst: (gb + ay) * 0.015 };
+}
+function hamDurumHTML(){
+  const e = HAMA.durumHata, j = HAMA.durum;
+  const hataHTML = e ? '<div class="res err" style="display:block;margin-bottom:8px">Durum okunamadı: ' + esc0(e.metin) + ' · ' + esc0(hamZamanMetni(e.t)) + '</div>' : '';
+  const ust = '<div class="ct" style="' + HAM_CT + '"><span>📦 Arşiv durumu <span style="letter-spacing:0;text-transform:none;font-weight:400;color:var(--mt)">— ' + (j ? 'son okuma ' + esc0(hamZamanMetni(HAMA.durumT)) : HAMA.durumSoz ? 'okunuyor…' : 'okunmadı') + '</span></span>'
+    + '<span style="display:inline-flex;gap:6px"><button class="btn bg bsm" onclick="hamDurumYenile()"' + (HAMA.durumSoz ? ' disabled' : '') + '>↻ Yenile</button>'
+    + '<button class="btn bp bsm" onclick="hamSimdiTara()"' + (HAMA.eylem ? ' disabled' : '') + ' title="Yalnız liste, proje ve temizlik koşar; indirme 5 dakikalık cron turundadır">🔎 Şimdi tara</button></span></div>';
+  if (!j) return '<div class="card" style="margin-bottom:12px">' + ust + hataHTML + '</div>';
+  const say = hamDuz(j.say), adet = d => hamN(hamDuz(hamOz(say, d)).adet), simdi = Date.now();
+  const bekleyen = adet('bekliyor') + adet('hata') + adet('indiriliyor'), c = hamDuz(j.cron), tr = hamDuz(j.taranamayan), mt = hamDuz(j.mutabakat), ay = hamDuz(j.ayar);
+  const engeller = hamDiz(j.engeller).map(hamEngelMetni), uy = hamSurumUyari(HAMA.surum), m = hamMaliyet(j);
+  const cronT = hamN(c.son), cronYas = cronT ? simdi - cronT : 0, gun = faBugun(), tur = hamDuz(c.tur);
+  const cronRenk = !cronT || cronYas > HAM_CRON_DUR ? 'var(--er)' : 'var(--ok)';
+  const dusecek = hamDiz(j.dusecek).slice(0, 10);
+  return '<div class="card" style="margin-bottom:12px">' + ust + hataHTML
+    + (engeller.length ? '<div style="border:1px solid var(--er);border-radius:6px;padding:8px 12px;margin-bottom:10px;color:var(--er);font-size:12.5px;line-height:1.6"><b>⛔ Arşivleme engelli</b>'
+        + engeller.map(x => '<div>• ' + esc0(x.ad) + (x.yer ? ' <span style="color:var(--mt)">→ ' + esc0(x.yer) + '</span>' : '') + '</div>').join('') + '</div>' : '')
+    + (uy ? '<div class="alert aw" style="font-size:12px"><span>⚠</span><div>' + esc0(uy) + '</div></div>' : '')
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'
+    + hamKutu('hazır', adet('hazir'), 'var(--ok)', 'R2\'de duran, kapılardan geçmiş klip')
+    + hamKutu('bekliyor', bekleyen, 'var(--acc)', 'bekliyor + hata (yeniden denenecek) + indiriliyor')
+    + hamKutu('HD yok', adet('hd_yok'), adet('hd_yok') ? 'var(--wn)' : 'var(--mt)', 'OpusClip HD\'yi henüz üretmedi: OpusClip web\'de Export\'a bas, sonraki yoklamada alınır')
+    + hamKutu('7 gün içinde düşecek', hamN(j.dusecekAdet), hamN(j.dusecekAdet) ? 'var(--er)' : 'var(--mt)', 'Arşivlenmeden OpusClip süresi dolacak klip')
+    + hamKutu('kaçırılan', hamN(j.kacti) + (hamN(j.taranmadanDustu) ? ' + ' + hamN(j.taranmadanDustu) + ' proje' : ''), hamN(j.kacti) || hamN(j.taranmadanDustu) ? 'var(--er)' : 'var(--mt)', 'Arşivlenemeden silinen klip (son 30 gün: ' + hamN(j.kacti30) + ') ve hiç okunamadan düşen proje')
+    + hamKutu('karantina', hamN(j.karantina), hamN(j.karantina) ? 'var(--wn)' : 'var(--mt)', 'Kaynağı doğrulanamayan hazır klip: link ve indirme kaynak onayına kapalı')
+    + hamKutu('onaysız', hamN(j.onaysiz), hamN(j.onaysiz) >= HAM_ONAYSIZ_ESIK ? 'var(--wn)' : 'var(--mt)', 'Kulübü insan tarafından onaylanmamış hazır klip')
+    + hamKutu('taranamayan', hamN(tr.adet), hamN(tr.adet) ? 'var(--wn)' : 'var(--mt)', 'Okunamayan proje (24 saati aşan: ' + hamN(tr.gec) + '). ' + hamDiz(tr.kodlar).slice(0, 5).map(k => hamN(hamDuz(k).takim) + '. takım ' + String(hamDuz(k).kod || '').slice(0, 30) + ' × ' + hamN(hamDuz(k).adet)).join(', '))
+    + '</div>'
+    + (hamN(j.kacti) || hamN(j.taranmadanDustu) ? (hamKayipArtis(hamDurumDepo()) ? '<div style="font-size:12px;color:var(--er);margin-bottom:8px">Yeni kayıp var. <button class="btn bg bsm" onclick="hamKayipGordum()">Gördüm</button></div>' : '') : '')
+    + (dusecek.length ? '<div style="font-size:12px;margin-bottom:10px"><b style="color:var(--er)">İlk düşecekler</b>' + dusecek.map(x => { const k = hamDuz(x); return '<div style="color:var(--mt)">• ' + esc0(String(k.baslik || k.clip_id || '?').slice(0, 70)) + ' — <b>' + esc0(hamT(k.bitis) ? (hamT(k.bitis) > simdi ? hamYasMetni(hamT(k.bitis) - simdi) + ' kaldı' : 'süresi doldu') : '?') + '</b> · ' + esc0(String(k.durum || '').slice(0, 20)) + (k.neden ? ' (' + esc0(String(k.neden).slice(0, 60)) + ')' : '')
+        // HD yok'ta operatör hangi projede Export'a basacağını başlıktan aramasın: proje kimliği + Galeri bağlantısı
+        + (HAM_PID_RE.test(String(k.proje_id || '')) ? ' · proje <code>' + esc0(String(k.proje_id).slice(0, 40)) + '</code> <button class="btn bg bsm" style="padding:0 6px;font-size:10.5px" onclick="hamGaleriProjeAc(\'' + jsStr(String(k.proje_id)) + '\')">◈ Galeri\'de aç</button>' : '') + '</div>'; }).join('')
+        + (hamN(j.dusecekAdet) > dusecek.length ? '<div style="color:var(--mt)">… ve ' + (hamN(j.dusecekAdet) - dusecek.length) + ' klip daha</div>' : '') + '</div>' : '')
+    + '<div class="g2" style="font-size:12px;line-height:1.7"><div>'
+    + '<div style="color:' + cronRenk + '">Son cron: ' + esc0(cronT ? hamZamanMetni(cronT) + ' (' + hamYasMetni(cronYas) + ')' : 'hiç koşmadı → KURULUM 11') + (c.sonIs ? ' · son iş: ' + esc0(String(c.sonIs).slice(0, 20)) : '') + '</div>'
+    + '<div style="color:var(--mt)">Bugünkü tur: ' + hamN(hamOz(tur, gun)) + ' / 288' + (hamN(c.yarida) ? ' · yarıda kalan indirme: ' + hamN(c.yarida) : '') + '</div>'
+    + '<div style="color:' + (hamN(mt.eksik) ? 'var(--wn)' : 'var(--mt)') + '">Sayım mutabakatı: ' + hamN(mt.proje) + ' projede ' + (hamN(mt.eksik) ? hamN(mt.eksik) + ' projede API klip sayısı arşiv satırından FAZLA' : 'fark yok') + '</div>'
+    + '<div style="color:var(--mt)">Proje: ' + hamN(j.projeToplam) + ' · ENGEL ' + hamN(j.engelProje) + ' · futbol öncesi ' + hamN(j.eskiProje) + ' · tarihsiz ' + hamN(j.tarihsizProje) + ' · üretim hatası ' + hamN(j.uretimHata) + ' · düşen ' + hamN(j.dustuProje) + '</div>'
+    + (hamN(j.kaynakBekleyen) ? '<div style="color:' + (hamN(j.kaynakGec) ? 'var(--wn)' : 'var(--mt)') + '">Kaynağı çözülmeyi bekleyen proje: ' + hamN(j.kaynakBekleyen) + (hamN(j.kaynakGec) ? ' (24 saati aşan: ' + hamN(j.kaynakGec) + ')' : '') + '</div>' : '')
+    + '<div style="color:var(--mt)" title="R2 Standard $0,015/GB-ay. İşlem ücretleri dahil değil.">R2: <b>' + esc0(m.gb.toFixed(1)) + ' GB</b> · son 30 gün +' + esc0(m.ay.toFixed(1)) + ' GB<br>Aylık tahmin: 10 GB ücretsiz pay bu arşive kalırsa ~$' + esc0(m.alt.toFixed(2))
+    + '; pay ÇERÇEVELİ arşivle ortak, orada dolduysa üst sınır <b>$' + esc0(m.ust.toFixed(2)) + '</b> (GB × $0,015); bu hızla gelecek ay en çok $' + esc0(m.gelecekUst.toFixed(2)) + '</div>'
+    + '</div><div>' + hamTakimHTML(j) + '</div></div>'
+    + hamHostHTML(j)
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12px">'
+    + (ay.durdur === true ? '<button class="btn bp bsm" onclick="hamDurdur(false)">▶ Arşivlemeyi sürdür</button>' : '<button class="btn bg bsm" onclick="hamDurdur(true)">⏸ Arşivlemeyi durdur</button>')
+    + '<span style="color:var(--mt)">Futbol başlangıcı: ' + esc0(hamT(ay.futbolBaslangic) ? faBugun(new Date(hamT(ay.futbolBaslangic))) : '?') + '</span>'
+    + '<input type="date" id="ham-baslangic" style="width:140px"><button class="btn bg bsm" onclick="hamBaslangicDegis()">Değiştir</button>'
+    + (HAMA.taraSon ? '<span style="color:var(--mt)">Son tarama ' + esc0(hamZamanMetni(HAMA.taraSon.t)) + ': ' + esc0(HAMA.taraSon.metin) + '</span>' : '') + '</div>'
+    + hamOlayHTML(j) + '</div>';
+}
+function hamTakimHTML(j){
+  return hamDiz(j.takim).slice(0, 2).map(x => {
+    const t = hamDuz(x), no = hamN(t.no), kod = String(t.kod || '').slice(0, 40), dur = hamN(t.durBitis), liste = String(t.listeKod || '').slice(0, 40);
+    if (no !== 1 && no !== 2) return '';
+    if (t.anahtar !== true && !kod && !hamN(t.taranamayan)) return '<div style="color:var(--mt)">' + no + '. takım: anahtar yok</div>';
+    // "Sağlıklı" yalnız son 24 saatte başarılı liste okuması varsa: hata kodunun yokluğu sağlık kanıtı değil
+    const son = hamT(t.sonBasari), bayat = son && Date.now() - son > 86400000;
+    const renk = dur ? 'var(--er)' : kod ? 'var(--wn)' : !son ? 'var(--mt)' : bayat ? 'var(--wn)' : 'var(--ok)';
+    return '<div style="color:' + renk + '">' + no + '. takım: '
+      + (t.anahtar === true ? '' : 'anahtar yok · ') + (dur ? 'durdu (' + esc0(kod) + '), ' + esc0(hamZamanMetni(dur)) + '\'e kadar' : kod ? 'yalnız liste ucu: ' + esc0(kod)
+        : !son ? 'henüz okunmadı' : bayat ? 'son başarılı okuma ' + esc0(hamYasMetni(Date.now() - son)) + ' önce' : 'sağlıklı')
+      + (hamN(t.reset) ? ' · kota sıfırlanma ' + esc0(hamZamanMetni(t.reset)) : '') + (hamN(t.tavan) ? ' · ⚠ liste tavana değdi' : '')
+      + (liste && dur ? ' · liste: ' + esc0(liste) : '') + (hamN(t.taranamayan) ? ' · okunamayan proje ' + hamN(t.taranamayan) + ' (' + esc0(String(t.taranamayanKod || '').slice(0, 30)) + ')' : '')
+      + ' <span style="color:var(--mt)">· son başarı ' + esc0(hamZamanMetni(t.sonBasari)) + '</span>'
+      + (dur || kod ? ' <button class="btn bg bsm" style="padding:0 7px;font-size:11px" onclick="hamTakimAc(' + no + ')" title="Anahtarı yeniledikten sonra bas: durdurma kaydı silinir, liste baştan okunur">takımı yeniden aç</button>' : '') + '</div>';
+  }).join('');
+}
+function hamHostHTML(j){
+  const h = hamDiz(j.hostRed).filter(x => typeof x === 'string' && x).slice(0, 5);
+  if (!h.length) return '';
+  return '<div style="font-size:12px;margin-top:8px;color:var(--wn)">Beklenmeyen CDN adresi nedeniyle indirilmeyen klip var:' + h.map(x => '<div>• <code>' + esc0(x.slice(0, 100)) + '</code> '
+    + '<button class="btn bg bsm" style="padding:0 7px;font-size:11px" onclick="hamHostIzin(\'' + jsStr(x) + '\')">bu host\'a izin ver</button></div>').join('') + '</div>';
+}
+function hamOlayHTML(j){
+  const l = hamDiz(j.olay).slice(0, 20); if (!l.length) return '';
+  const renk = { alarm:'var(--er)', hata:'var(--er)', uyari:'var(--wn)' };
+  return '<details style="margin-top:10px;font-size:12px"><summary style="cursor:pointer;color:var(--mt)">Son olaylar (' + l.length + ')</summary>' + l.map(x => { const o = hamDuz(x);
+    return '<div style="color:' + (hamOz(renk, String(o.seviye)) || 'var(--mt)') + '">' + esc0(hamZamanMetni(o.ts)) + ' · ' + esc0(String(o.seviye || '').slice(0, 10)) + ' · ' + esc0(String(o.tur || '').slice(0, 20)) + ' · ' + esc0(String(o.mesaj || '').slice(0, 220)) + (o.ref ? ' <span style="opacity:.7">[' + esc0(String(o.ref).slice(0, 60)) + ']</span>' : '') + '</div>'; }).join('') + '</details>';
+}
+
+// ── /durum ve ayar işlemleri ────────────────────────────────────────────
+function hamDurumYenile(){ return hamDurumYukle(true); }
+async function hamDurumYukle(zorla){
+  if (!hamHazirMi()) return null;
+  if (HAMA.durumSoz) return HAMA.durumSoz;
+  if (!zorla && HAMA.durumDeneme && Date.now() - HAMA.durumDeneme < HAM_DURUM_ARALIK) return HAMA.durum;
+  const url = hamAyarOku().url;
+  HAMA.durumDeneme = Date.now();
+  HAMA.durumSoz = (async () => {
+    try {
+      const j = await hamApi('/durum');
+      if (hamAyarOku().url !== url) return null;      // adres bu arada değişti: eski Worker'ın yanıtı
+      HAMA.durumSoz = null;
+      hamDurumIsle(j);
+      return j;
+    } catch(e){
+      HAMA.durumSoz = null;
+      if (hamAyarOku().url !== url) return null;
+      HAMA.durumHata = { metin:e.message, t:Date.now(), kod:e.kod };
+      hamDurumYaz('hata', () => ({ metin:e.message, t:Date.now() }));
+      hamSayfaCiz();
+      return null;
+    } finally { HAMA.durumSoz = null; }
+  })();
+  hamSayfaCiz();
+  return HAMA.durumSoz;
+}
+function hamDurumIsle(j){
+  HAMA.durum = j; HAMA.durumT = Date.now(); HAMA.durumHata = null;
+  hamDurumYaz('hata', () => ({}));
+  hamDurumYaz('ozet', () => hamDurumOzet(j));
+  hamSayfaCiz();
+  try { hamZil(); notifKaydet(); notifRender(); acCiz(); } catch(e){ console.warn('[HAM] zil:', e.message); }
+}
+// Uyarıların okuduğu özet: yalnız sayı, zaman ve kod (başlık, metin, adres, anahtar yok).
+function hamDurumOzet(j){
+  const kod = x => String(x || '').replace(/[^a-z0-9_:.-]/gi, '').slice(0, 40);
+  return { t:Date.now(), engel: hamDiz(j.engeller).slice(0, 10).map(e => ({ kod:kod(hamDuz(e).kod), takim:hamN(hamDuz(e).takim) })),
+    kacti:hamN(j.kacti), taranmadan:hamN(j.taranmadanDustu), dusecek:hamN(j.dusecekAdet), onaysiz:hamN(j.onaysiz),
+    bitisler: hamDiz(j.dusecek).slice(0, 10).map(x => hamN(hamDuz(x).bitis)).filter(Boolean), cron: hamN(hamDuz(j.cron).son),
+    // Kırmızı yalnız DURMUŞ takım (durBitis > şimdi). Duruşsuz kod = yalnız liste ucu hatası: arşivleme sürer → sarı
+    // (KURULUM sorun giderme). Süresi geçmiş duruşun kalan kodu alarm değildir.
+    takim: hamDiz(j.takim).map(hamDuz).filter(t => t.kod && hamN(t.durBitis)).map(t => ({ no:hamN(t.no), kod:kod(t.kod), dur:1 })),
+    liste: hamDiz(j.takim).map(hamDuz).filter(t => !hamN(t.durBitis) && t.anahtar === true && t.listeKod).map(t => ({ no:hamN(t.no), kod:kod(t.listeKod) })) };
+}
+function hamKayipArtis(depo){
+  const o = hamDuz(depo.ozet), k = hamDuz(depo.kabul);
+  return Math.max(0, hamN(o.kacti) - hamN(k.kacti)) + Math.max(0, hamN(o.taranmadan) - hamN(k.taranmadan));
+}
+function hamKayipGordum(){
+  const o = hamDuz(hamDurumDepo().ozet);
+  hamDurumYaz('kabul', () => ({ kacti:hamN(o.kacti), taranmadan:hamN(o.taranmadan), t:Date.now() }));
+  try { hamZil(); notifKaydet(); notifRender(); acCiz(); } catch(e){}
+  hamSayfaCiz();
+}
+async function hamEylem(ad, f){
+  if (HAMA.eylem){ toast('Önceki işlem sürüyor','warn'); return null; }
+  HAMA.eylem = true; hamSayfaCiz();
+  try { const j = await f(); addLog('info','sistem','Ham arşiv: ' + ad); return j; }
+  catch(e){ toast('✕ ' + ad + ': ' + e.message,'err',8000); addLog('warn','sistem','Ham arşiv: ' + ad + ' yapılamadı — ' + e.message); return null; }
+  finally { HAMA.eylem = false; hamSayfaCiz(); }
+}
+async function hamAyarGonder(ad, govde){
+  const j = await hamEylem(ad, () => hamApi('/durum', { yontem:'POST', govde }));
+  if (j) await hamDurumYukle(true);
+  return j;
+}
+async function hamSimdiTara(){
+  const j = await hamEylem('elle tarama', () => hamApi('/tara', { yontem:'POST', govde:{ zorla:true }, zaman:60000 }));
+  if (!j) return null;
+  HAMA.taraSon = { t:Date.now(), metin: Object.keys(j).filter(k => !['ham','ok','surum'].includes(k) && ['string','number','boolean'].includes(typeof j[k])).slice(0, 8).map(k => k + ': ' + String(j[k]).slice(0, 60)).join(' · ') };
+  await hamDurumYukle(true);
+  return j;
+}
+function hamDurdur(dur){
+  if (!confirm(dur ? 'Arşivleme DURDURULACAK: yeni klip taranmaz ve inmez. OpusClip 30 günde siler; uzun durdurma klip kaybettirir.\n\n(ENGEL uygulaması ve çöpün silinmesi sürer.)\n\nDevam edilsin mi?' : 'Arşivleme yeniden başlatılsın mı?')) return null;
+  return hamAyarGonder(dur ? 'arşivleme durduruldu' : 'arşivleme sürdürüldü', { durdur: !!dur });
+}
+function hamTakimAc(no){
+  if (no !== 1 && no !== 2) return null;
+  return hamAyarGonder(no + '. takım yeniden açıldı', { takimAc:no });
+}
+function hamHostIzin(host){
+  // Yalnız Worker'ın bildirdiği (klipte gerçekten görülmüş) adres; serbest ad yok
+  if (!HAMA.durum || !hamDiz(HAMA.durum.hostRed).includes(host)){ toast('Bu adres listede yok','warn'); return null; }
+  if (!confirm('OpusClip\'in verdiği şu CDN adresinden indirmeye izin verilecek:\n\n' + host + '\n\nAdı tanıyorsan onayla.')) return null;
+  return hamAyarGonder('CDN adresine izin verildi', { izinliHostEkle:host });
+}
+function hamBaslangicDegis(){
+  const v = String((document.getElementById('ham-baslangic') || {}).value || '');
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(v) ? Date.parse(v + 'T00:00:00+03:00') : 0;
+  if (!t){ toast('Tarih seç','warn'); return null; }
+  if (!confirm('Arşivlenecek en eski proje tarihi ' + v + ' olacak.\n\nBu tarihten önceki projeler elenir; daha önce elenmiş ama artık kapsama giren projeler yeniden değerlendirilir.\n\nDevam edilsin mi?')) return null;
+  return hamAyarGonder('futbol başlangıcı ' + v, { futbolBaslangic:t });
+}
+
+// ── Uyarı (Aksiyon Merkezi + zil): AĞSIZ, son özetten. En ağır neden yazılır. ──
+// null = kurulu değil (sessiz). n:0 = bilinen sorun yok. 48 saatten eski özet "bilinmiyor": yeşil gösterilmez.
+function hamUyari(simdi){
+  if (!hamHazirMi()) return null;
+  simdi = simdi || Date.now();
+  const D = hamDurumDepo(), o = hamDuz(D.ozet), es = hamDuz(D.esit), kay = hamDuz(D.kaynak), h = hamDuz(D.hata), l = [];
+  const ekle = (kod, n, sev, metin, ipucu) => l.push({ kod, n, sev, metin, ipucu: ipucu || '' });
+  const t = hamN(o.t), sonHata = hamN(h.t) ? 'son deneme ' + hamZamanMetni(h.t) + ': ' + String(h.metin || '').slice(0, 140) : '';
+  if (!t) ekle('bilinmiyor', 1, 'wn', 'Ham arşiv durumu bilinmiyor (hiç okunmadı)', sonHata || 'Takip › Ham Klipler\'i aç');
+  else if (simdi - t > HAM_OZET_BAYAT) ekle('bilinmiyor', 1, 'wn', 'Ham arşiv durumu bilinmiyor (son okuma ' + hamYasMetni(simdi - t) + ' önce)', sonHata || 'Takip › Ham Klipler\'i aç');
+  else {
+    // Bitişi GEÇMİŞ klip "24 saat içinde düşecek" sayılmaz (düşmüştür; kaçırılan sayımı ayrıca söyler)
+    const eng = hamDiz(o.engel), kayip = hamKayipArtis(D), son24 = hamDiz(o.bitisler).filter(b => hamN(b) > simdi && b < simdi + 86400000).length;
+    // Eski özette (dur alanı yok) her takım kaydı kırmızıydı: öyle kalsın; yenisinde yalnız duran takım kırmızı
+    const tk = hamDiz(o.takim).map(hamDuz).filter(x => x.dur === undefined || x.dur), ls = hamDiz(o.liste).map(hamDuz);
+    // Özet birkaç saatten eskiyse "şimdi" diye okunmasın
+    const yasNot = simdi - t > HAM_OZET_NITELE ? 'son okuma ' + hamYasMetni(simdi - t) + ' önce' : '';
+    if (eng.length) ekle('engel-' + String(hamDuz(eng[0]).kod || '').replace(/[^a-z0-9_-]/gi, ''), eng.length, 'er', 'Ham arşiv durdu: ' + hamEngelMetni(eng[0]).ad, eng.length > 1 ? eng.length + ' engel var' : '');
+    if (kayip) ekle('kayip-' + hamN(o.kacti) + '-' + hamN(o.taranmadan), kayip, 'er', kayip + ' klip/proje arşivlenemeden kayboldu', 'kaçırılan klip ' + hamN(o.kacti) + ', taranmadan düşen proje ' + hamN(o.taranmadan));
+    if (son24) ekle('dusecek24', son24, 'er', (son24 >= 10 ? '10+' : son24) + ' klip 24 saat içinde OpusClip\'ten düşecek, arşivde değil', yasNot);
+    // Yaş özetin alındığı ana göre: özet saatlerce eskiyse cron durmuş GÖRÜNMESİN
+    if (!hamN(o.cron) || t - hamN(o.cron) > HAM_CRON_DUR) ekle('cron', 1, 'er', hamN(o.cron) ? 'Ham arşiv cron\'u durmuş (son tur ' + hamZamanMetni(o.cron) + ')' : 'Ham arşiv cron\'u hiç koşmadı', ['KURULUM 11. adım', yasNot].filter(Boolean).join(' · '));
+    if (tk.length) ekle('takim', tk.length, 'er', 'OpusClip ' + tk.map(x => hamN(x.no) + '. takım: ' + String(x.kod || '')).join(', '), 'Ham Klipler › takım sağlığı');
+    if (ls.length) ekle('takim-liste', ls.length, 'wn', 'OpusClip ' + ls.map(x => hamN(x.no) + '. takım: yalnız liste ucu ' + String(x.kod || '')).join(', '), 'arşivleme sürer; yeni projeler 6 saatte bir yoklanan liste ve URL-Takip\'ten gelir');
+  }
+  if (hamKaynakBekliyor()) ekle('kaynak', 1, 'wn', 'Kaynak (ENGEL) listesi Worker\'a gönderilmedi', String(kay.neden || '').slice(0, 160));
+  if (hamN(es.hataT) > hamN(es.t)) ekle('esit', 1, 'wn', 'Hesap durumu Worker ile eşitlenemedi', String(es.hata || '').slice(0, 140) + ' · ' + hamZamanMetni(es.hataT));
+  if (t && simdi - t <= HAM_OZET_BAYAT){
+    if (hamN(o.dusecek)) ekle('dusecek7', hamN(o.dusecek), 'wn', hamN(o.dusecek) + ' klip 7 gün içinde OpusClip\'ten düşecek, arşivde değil', '');
+    if (hamN(o.onaysiz) >= HAM_ONAYSIZ_ESIK) ekle('onaysiz', hamN(o.onaysiz), 'wn', hamN(o.onaysiz) + ' hazır klip kulüp onayı bekliyor', '');
+  }
+  // Son başarılı okumadan SONRA hata: başka neden yoksa yeşil göstermektense söyle
+  if (!l.length && hamN(h.t) > t) ekle('ulasilamadi', 1, 'wn', 'Ham Worker\'a son denemede ulaşılamadı', sonHata);
+  return l.length ? Object.assign({ hepsi:l, zil:'ham-arsiv-' + l[0].kod }, l[0]) : { n:0, kod:'', sev:'', metin:'', ipucu:'', zil:'', hepsi:[] };
+}
+// Zil: ağ isteği yok. Neden değişince id değişir → yeniden çalar; düzelen nedenin "görüldü" izi de silinir.
+function hamZil(){
+  const u = hamUyari(), id = u && u.n ? u.zil : '';
+  NOTIF.items.forEach(x => { const i = String(x.id); if (i.startsWith('ham-arsiv-') && i !== id) NOTIF.seen.delete(x.id); });
+  NOTIF.items = NOTIF.items.filter(x => { const i = String(x.id); return !i.startsWith('ham-arsiv-') || i === id; });
+  if (id) notifEkle(id, u.sev === 'er' ? '🛑' : '🗄', u.metin, [u.ipucu, u.hepsi.length > 1 ? '+' + (u.hepsi.length - 1) + ' neden daha' : ''].filter(Boolean).join(' · ') || 'Takip › Ham Klipler', 'hamarsiv');
+}
+// Aksiyon Merkezi kutusu. Kurulu değilse n:null (kutu çıkmaz).
+function hamAcKutu(){
+  let u = null; try { u = hamUyari(); } catch(e){}
+  return { n: u ? u.n : null, zil: u ? u.zil : '', target:'hamarsiv', icon:'🗄', label:'Ham arşiv', hint: u ? u.metin : '', sev: u && u.sev === 'er' ? 'var(--er)' : 'var(--wn)' };
+}
+function hamUyariHTML(){
+  const u = hamUyari(); if (!u || !u.n) return '';
+  return '<div style="border:1px solid ' + (u.sev === 'er' ? 'var(--er)' : 'var(--wn)') + ';border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:12.5px;line-height:1.6">'
+    + u.hepsi.map((x, i) => '<div style="color:' + (x.sev === 'er' ? 'var(--er)' : 'var(--wn)') + (i ? ';font-size:12px' : ';font-weight:700') + '">' + (i ? '• ' : '⚠ ') + esc0(x.metin) + (x.ipucu ? ' <span style="color:var(--mt);font-weight:400">— ' + esc0(x.ipucu) + '</span>' : '') + '</div>').join('') + '</div>';
+}
+
+// ── Hesap durumu eşitleme: Worker kuruluysa TEK doğruluk kaynağı D1, yerel depo önbellek + çevrimdışı kapı ──
+// Bekleyen küme: insanın (ya da taramanın) değiştirip Worker'a henüz yazılmayan hücreler.
+function hamBekleOku(){ const o = hamNesne(HAM_BEKLE_ANAHTAR); return { v:1, h:hamDuz(o.h), g:hamDuz(o.g) }; }
+function hamBekleYaz(f){
+  try { const o = hamBekleOku(); f(o); localStorage.setItem(HAM_BEKLE_ANAHTAR, JSON.stringify(o)); return o; }
+  catch(e){ console.warn('[HAM] bekleyen küme yazılamadı:', e.message); return null; }
+}
+// eski = değişiklikten önceki durum (insanın gördüğü); arka arkaya değişimde İLK görülen korunur.
+function hamBekleEkle(anahtarlar, tur, eskiler){
+  hamBekleYaz(o => (anahtarlar || []).forEach(k => {
+    const v = hamOz(o.h, k) ? hamDuz(o.h[k]) : null;
+    o.h[k] = { k: (tur === 'insan' || (v && v.k === 'insan')) ? 'insan' : 'oto', t:Date.now(), j:Math.random().toString(36).slice(2, 10), eski: (v && v.eski) || hamOz(hamDuz(eskiler), k) || '' };
+  }));
+  hamEsitTetik('degisim');
+}
+function hamHucreAyir(k){
+  const i = String(k).lastIndexOf('|'), profil = String(k).slice(0, i), p = String(k).slice(i + 1);
+  return (i > 0 && HAM_PLATLAR.includes(p)) ? { profil, p } : null;
+}
+function hamKimlikMetni(r){ return r ? (r.id ? String(r.id) : r.handle ? '@' + r.handle : '') : ''; }
+// Bekleyen hücreler: kümedekiler + insan kaydı olup bu Worker'la hiç alışveriş edilmemiş ya da alışverişten SONRA
+// değişmiş olanlar (küme silinse/yazılamasa bile insanın kısıtı D1'in eski 'hazir'ıyla açılmasın).
+function hamBekleyenler(h, bek){
+  const out = {};
+  Object.keys(h).forEach(k => {
+    const r = h[k]; if (!hamHucreAyir(k) || !r || typeof r !== 'object' || !hamDurumGecerli(r.d)) return;
+    const b = hamOz(bek.h, k), g = hamDiz(hamOz(bek.g, k)), insan = r.kaynak === 'insan' || r.kaynak === 'oneri';
+    if (b) out[k] = { tur: hamDuz(b).k === 'oto' && !insan ? 'oto' : 'insan', eski: String(hamDuz(b).eski || ''), j: String(hamDuz(b).j || '') };
+    else if (insan && (!g.length || hamN(r.t) > hamN(g[1]))) out[k] = { tur:'insan', eski:'', j:'' };
+  });
+  return out;
+}
+function hamBekleSay(){ try { return Object.keys(hamBekleyenler(hamHesapOku().h, hamBekleOku())).length; } catch(e){ return 0; } }
+// Worker satırı (doğrulanmış) → Map('profil|plat' → satır). Biçim bozuksa FIRLATIR: "liste boş" sanılıp tohum gönderilmesin.
+function hamEsitListe(j){
+  if (!Array.isArray(j.hesap)) throw hamHata('json');
+  const m = new Map();
+  j.hesap.forEach(x => {
+    const r = hamDuz(x), profil = typeof r.profil === 'string' ? r.profil.trim() : '';
+    if (!profil || !HAM_PLATLAR.includes(r.platform) || !hamDurumGecerli(r.durum)) return;
+    m.set(hamAnahtar(profil, r.platform), { profil, platform:r.platform, durum:r.durum, kimlik:String(r.hesapKimligi || '').slice(0, 120), ilk:hamN(r.ilkGorulme),
+      not:String(r.notu || '').slice(0, 300), kaynak:String(r.kaynak || ''), t:hamN(r.t) });
+  });
+  m.ham = j.hesap.length;
+  return m;
+}
+function hamEsitKayit(k, r, insan){
+  const h = hamHucreAyir(k);
+  // ilkGorulme 0 giderse Worker "şimdi" yazar ve öteki tarayıcıda YT/FB/X futbol öncesi süzgeci yanlış açılırdı → 1
+  return { profil:h.profil, platform:h.p, durum:r.d, hesapKimligi:hamKimlikMetni(r), ilkGorulme:hamN(r.ilk) || 1, notu:String(r.not || '').slice(0, 300), kaynak: insan ? 'insan' : 'oto' };
+}
+// D1 satırı → yerel kayıt. Son görülen kimlik DİSKTEKİ kalır (kapı kimliği ayrıca denetler).
+function hamD1Kayit(row, r, y){
+  const handle = row.kimlik.startsWith('@') ? row.kimlik.slice(1) : '', id = handle ? '' : row.kimlik;
+  const yerel = !!(r && (r.id || r.handle)), ayni = !yerel || hamKimlikMetni(r) === row.kimlik;
+  const ilk = row.ilk > 1 && ayni ? Math.min(row.ilk, y) : 0;
+  const kaynak = row.kaynak === 'insan' ? 'insan' : (row.kaynak === 'tohum' && row.durum !== 'isinma') ? 'tohum' : 'otomatik';
+  return hamKayit(row.durum, yerel ? r.id : (row.durum === 'acilmadi' ? '' : id), yerel ? r.handle : (row.durum === 'acilmadi' ? '' : handle),
+    Math.max(hamN(r && r.ilk), ilk), Math.min(row.t || y, y), row.not || (r ? r.not : ''), kaynak);
+}
+// AÇAN yön: yalnız aynı hesap (kimlik metni birebir). Tohum satırı insan/otomatik kararı açmaz.
+function hamAcabilir(k, row, r){
+  const h = hamHucreAyir(k), kim = (r && (r.id || r.handle)) ? r : (() => { const b = hamBagliKimlik(h.profil, h.p); return b ? { id:b.id, handle:b.h } : null; })();
+  if (!row.kimlik || hamKimlikMetni(kim) !== row.kimlik) return false;
+  // Kısıtlı/açılmadı yerel kayıt yalnız İNSAN kararıyla açılır (D1 sıfırlanıp başka tarayıcıdan tohumlanırsa da)
+  return row.kaynak === 'insan' || (!!r && r.kaynak === 'tohum' && r.d !== 'kisitli' && r.d !== 'acilmadi');
+}
+// İnsan kararı, bu tarayıcının HİÇ GÖRMEDİĞİ daha kapalı bir kararı ezmez (başka bilgisayarda kısıtlanmış hesabı
+// eski ekrandan açmak). Görülmüş satır (g) ya da insanın gördüğü eski durum aynıysa çakışma yoktur.
+function hamEsitCakisma(row, r, b, g){
+  if (!row || HAM_SIRA[row.durum] <= HAM_SIRA[r.d]) return false;
+  if (hamDiz(g).length && hamN(g[0]) >= row.t) return false;          // bu satır (ya da daha yenisi) görüldü
+  if (b.eski && b.eski === row.durum) return false;
+  return row.kaynak === 'insan' || (!!row.kimlik && !!hamKimlikMetni(r) && row.kimlik !== hamKimlikMetni(r));
+}
+function hamEsitTetik(neden){
+  if (!hamHazirMi()) return Promise.resolve(null);
+  if (neden === 'degisim'){
+    clearTimeout(HAMA.esitZ);
+    HAMA.esitZ = setTimeout(() => { hamHesapEsitle('degisim'); }, 2000);     // arka arkaya değişim tek istekte
+    return Promise.resolve(null);
+  }
+  const e = hamDuz(hamDurumDepo().esit), simdi = Date.now();
+  if (hamN(e.hataT) > hamN(e.t) && simdi - hamN(e.hataT) < HAM_ESIT_HATA_ARALIK) return Promise.resolve(null);
+  if (simdi - hamN(e.t) < HAM_ESIT_ARALIK && hamN(e.hataT) <= hamN(e.t) && !hamBekleSay()) return Promise.resolve(null);
+  return hamHesapEsitle(neden);
+}
+// Asla fırlatmaz; gönderim yolunu bekletmez. Dönüş {ok, hata, alinan, yazilan, kapali, catisma}.
+function hamHesapEsitle(neden){
+  if (!hamHazirMi()) return Promise.resolve({ ok:false, hata:hamOz(HAM_API_HATA, 'kurulu_degil'), alinan:[], yazilan:0, kapali:[], catisma:[] });
+  if (HAMA.esitSoz){ if (neden === 'degisim') HAMA.esitTekrar = true; return HAMA.esitSoz; }
+  const soz = HAMA.esitSoz = hamEsitKos().then(s => {
+    if (HAMA.esitSoz !== soz) return s;          // adres değişince düşürülmüş eski koşu: yenisinin izini silmesin
+    HAMA.esitSoz = null;
+    if (HAMA.esitTekrar){ HAMA.esitTekrar = false; hamEsitTetik('degisim'); }   // koşarken yeni değişiklik geldi
+    hamHesapCizAcik(); hamSayfaCiz();
+    try { hamZil(); notifKaydet(); notifRender(); } catch(e){}
+    return s;
+  });
+  hamHesapCizAcik();
+  return HAMA.esitSoz;
+}
+async function hamEsitGonder(kayitlar, ek, ayni){
+  let son = null;
+  for (let i = 0; i < kayitlar.length; i += 400){ son = hamEsitListe(await hamApi('/hesap', { yontem:'POST', govde:Object.assign({ kayitlar:kayitlar.slice(i, i + 400) }, ek || {}) })); if (ayni) ayni(); }
+  return son;
+}
+async function hamEsitKos(){
+  const S = { ok:false, hata:'', alinan:[], yazilan:0, kapali:[], catisma:[] };
+  // Adres her yanıttan sonra yeniden denetlenir: eski Worker'ın yanıtı yeni Worker için "eşit" ve "görüldü" izi
+  // bırakırsa yeni Worker'daki kısıt 30 dk / 6 saat kapıya ulaşmaz. Değiştiyse HİÇBİR ŞEY yazılmadan çıkılır.
+  const url0 = hamAyarOku().url, ayni = () => { if (hamAyarOku().url !== url0) throw hamHata('adres'); };
+  try {
+    hamHesapOku();                                                     // yerel depo bozuksa hiçbir şey gönderme
+    // (a) önce OKU
+    let d1 = hamEsitListe(await hamApi('/hesap', { yontem:'POST', govde:{ kayitlar:[] } })); ayni();
+    const y = Date.now(), h0 = hamHesapOku().h, bek0 = hamBekleOku(), bekleyen = hamBekleyenler(h0, bek0), bitti = {};
+    const gecerli = Object.keys(h0).filter(k => hamHucreAyir(k) && h0[k] && typeof h0[k] === 'object' && hamDurumGecerli(h0[k].d));
+    const ilk = !d1.ham;
+    if (ilk && gecerli.length){
+      // İlk kurulum (D1 boş): önce HEPSİ tohum olarak (tohum var olan satırı ezmez → okuma ile yazma arasında öteki
+      // tarayıcının yazdığı kısıt korunur). İnsan kararları aşağıda olağan yoldan, ÇAKIŞMA DENETİMİYLE 'insan' yazılır.
+      d1 = await hamEsitGonder(gecerli.map(k => hamEsitKayit(k, h0[k], false)), { tohum:true }, ayni);
+      S.yazilan = gecerli.length;
+      gecerli.forEach(k => { if (!bekleyen[k] && ['insan','oneri'].includes(h0[k].kaynak)) bekleyen[k] = { tur:'insan', eski:'', j:'' }; });
+    }
+    // (b) bekleyen insan hücreleri 'insan', taramanın yeni hesapları 'oto'
+    const kayit = [];
+    Object.keys(bekleyen).forEach(k => {
+      const b = bekleyen[k], r = h0[k], row = d1.get(k);
+      bitti[k] = b.j;
+      if (b.tur === 'oto'){
+        // İnsan bu kimliğe zaten karar vermiş (başka bilgisayarda): otomatik kayıt o kararı herkes için geri almasın
+        if (row && row.kaynak === 'insan' && row.kimlik && row.kimlik === hamKimlikMetni(r)) return;
+        if (ilk && row && row.durum === r.d) return;                     // az önce tohum olarak yazıldı
+        kayit.push(hamEsitKayit(k, r, false));
+      } else if (hamEsitCakisma(row, r, b, hamOz(bek0.g, k))) S.catisma.push(k);
+      else kayit.push(hamEsitKayit(k, r, true));
+    });
+    if (kayit.length){ d1 = await hamEsitGonder(kayit, null, ayni); if (!ilk) S.yazilan = kayit.length; }
+    // "Görüldü" izi g = [D1 t, max(alışveriş anı, yerel t)]. Yerel t gelecekteyse (saat kayması) hücre sonsuza dek
+    // bekleyen kalmasın diye max. İz yalnız İLERİ gider: bayat okuma daha yeni izi geriletmez.
+    const izYaz = (o, k, row, t) => { const g = hamDiz(hamOz(o.g, k)); if (g.length && hamN(g[0]) > row.t) return; o.g[k] = [row.t, Math.max(y, hamN(t))]; };
+    // Yazılanlar kümeden düşer; istek sürerken YENİDEN değişen hücre (jeton farklı) bekleyen kalır. Burada iz YALNIZ
+    // itilen/çakışan hücreye: öteki hücrelerin satırı yerele henüz uygulanmadı (uygulanmadan "görüldü" sayılırsa
+    // başka tarayıcının görülmemiş kısıtı sonraki itmede çakışmasız ezilirdi).
+    const isle = o => { Object.keys(bitti).forEach(k => { const b = hamOz(o.h, k); if (b && String(hamDuz(b).j || '') === bitti[k]) delete o.h[k]; const row = d1.get(k); if (row && h0[k]) izYaz(o, k, row, h0[k].t); }); };
+    let bek = hamBekleYaz(isle);
+    if (!bek){ bek = hamBekleOku(); isle(bek); }                       // depo yazılamadı: bu tur bellekteki kopyayla sürer
+    // (c) bekleyen olmayan hücreler D1'den. KAPATAN yön her zaman; AÇAN yön yalnız aynı kimlikte.
+    const depo1 = hamHesapOku(), h1 = depo1.h, kalan = hamBekleyenler(h1, bek), degisen = {}, goruldu = [];
+    d1.forEach((row, k) => {
+      if (kalan[k]) return;
+      // Bayat okuma (öteki sekme bu satırdan daha yenisini gördü/yazdı): eski satır insanın son kararını geri almasın
+      const gk = hamDiz(hamOz(bek.g, k)); if (gk.length && hamN(gk[0]) > row.t) return;
+      const ham = hamOz(h1, k), r = ham && typeof ham === 'object' ? ham : null;
+      // Yerel kayıt yokken karşılaştırma kapının ETKİN durumuyla: tohumdan sonra belirmiş hesapta kapı 'dogrula' (kapalı)
+      // der; YT/FB/X varsayılanı 'hazir' sanılırsa başka hesabın D1 kararı kimlik denetimsiz alınıp kapıyı açardı.
+      const hh = hamHucreAyir(k), yd = r ? (hamDurumGecerli(r.d) ? r.d : 'belirsiz')
+        : (hh && hamKimlikSuphe(hh.profil, hh.p, null, depo1.tohum)) ? 'dogrula' : hamVarsayilan(row.platform);
+      const a = yd === 'dogrula' ? HAM_SIRA.isinma : HAM_SIRA[yd], b = HAM_SIRA[row.durum];
+      goruldu.push(k);
+      if (b < a && !hamAcabilir(k, row, r)){ S.kapali.push(k); return; }
+      // Aynı durum, aynı (ya da yerelde bilinmeyen) kimlik, yerelde ilk görülme yok (boş tarayıcının tohumu): D1'in ilk
+      // görülmesi taşınır. Yalnız kapatan yönde bilgi (YT/FB/X'te futbol öncesi süzgeci); yoksa Worker'dan önce tohumlanan
+      // tarayıcı süzmezdi. Kimlik kuralı hamD1Kayit ile aynı: farklı hesabın ilk görülmesi bu hesaba yazılmaz.
+      const kr = hamKimlikMetni(r);
+      if (b === a && r && row.ilk > 1 && !hamN(r.ilk) && (!kr || (row.kimlik && kr === row.kimlik))){ degisen[k] = Object.assign({}, r, { ilk:Math.min(row.ilk, y) }); return; }
+      if (b === a && (r || row.kaynak === 'tohum')) return;             // fark yok; tohum satırı boş hücreye bilgi katmaz
+      degisen[k] = hamD1Kayit(row, r, y);
+      if (b !== a) S.alinan.push({ k, eski:yd, yeni:row.durum });
+    });
+    if (Object.keys(degisen).length && !hamHesapYaz(degisen)) throw new Error('Yerel hesap durumu deposu yazılamadı (tarayıcı depolaması)');
+    // Yerele uygulanan (ya da farksız bulunan) satırların izi ancak şimdi: yazım düştüyse görülmemiş sayılırlar
+    if (goruldu.length) hamBekleYaz(o => { goruldu.forEach(k => izYaz(o, k, d1.get(k), (hamOz(h1, k) || {}).t)); });
+    S.ok = true;
+    HAMA.esitKapali = {}; S.kapali.forEach(k => { HAMA.esitKapali[k] = d1.get(k).durum; });
+    hamDurumYaz('esit', () => ({ t:Date.now(), yazilan:S.yazilan, alinan:S.alinan.length, kapali:S.kapali.length, hata:'', hataT:0 }));
+    hamEsitBildir(S);
+  } catch(e){
+    S.hata = e.message;
+    // Adres değiştiyse özet yeni Worker'a ait: eski koşunun hatası da yazılmaz
+    if (e.kod !== 'adres') hamDurumYaz('esit', b => { b.hata = e.message; b.hataT = Date.now(); });
+    console.warn('[HAM] eşitleme:', e.message);
+  }
+  return S;
+}
+function hamEsitBildir(S){
+  const yer = k => { const h = hamHucreAyir(k); return h.profil + ' · ' + hamPlatAd(h.p); };
+  if (S.alinan.length){
+    addLog('info','sistem','Hesap durumu Worker\'dan alındı: ' + S.alinan.slice(0, 10).map(x => yer(x.k) + ' ' + x.eski + ' → ' + x.yeni).join(', ') + (S.alinan.length > 10 ? ' …' : ''));
+    const kapanan = S.alinan.filter(x => HAM_SIRA[x.yeni] > (x.eski === 'dogrula' ? HAM_SIRA.isinma : HAM_SIRA[x.eski]));
+    if (kapanan.length) toast('🚦 ' + kapanan.length + ' hücre Worker\'daki kayda göre KAPANDI: ' + kapanan.slice(0, 3).map(x => yer(x.k) + ' (' + HAM_DURUM[x.yeni].ad + ')').join(', '),'warn',8000);
+    try { hamIsinmaBildir(); hdBanner(); } catch(e){}
+  }
+  if (S.catisma.length){
+    const m = S.catisma.map(yer).join(', ');
+    addLog('warn','sistem','Hesap durumu: ' + m + ' başka bir tarayıcıda daha kapalı işaretlenmiş — bu tarayıcıdaki değişiklik UYGULANMADI, gerekiyorsa yeniden seç');
+    toast('⚠ ' + m + ': başka tarayıcıda daha kapalı işaretlenmiş, değişiklik uygulanmadı','warn',9000);
+  }
+}
+// Matris yeni açıldığında (her çizimde DEĞİL: eşitleme yeniden çizdirir, döngü olurdu)
+function hamMatrisAcildi(){
+  if (!hamHazirMi()) return;
+  hamEsitTetik('matris').then(() => hamSayYukle(false)).catch(e => console.warn('[HAM] matris:', e.message));
+}
+function hamEsitSeritHTML(){
+  if (!hamHazirMi()) return '';
+  const e = hamDuz(hamDurumDepo().esit), n = hamBekleSay(), kotu = hamN(e.hataT) > hamN(e.t), kapali = Object.keys(HAMA.esitKapali).length;
+  return '<div style="font-size:11.5px;margin-bottom:8px;color:' + (kotu ? '#f5a623' : 'var(--mt)') + '">🗄 '
+    + (HAMA.esitSoz ? 'Worker ile eşitleniyor…' : kotu ? '⚠ Worker ile eşitlenemedi: ' + esc0(String(e.hata || '').slice(0, 200)) + ' (' + esc0(hamZamanMetni(e.hataT)) + ')' : hamN(e.t) ? 'Worker ile eşit' : 'Worker ile henüz eşitlenmedi')
+    + ' · son eşitleme ' + esc0(hamZamanMetni(e.t)) + ' · Worker\'a yazılmayı bekleyen: <b>' + n + '</b>'
+    + (kapali ? ' · <span title="Worker\'da daha açık görünüyor ama hesap kimliği farklı: daha kapalı olan geçerli">kimlik farkı nedeniyle kapalı kalan: ' + kapali + '</span>' : '')
+    + ' <button class="btn bg bsm" style="padding:0 7px;font-size:11px" onclick="hamHesapEsitle(\'elle\')"' + (HAMA.esitSoz ? ' disabled' : '') + '>↻ Şimdi eşitle</button></div>';
+}
+// Platformda bekleyen hazır klip sayısı (/liste?say=1). Eski Worker bilmiyorsa sessizce sayı gösterilmez.
+async function hamSayYukle(zorla){
+  if (!hamHazirMi()) return null;
+  if (!zorla && HAMA.sayDeneme && Date.now() - HAMA.sayDeneme < HAM_SAY_ARALIK) return HAMA.say;
+  HAMA.sayDeneme = Date.now();
+  const url = hamAyarOku().url;
+  try {
+    const j = await hamApi('/liste?say=1');
+    if (hamAyarOku().url !== url) return null;           // eski Worker'ın sayısı yeni adresin matrisine yazılmasın
+    HAMA.say = Array.isArray(j.say) ? j.say.map(hamDuz) : null;
+  } catch(e){ if (hamAyarOku().url !== url) return null; HAMA.say = null; }
+  hamHesapCizAcik();
+  hamListeUstCiz();
+  return HAMA.say;
+}
+// {n, onayli} | null. Kulüp profilinde o kulübün klipleri; 'genel' ve kategorisiz profilde toplam.
+function hamSayHucre(profil, p){
+  if (!HAMA.say || !HAM_PLATLAR.includes(p)) return null;
+  const kat = profilKategori(profil), kul = kat && kat !== 'genel' ? kat : '';
+  let n = 0, onayli = 0;
+  HAMA.say.forEach(s => { if (kul && s.kulup !== kul) return; const x = hamN(hamDuz(s.eksik)[p]); n += x; if (s.onayli === 1) onayli += x; });
+  return { n, onayli };
+}
+function hamSayHTML(profil, p, durum){
+  const s = hamSayHucre(profil, p); if (!s) return '';
+  const kapali = durum === 'kisitli' || durum === 'acilmadi';
+  return '<div style="font-size:10.5px;color:var(--mt)" title="Arşivde bu platforma çıkmamış hazır klip: ' + s.n + ' (kulübü onaylı ' + s.onayli + '). Bilgi amaçlıdır, gönderim önerisi değildir.">🗄 '
+    + (kapali ? 'hazır olunca kullanılabilir: ' : 'bekleyen klip: ') + s.n + '</div>';
+}
+function hamHucreEsitHTML(k){
+  const d = hamOz(HAMA.esitKapali, k);
+  return d && hamDurumGecerli(d) ? '<div style="font-size:10.5px;color:#f5a623" title="Worker\'daki kayıt başka bir hesap kimliğine ait; daha kapalı olan geçerli">Worker\'da ' + esc0(HAM_DURUM[d].ad) + ', burada kapalı kaldı</div>' : '';
+}
+
+// ── Kaynak (ENGEL) listesi → Worker ─────────────────────────────────────
+function hamKarma(s){          // cyrb53 × 2; kriptografik değil, yalnız "aynı liste mi"
+  const c = t => { let a = 0xdeadbeef ^ t, b = 0x41c6ce57 ^ t; for (let i = 0; i < s.length; i++){ const x = s.charCodeAt(i); a = Math.imul(a ^ x, 2654435761); b = Math.imul(b ^ x, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+  return c(1) + c(7);
+}
+// Worker'ın /kaynak gövdesi: gömülü + operatör, kaynakSinif ile AYNI öncelik (gömülü ENGEL ezilemez, SIL satırı düşer, tarihler korunur).
+function hamKaynakGovde(){
+  const op = kaynakListeOku(), m = {}, atlanan = [], gun = t => /^\d{4}-\d\d-\d\d$/.test(String(t || '')) ? String(t) : '';
+  new Set(Object.keys(KAYNAK_SINIF).concat(Object.keys(op))).forEach(cid => {
+    if (!KL_KIMLIK_RE.test(cid)){ atlanan.push(cid); return; }       // tek bozuk satır Worker'a bütün listeyi reddettirirdi
+    const gom = hamDiz(hamOz(KAYNAK_SINIF, cid)), o = hamDuz(hamOz(op, cid));
+    let s = gom;
+    if (o.sinif === 'SIL' || KAYNAK_SINIFLAR.includes(o.sinif)){
+      s = gom.filter(r => r.sinif === 'ENGEL');
+      if (o.sinif !== 'SIL') s = s.concat([{ sinif:o.sinif, ad:o.ad || (gom[0] || {}).ad, baslangic:o.baslangic, bitis:o.bitis }]);
+    }
+    s = s.filter(r => KAYNAK_SINIFLAR.includes(r.sinif)).slice(0, 20).map(r => ({ sinif:r.sinif, ad:String(r.ad || '').slice(0, 100), baslangic:gun(r.baslangic), bitis:gun(r.bitis) }));
+    if (s.length) m[cid] = s;
+  });
+  const liste = Object.keys(m).sort().map(cid => ({ cid, satirlar:m[cid] }));
+  return { liste, atlanan, surum: 'k' + hamKarma(JSON.stringify(liste)) };
+}
+function hamKaynakEngelMi(liste, cid){ const x = liste.find(y => y.cid === cid); return !!x && x.satirlar.some(r => r.sinif === 'ENGEL'); }
+function hamKaynakBekliyor(){ return hamHazirMi() && hamDuz(hamDurumDepo().kaynak).h !== hamKaynakGovde().surum; }
+function hamKaynakAd(cid){ try { const k = kaynakListesiTum().find(x => x.cid === cid); return (k && k.ad) || cid; } catch(e){ return cid; } }
+// kaynakListeYaz'ın TEK kancası. ENGEL'i kaldırma NİYETİ ayrı tutulur: Worker ENGEL'i yalnız açık kaldırma isteğiyle bırakır.
+function hamKaynakKanca(cid, eski, yeni){
+  if (!hamHazirMi()) return;
+  const onceE = hamDuz(eski).sinif === 'ENGEL', simdiE = hamDuz(yeni).sinif === 'ENGEL';
+  if (onceE !== simdiE) hamDurumYaz('kaynak', b => { b.kaldir = hamDiz(b.kaldir).filter(x => x !== cid).concat(simdiE ? [] : [cid]).slice(-100); });
+  clearTimeout(HAMA.kaynakZ);
+  HAMA.kaynakZ = setTimeout(() => { hamKaynakEsitle('kanca'); }, 3000);       // arka arkaya düzenleme tek istekte
+}
+function hamKaynakEsitle(neden){
+  if (!hamHazirMi()) return Promise.resolve('kurulu-degil');
+  if (HAMA.kaynakSoz){ HAMA.kaynakTekrar = true; return HAMA.kaynakSoz; }
+  HAMA.kaynakSoz = hamKaynakKos(neden).catch(e => {
+    if (e.kod === 'adres') return 'adres';                 // yeni Worker'ın kaynak durumuna eski koşunun hatası yazılmaz
+    hamDurumYaz('kaynak', b => { b.durum = 'hata'; b.neden = e.message; b.hataT = Date.now(); });
+    console.warn('[HAM] kaynak listesi:', e.message);
+    return 'hata';
+  }).then(s => {
+    HAMA.kaynakSoz = null;
+    hamSayfaCiz();
+    try { hamZil(); notifKaydet(); notifRender(); } catch(e){}
+    const tekrar = HAMA.kaynakTekrar; HAMA.kaynakTekrar = false;
+    if (tekrar && hamKaynakBekliyor() && (s === 'gonderildi' || s === 'esit')) HAMA.kaynakZ = setTimeout(() => { hamKaynakEsitle('kanca'); }, 3000);   // koşarken liste yeniden değişti
+    return s;
+  });
+  hamSayfaCiz();
+  return HAMA.kaynakSoz;
+}
+async function hamKaynakKos(neden){
+  const g = hamKaynakGovde(), K = hamDuz(hamDurumDepo().kaynak), simdi = Date.now();
+  const kaldir = hamDiz(K.kaldir).filter(c => KL_KIMLIK_RE.test(String(c)) && !hamKaynakEngelMi(g.liste, c));
+  if (neden === 'arka' && K.ret === g.surum && simdi - hamN(K.retT) < 86400000) return 'red';
+  if (neden === 'sayfa'){
+    const w = HAMA.durum ? hamDuz(HAMA.durum.kaynakListe) : null, wSurum = w ? String(w.surum || '') : '';
+    if (w ? wSurum === g.surum : K.h === g.surum){ hamDurumYaz('kaynak', b => { b.h = g.surum; b.t = hamN(b.t) || simdi; b.durum = 'esit'; b.neden = ''; }); return 'esit'; }
+    // Worker'da başka tarayıcının listesi varsa aynı liste günde en çok bir kez yeniden gider (karşılıklı ezme olmasın)
+    if (K.h === g.surum && wSurum && simdi - hamN(K.t) < 86400000) return 'bekle';
+    if (K.ret === g.surum && simdi - hamN(K.retT) < 86400000) return 'red';
+  }
+  // Adres her yanıt/onaydan sonra denetlenir: eski Worker'ın kuru sayısıyla verilen onay yeni Worker'a uygulanmasın
+  const url0 = hamAyarOku().url, kur = async x => { if (hamAyarOku().url !== url0) throw hamHata('adres'); const j = await hamApi('/kaynak', { yontem:'POST', govde:Object.assign({ surum:g.surum, liste:g.liste }, x) }); if (hamAyarOku().url !== url0) throw hamHata('adres'); return j; };
+  const say = k => ({ hazir:hamN(hamDuz(k.etki).hazir), diger:hamN(hamDuz(k.etki).diger), geri:hamN(hamDuz(k.etki).geri) });
+  const ids = x => hamDiz(x).filter(c => KL_KIMLIK_RE.test(String(c)));
+  const kuru = await kur({ kuru:true }), e = say(kuru), daralan = ids(kuru.daralanEngel), korunan = ids(kuru.korunan), kalkan = ids(kuru.kalkanEngel);
+  // kalici: insan reddetti → aynı liste için 24 saat kendiliğinden yeniden sorulmaz (pencere meşgulse sorulmamış sayılır)
+  const ret = (m, kalici) => { hamDurumYaz('kaynak', b => { b.durum = 'red'; b.neden = m; b.korunan = korunan; if (kalici){ b.ret = g.surum; b.retT = Date.now(); } }); return 'red'; };
+  const ad = l => l.map(c => ({ ad:hamKaynakAd(c), alt:c }));
+  const aday0 = kaldir.concat(daralan).some(c => korunan.includes(c));
+  if (neden === 'arka' && (e.hazir + e.diger > 0 || daralan.length || kalkan.length || aday0))
+    return ret('onay bekliyor: ' + e.hazir + ' hazır, ' + e.diger + ' bekleyen klip etkilenecek — Takip › Ham Klipler › Worker\'a gönder', false);
+  if (e.hazir + e.diger > 0 || daralan.length || kalkan.length){
+    const c = await hamOnay({ baslik:'⛔ Kaynak listesi Worker\'a gönderilecek',
+      metin:(e.hazir + e.diger ? 'ENGEL kanallardan ' + e.hazir + ' hazır klip çöpe alınacak (linkleri hemen ölür, dosya 14 gün geri alınabilir), ' + e.diger + ' bekleyen klip indirilmeyecek.\n' : '')
+        + (daralan.length ? daralan.length + ' kanalda ENGEL tarih aralığı daraltılmış: Worker eski aralığı KORUR.\n' : '')
+        + (kalkan.length ? kalkan.length + ' kanalın ENGEL\'i kalkacak.\n' : '') + 'Yeni ENGEL kanalı: ' + ids(kuru.yeniEngel).length,
+      liste: ad(ids(kuru.yeniEngel).concat(daralan, kalkan)),
+      secenekler:[{ id:'uygula', ad:'Uygula', tip:'bw' }, { id:'cancel', ad:'Şimdi gönderme', tip:'bg' }] });
+    if (c !== 'uygula') return ret(c === 'mesgul' ? 'başka bir onay penceresi açıktı' : 'onay verilmedi (' + e.hazir + ' hazır, ' + e.diger + ' bekleyen klip etkilenecekti)', c !== 'mesgul');
+  }
+  // ENGEL KALDIRMA ayrı, açık onay: yalnız insanın kaldırdığı (ya da aralığını daralttığı) ve Worker'ın koruduğu kanallar
+  const aday = [...new Set(kaldir.concat(daralan))].filter(c => korunan.includes(c));
+  let engelKaldir = [];
+  if (aday.length){
+    const k2 = say(await kur({ kuru:true, engelKaldir:aday }));
+    const c = await hamOnay({ baslik:'ENGEL kaldırılsın mı?',
+      metin: aday.length + ' kanalın yayın hakkı (ENGEL) kaydı Worker\'da kaldırılacak ya da aralığı daralacak. ENGEL nedeniyle çöpte duran ' + k2.geri + ' klip geri gelecek ve bu kanalların yeni klipleri indirilecek.',
+      liste: ad(aday), secenekler:[{ id:'kaldir', ad:'ENGEL\'i kaldır', tip:'bd' }, { id:'koru', ad:'ENGEL kalsın, listenin geri kalanını gönder', tip:'bp' }, { id:'cancel', ad:'Vazgeç, hiçbir şey gönderme', tip:'bg' }] });
+    if (c === 'kaldir') engelKaldir = aday;
+    else if (c !== 'koru') return ret(c === 'mesgul' ? 'başka bir onay penceresi açıktı' : 'ENGEL kaldırma onayı verilmedi', c !== 'mesgul');
+  }
+  const r = await kur(engelKaldir.length ? { engelKaldir } : {}), u = hamDuz(r.uygulanan), kor = ids(r.korunan);
+  hamDurumYaz('kaynak', b => ({ h:g.surum, t:Date.now(), durum:'esit', neden:'', korunan:kor, kaldir:hamDiz(b.kaldir).filter(c => !aday.includes(c)), atlanan:g.atlanan.length }));
+  // Liste yeni gitti: "liste yok" engeli bir sonraki /durum'a kadar (5 dk) kırmızı kalmasın
+  const eng = l => hamDiz(l).filter(x => hamDuz(x).kod !== 'kaynak_listesi_yok');
+  if (HAMA.durum){ HAMA.durum.kaynakListe = { surum:g.surum, ts:Date.now(), adet:hamN(r.adet) }; HAMA.durum.engeller = eng(HAMA.durum.engeller); }
+  hamDurumYaz('ozet', b => { b.engel = eng(b.engel); });
+  addLog('info','sistem','Kaynak listesi Worker\'a gönderildi: ' + hamN(r.adet) + ' kanal' + (hamN(u.klip) ? ', ' + hamN(u.klip) + ' klip engellendi' : '') + (hamN(u.geriKlip) ? ', ' + hamN(u.geriKlip) + ' klip geri geldi' : ''));
+  return 'gonderildi';
+}
+// faOnayModal tek kaplıdır: açık bir onay (ör. gönderim kapısı) varken açılsaydı onu sessizce askıda bırakırdı.
+async function hamOnay(o){
+  if (document.getElementById('fa-onay-modal')) return 'mesgul';
+  const soz = faOnayModal(o), div = document.getElementById('fa-onay-modal');
+  if (!div) return soz;
+  return Promise.race([soz, new Promise(r => { const z = setInterval(() => { if (!div.isConnected){ clearInterval(z); r('cancel'); } }, 400); })]);
+}
+function hamKaynakGonderElle(){ return hamKaynakEsitle('elle'); }
+function hamKaynakEngelKaldir(){
+  const K = hamDuz(hamDurumDepo().kaynak), g = hamKaynakGovde();
+  const l = hamDiz(K.korunan).filter(c => !hamKaynakEngelMi(g.liste, c));
+  if (!l.length){ toast('Kaldırılacak ENGEL kaydı yok','warn'); return null; }
+  hamDurumYaz('kaynak', b => { b.kaldir = [...new Set(hamDiz(b.kaldir).concat(l))].slice(-100); });
+  return hamKaynakEsitle('elle');           // onayı hamKaynakKos sorar
+}
+function hamKaynakHTML(){
+  const K = hamDuz(hamDurumDepo().kaynak), g = hamKaynakGovde(), w = HAMA.durum ? hamDuz(HAMA.durum.kaynakListe) : {}, bek = hamKaynakBekliyor();
+  const l = hamDiz(K.korunan).filter(c => KL_KIMLIK_RE.test(String(c)) && !hamKaynakEngelMi(g.liste, c));
+  const wFark = w.surum && String(w.surum) !== g.surum && !bek;
+  return '<div class="card" style="margin-bottom:12px"><div class="ct" style="' + HAM_CT + '"><span>⛔ Kaynak listesi (ENGEL)</span><button class="btn bg bsm" onclick="hamKaynakGonderElle()"' + (HAMA.kaynakSoz ? ' disabled' : '') + '>⇪ Worker\'a gönder</button></div>'
+    + '<div style="font-size:12px;line-height:1.7;color:' + (bek ? 'var(--wn)' : 'var(--mt)') + '">' + (HAMA.kaynakSoz ? 'Gönderiliyor / onay bekleniyor…' : bek ? '⚠ Kaynak listesi Worker\'a gönderilmedi' + (K.neden ? ': ' + esc0(String(K.neden).slice(0, 200)) : '') : '✓ Worker\'daki liste bu panelle aynı') + '</div>'
+    + '<div style="font-size:12px;color:var(--mt)">Panel: ' + g.liste.length + ' kanal (' + g.liste.filter(x => x.satirlar.some(r => r.sinif === 'ENGEL')).length + ' ENGEL) · Worker: ' + (w.surum ? hamN(w.adet) + ' kanal, ' + esc0(hamZamanMetni(w.ts)) : 'liste yok (liste gelmeden klip inmez)')
+    + (g.atlanan.length ? ' · <span style="color:var(--wn)">' + g.atlanan.length + ' geçersiz kanal kimliği atlandı</span>' : '') + (wFark ? ' · <span style="color:var(--wn)">Worker\'da başka bir tarayıcının listesi var</span>' : '') + '</div>'
+    + (l.length ? '<div style="font-size:12px;color:var(--wn);margin-top:4px">' + l.length + ' kanalın ENGEL kaydı Worker\'da korunuyor (bu panelde ENGEL değil): ' + esc0(l.slice(0, 5).map(hamKaynakAd).join(', ')) + ' <button class="btn bg bsm" style="padding:0 7px;font-size:11px" onclick="hamKaynakEngelKaldir()">ENGEL\'i kaldır…</button></div>' : '')
+    + '<div style="font-size:11px;color:var(--mt);margin-top:4px">Denetim KANAL bazındadır: izinli bir kanalın içine gömülü yayın görüntüsünü yakalamaz.</div></div>';
+}
+
+// ── Haftalık insan verisi dışa aktarımı (D1 geri alma panelden yapılamıyor) ──
+async function hamDisaAktar(){
+  const v = {};
+  for (const b of ['onay','hesap','yayin']){
+    const l = []; let imlec = '';
+    for (let tur = 0; ; tur++){
+      const j = await hamApi('/disa-aktar?bolum=' + b + '&adet=500' + (imlec ? '&imlec=' + encodeURIComponent(imlec) : ''));
+      if (!Array.isArray(j.kayitlar)) throw hamHata('json');
+      l.push(...j.kayitlar);
+      if (j.imlec === null || j.imlec === undefined || j.imlec === '') break;
+      const y = String(j.imlec);
+      if (y === imlec || tur >= HAM_YEDEK_SAYFA) throw hamHata('imlec');
+      imlec = y;
+    }
+    v[b] = l;
+  }
+  return v;
+}
+// 'yazildi' | 'sigmadi' (eski dışa aktarım silinmez, yalnız dosya indirme kalır)
+function hamYedekYaz(v, t){
+  const m = JSON.stringify({ v:1, t, onay:v.onay, hesap:v.hesap, yayin:v.yayin });
+  if (m.length <= HAM_YEDEK_TAVAN) try { localStorage.setItem(HAM_YEDEK_ANAHTAR, m); return 'yazildi'; } catch(e){ console.warn('[HAM] yedek yazılamadı:', e.message); }
+  return 'sigmadi';
+}
+// elle=true → dosya indirir. Otomatik tur haftada bir, yalnız sayfa açılınca; hata olursa günde bir yeniden denenir.
+async function hamYedekTur(elle){
+  if (!hamHazirMi() || HAMA.yedekSuruyor) return null;
+  const b = hamDuz(hamDurumDepo().yedek), simdi = Date.now();
+  if (!elle && (simdi - hamN(b.t) < HAM_YEDEK_ARALIK || (b.hata && simdi - hamN(b.hataT) < 86400000))) return 'erken';
+  HAMA.yedekSuruyor = true; hamSayfaCiz();
+  try {
+    const v = await hamDisaAktar(), t = Date.now(), s = hamYedekYaz(v, t);
+    HAMA.yedekVeri = s === 'sigmadi' ? { t, v } : null;
+    hamDurumYaz('yedek', () => ({ t, hata:'', hataT:0, sigmadi: s === 'sigmadi', adet:{ onay:v.onay.length, hesap:v.hesap.length, yayin:v.yayin.length } }));
+    if (elle) hamYedekDosya({ t, v });
+    return s;
+  } catch(e){
+    hamDurumYaz('yedek', x => { x.hata = e.message; x.hataT = Date.now(); });
+    if (elle) toast('✕ İnsan verisi alınamadı: ' + e.message,'err',8000);
+    return 'hata';
+  } finally { HAMA.yedekSuruyor = false; hamSayfaCiz(); }
+}
+function hamYedekDosya(x){
+  dl('opuspro-ham-insan-verisi-' + new Date(x.t).toISOString().slice(0, 10) + '.json', JSON.stringify({ _opuspro:'ham-insan-verisi', v:1, t:x.t, onay:x.v.onay, hesap:x.v.hesap, yayin:x.v.yayin }, null, 1));
+}
+function hamYedekIndir(){ return hamYedekTur(true); }
+function hamYedekSonIndir(){
+  const o = hamNesne(HAM_YEDEK_ANAHTAR);
+  if (!hamN(o.t)){ toast('Kayıtlı dışa aktarım yok','warn'); return; }
+  hamYedekDosya({ t:hamN(o.t), v:{ onay:hamDiz(o.onay), hesap:hamDiz(o.hesap), yayin:hamDiz(o.yayin) } });
+}
+function hamYedekHTML(){
+  const b = hamDuz(hamDurumDepo().yedek), a = hamDuz(b.adet), k = hamN(hamNesne(HAM_YEDEK_ANAHTAR).t);
+  return '<div class="card" style="margin-bottom:12px"><div class="ct" style="' + HAM_CT + '"><span>💾 İnsan verisi yedeği</span><span style="display:inline-flex;gap:6px"><button class="btn bg bsm" onclick="hamYedekIndir()"' + (HAMA.yedekSuruyor ? ' disabled' : '') + '>⬇ İnsan verisini indir</button>'
+    + (k ? '<button class="btn bg bsm" onclick="hamYedekSonIndir()">⬇ Kayıtlı olan (' + esc0(hamZamanMetni(k)) + ')</button>' : '') + '</span></div>'
+    + '<div style="font-size:12px;color:var(--mt);line-height:1.6">Kulüp/kaynak onayı, not, hesap durumu ve elle yayın kayıtları haftada bir bu tarayıcıya alınır ve Tam Yedek\'e girer (D1 panelden geri alınamıyor). Son: ' + esc0(hamZamanMetni(b.t))
+    + (hamN(b.t) ? ' · onay ' + hamN(a.onay) + ', hesap ' + hamN(a.hesap) + ', yayın ' + hamN(a.yayin) : '') + '</div>'
+    + (b.sigmadi ? '<div style="font-size:12px;color:var(--wn)">Veri tarayıcı deposuna sığmadı: Tam Yedek\'e GİRMEZ, dosya olarak indir.</div>' : '')
+    + (b.hata ? '<div style="font-size:12px;color:var(--wn)">Son deneme başarısız: ' + esc0(String(b.hata).slice(0, 200)) + ' · ' + esc0(hamZamanMetni(b.hataT)) + '</div>' : '') + '</div>';
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// HAM KLİP LİSTESİ — süzgeç, platform çipleri, kulüp önerisi/onayı, süreli link, elle kullanım, çöp,
+// Galeri rozeti + "Ham Arşivle", üst veri turu
+// ───────────────────────────────────────────────────────────────────────
+// BU BLOKTAN YAYIN YAPILMAZ (arşivden yayın Faz D, ayrı onay): Upload-Post ve n8n'e yazan çağrı yok. Upload-Post'tan
+// yalnız geçmiş OKUNUR, o da yalnız elle ("Yayın durumunu denetle": kota). Süreli link bellekte, <video>'da ve panoda
+// durur; loga, localStorage'a, özet depoya YAZILMAZ. op_sent_log yalnız okunur. Worker yanıtı güvenilmez veridir.
+// ═══════════════════════════════════════════════════════════════════════
+const HAM_LISTE_ADET = 24, HAM_TOPLU_TAVAN = 20, HAM_LISTE_TAZE = 2 * 60000, HAM_UST_ARALIK = 10 * 60000, HAM_UST_SAYFA = 4, HAM_GALERI_ARALIK = 5 * 60000;
+const HAM_CLIP_RE = /^[A-Za-z0-9_-]{3,80}\.[A-Za-z0-9_-]{3,80}$/, HAM_PID_RE = /^[A-Za-z0-9_-]{3,80}$/, HAM_VID_RE = /^[\w-]{11}$/;
+const HAM_KULUP_AD = { galatasaray:'Galatasaray', fenerbahce:'Fenerbahçe', besiktas:'Beşiktaş', trabzon:'Trabzonspor', genel:'Genel' };
+const HAM_KULUPLER = Object.keys(HAM_KULUP_AD);                              // worker.js KULUPLER ile aynı
+const HAM_CIP_PLAT = ['instagram','tiktok','youtube','facebook','x'];       // worker.js PLATFORMLAR sırası (IG/TikTok önde)
+const HAM_PLAT_KISA = { instagram:'IG', tiktok:'TT', youtube:'YT', facebook:'FB', x:'X' };
+const HAM_CIP = { cikti:['çıktı','var(--ok)'], planli:['planlı','var(--acc)'], bilinmiyor:['bilinmiyor','#f5a623'], yok:['yok','var(--mt)'] };
+const HAM_ETIKET_TAVAN = { instagram:5, tiktok:5 };
+const HAM_PLAT_ALAN = { instagram:/(^|\.)instagram\.com$/, tiktok:/(^|\.)tiktok\.com$/, youtube:/(^|\.)(youtube\.com|youtu\.be)$/, facebook:/(^|\.)(facebook\.com|fb\.watch)$/, x:/(^|\.)(x\.com|twitter\.com)$/ };
+const HAM_LISTE_DURUM = [['hazir','hazır'],['acik','bekleyen (indirilecek / HD yok / hata)'],['hd_yok','HD yok'],['cop','çöpte (14 gün geri alınabilir)'],['kacti','kaçırılan'],['hepsi','hepsi']];
+const HAM_CANLI = ['hazir','bekliyor','hd_yok','hata','indiriliyor'];      // /cop'un çöpe alabildiği durumlar (worker.js cop())
+const HAM_ONERI_AD = { insan:'gönderim kategorisi', proje:'kaynak video', metin:'klip metni (zayıf)' };
+const HAM_BANTSIZ = 'Bantsız ham video: çerçeve/banner yok (OpusClip çıktısı, altyazılı).';
+const HAM_TEK_HESAP = 'Kural: bir klip her platformda YALNIZ BİR hesapta kullanılır — zaten çıktığı platformda başka hesaba yükleme.';
+// /imza, /cop ve /arsivle red nedenleri (worker.js imza(), cop(), arsivle())
+const HAM_RED = { kaynak_onayi_yok:'karantinada — kaynağı doğrulanmadı, önce "Kaynağı onayla"', engel:'yayın hakkı sahibi (ENGEL) kaynak — link verilmez',
+  bilinmiyor:'arşivde yok', cop:'çöpte', siliniyor:'siliniyor', silindi:'silinmiş', kacti:'kaçırılmış (arşivlenemedi)', bekliyor:'henüz inmedi', indiriliyor:'iniyor',
+  hd_yok:'HD yok (OpusClip\'te Export\'a bas)', hata:'indirme hatası, yeniden denenecek', copte:'çöpte', futbol_oncesi:'futbol öncesi proje (alınmaz)' };
+const HAM_TAZE_DEFTER = () => ({ d:'yok', t:0, hata:'', id:new Map(), baslik:new Map() });
+const HAML = { suz:{ durum:'hazir', eksik:'', kulup:'', onay:'', karar:'', kaynak:'', ara:'' }, klipler:[], imlec:null, tur:0, nesil:0, yukleniyor:false,
+  hata:'', yuklemeT:0, adres:'', suzImza:'', secili:new Set(), oynat:new Map(), acik:{}, form:{}, saat:24, metinPlat:'instagram', mesaj:'', indir:[], islem:false,
+  defter:HAM_TAZE_DEFTER(), defterSoz:null, gecmis:{ d:'yok', t:0, hata:'', baslik:new Map() }, gecmisSoz:null,
+  bildirilen:new Set(), bildirSoz:null, ustT:0, ustSoz:null, ustImza:{}, ix:null, sf:new Map(), galeri:{ pid:'', t:0, m:null, kirpik:false }, galeriSoz:'', galeriDeneme:{}, galeriArsiv:false, olcum:0 };
+
+// Worker değişince (ya da bağlantı kalkınca) eski Worker'ın klipleri, linkleri ve "bildirildi" izleri geçersiz
+function hamListeSifirla(){
+  HAML.oynat.forEach(v => { try { v.pause(); v.removeAttribute('src'); v.remove(); } catch(e){} });
+  Object.assign(HAML, { klipler:[], imlec:null, tur:HAML.tur + 1, nesil:HAML.nesil + 1, yukleniyor:false, hata:'', yuklemeT:0, adres:'', suzImza:'', secili:new Set(),
+    oynat:new Map(), acik:{}, form:{}, mesaj:'', indir:[], islem:false, defter:HAM_TAZE_DEFTER(), defterSoz:null, gecmis:{ d:'yok', t:0, hata:'', baslik:new Map() }, gecmisSoz:null,
+    bildirilen:new Set(), bildirSoz:null, ustT:0, ustSoz:null, ustImza:{}, galeri:{ pid:'', t:0, m:null, kirpik:false }, galeriSoz:'', galeriDeneme:{}, galeriArsiv:false });
+}
+// Link yalnız KENDİ Worker'ımızın /h/ yolundan: başka adres (yanıt bozulmuş ya da yönlendirilmiş) <video>/indirmeye girmez
+function hamLinkGecerli(u){ const a = hamAyarOku().url; return !!a && typeof u === 'string' && u.indexOf(a + '/h/') === 0 && !/[\s"'<>\\]/.test(u); }
+function hamNorm(t){ const n = ydNorm(t).slice(0, 60); return n.length >= 6 ? n : ''; }        // ckAnahtar ile aynı başlık katlaması
+function hamTarihMs(s){ return hamT(gcZaman({ t:String(s == null ? '' : s) })); }
+function hamKatlar(v){ return [...new Set(gcKatlar(v).filter(x => HAM_KULUPLER.includes(x)))]; }
+function hamEtiketler(s, n){
+  const l = [], g = new Set();
+  String(Array.isArray(s) ? s.join(' ') : (s == null ? '' : s)).split(/[\s,;]+/).forEach(x => {
+    const t = x.replace(/^#+/, '').replace(/[^\p{L}\p{N}_]/gu, ''), k = t.toLocaleLowerCase('tr-TR');
+    if (t && !g.has(k)){ g.add(k); l.push('#' + t); }
+  });
+  return l.slice(0, n);
+}
+function hamKlipBul(id){ return HAML.klipler.find(k => k.clipId === id) || null; }
+function hamKisa(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+// ── İnsan kararı kaynakları (K6 sırası 1) ve URL-Takip ─────────────────
+// Kaynak dizisi ya da op_sent_log metni değişmedikçe yeniden kurulmaz (50 kartlık çizim < 50 ms).
+function hamIndeks(){
+  let sm = ''; try { sm = localStorage.getItem('op_sent_log') || ''; } catch(e){}
+  const sh = ydShortsAll(), u1 = S.sheetData && S.sheetData.urls, ur = (Array.isArray(u1) && u1.length ? u1 : (panelSheetOnb() || {}).urls) || [];
+  const o = HAML.ix;
+  if (o && o.sm === sm && o.sh === sh && o.ur === ur) return o;
+  let sent = {}; try { sent = hamDuz(JSON.parse(sm || '{}')); } catch(e){}
+  const sheetKlip = new Map(), sheetProje = new Map(), ut = new Map(), ekle = (m, k, v) => { const l = m.get(k); if (l) l.push(v); else m.set(k, [v]); };
+  hamDiz(sh).forEach(r => {
+    const cid = String((r && (r['clip-id'] || r.clipId)) || '').trim(); if (!HAM_CLIP_RE.test(cid)) return;
+    const x = { kategori:String(r.kategori || ''), profil:String(r.profil || '').trim().slice(0, 60), ts:hamTarihMs(r['created-at'] || r.createdAt || '') };
+    ekle(sheetKlip, cid, x); ekle(sheetProje, cid.split('.')[0], x);
+  });
+  hamDiz(ur).forEach(r => {
+    if (!r) return;
+    const pid = String(r['proje-id'] || r['project-id'] || r.projectId || '').trim().split('.')[0];
+    const vid = vpExtractVideoId(String(r['youtube-url'] || r.youtube_url || r.url || ''));
+    if (!HAM_PID_RE.test(pid) || !vid || !HAM_VID_RE.test(vid) || ut.has(pid)) return;
+    ut.set(pid, { vid, ts:hamTarihMs(r['istek-tarihi'] || r.tarih || r['created-at'] || ''), kategori:String(r.kategori || '') });
+  });
+  return (HAML.ix = { sm, sh, ur, sent, sheetKlip, sheetProje, ut, sheetVar: hamDiz(sh).length > 0 });
+}
+// Gönderirken insanın seçtiği kategori: op_sent_log (kaynak video), Sheet1 (klibin satırı), yoksa aynı projenin kardeşi
+function hamInsan(k, ix){
+  const s = new Set(), ekle = v => hamKatlar(v).forEach(x => s.add(x)), vid = HAM_VID_RE.test(String(k.videoId || '')) ? k.videoId : k.videoIpucu;
+  if (HAM_VID_RE.test(String(vid || ''))){ const r = hamOz(ix.sent, 'yt:' + vid); if (r) ekle(hamDuz(r).kategori); }
+  (ix.sheetKlip.get(k.clipId) || []).forEach(r => ekle(r.kategori));
+  if (!s.size) (ix.sheetProje.get(k.projeId) || []).forEach(r => ekle(r.kategori));
+  return [...s];
+}
+function hamSinif(anahtar, v){
+  let r = HAML.sf.get(anahtar);
+  if (r === undefined){ try { r = futbolSinif(v); } catch(e){ r = null; } if (HAML.sf.size > 5000) HAML.sf.clear(); HAML.sf.set(anahtar, r); }
+  return r;
+}
+// Kulüp önerisi (K5/K6): 1) insanın gönderim kategorisi 2) proje başlığı + kanal 3) klip metni (zayıf).
+// karar YALNIZ proje düzeyinde: tek klibin başlığı 'red' üretmez (OpusClip başlığında kulüp adı çoğu zaman yok).
+function hamOneri(k, ix){
+  const insan = hamInsan(k, ix), pb = String(k.videoBaslik || k.projeBaslik || '').slice(0, 300), mb = String(k.baslik || '').slice(0, 300);
+  const ps = pb ? hamSinif('p\n' + pb + '\n' + (k.kanalId || '') + '\n' + (k.kanalAd || ''), { title:pb, channelId:String(k.kanalId || ''), channel:String(k.kanalAd || '') }) : null;
+  const ms = mb ? hamSinif('m\n' + mb + '\n' + (k.hashtag || ''), { title:mb, tags:hamEtiketler(k.hashtag, 30).map(x => x.slice(1)) }) : null;
+  const kat = s => (s && s.karar !== 'red' && HAM_KULUPLER.includes(s.kategori)) ? s.kategori : '';
+  const pk = kat(ps), mk = kat(ms);
+  let kulup = '', kaynak = '';
+  if (insan.length){ kulup = insan.includes(pk) ? pk : insan.includes(mk) ? mk : insan[0]; kaynak = 'insan'; }
+  else if (pk){ kulup = pk; kaynak = 'proje'; }
+  else if (mk){ kulup = mk; kaynak = 'metin'; }
+  // İkinci kulüp: insanın öteki kategorisi, yoksa derbi sınıflamasının rakibi
+  const rakip = s => (s && s.derbi) ? (s.kategori === kulup ? s.alt : s.kategori) : '';
+  const alt = kulup ? ([insan.find(x => x !== kulup), rakip(ps), rakip(ms)].find(x => x && x !== kulup && HAM_KULUPLER.includes(x)) || '') : '';
+  const derbi = insan.length > 1 || !!(ps && ps.derbi) || !!(ms && ms.derbi);
+  const karar = insan.length ? 'kabul' : ps ? String(ps.karar || '') : '';
+  // Toplu onay yalnız: insanın kategorisi ile klip metni AYNI, alt öneri yok, derbi değil. Ötekiler tek tek.
+  const toplu = insan.length === 1 && mk === insan[0] && !alt && !derbi;
+  return { kulup, alt, kaynak, derbi, karar, toplu, insan, pk, mk };
+}
+
+// ── Yayın kaynakları: YayinDefteri (açılışta bir kez) ve Upload-Post geçmişi (yalnız elle) ──
+async function hamDefterYukle(){
+  if (HAML.defterSoz) return HAML.defterSoz;
+  const nesil = HAML.nesil;
+  HAML.defterSoz = (async () => {
+    try { await ydDefterYukle(false); for (let i = 0; i < 200 && YDEF.yukleniyor; i++) await new Promise(r => setTimeout(r, 100)); }
+    catch(e){ YDEF.hata = YDEF.hata || String(e.message || e); }
+    if (nesil !== HAML.nesil) return null;
+    hamDefterIsle();
+    hamListeCiz();
+    hamGecmisBildir().catch(e => console.warn('[HAM] geçmiş bildirimi:', e.message));
+    return HAML.defter.d;
+  })().finally(() => { HAML.defterSoz = null; });
+  return HAML.defterSoz;
+}
+// clip-id'li satır klibe bağlanır; clip-id'siz satır yalnız başlık ipucu olur ("bilinmiyor", ASLA "çıktı").
+function hamDefterIsle(){
+  const D = HAM_TAZE_DEFTER(), ekle = (m, k, v) => { const l = m.get(k); if (l) l.push(v); else m.set(k, [v]); };
+  D.d = YDEF.hata ? 'hata' : YDEF.t ? 'tamam' : 'yok'; D.t = YDEF.t || 0; D.hata = String(YDEF.hata || '').slice(0, 200);
+  if (D.d === 'tamam') hamDiz(YDEF.rows).forEach(r => {
+    if (!r || ydefHata(r)) return;                                       // reddedilen deneme yayın değildir
+    const p = hamPlat(ydefAl(r, ['platform'])); if (!HAM_CIP_PLAT.includes(p)) return;
+    const cid = ydefAl(r, ['clip-id','clipId','clip_id']), x = { p, profil:ydefAl(r, ['profil','profile','profile_username']).slice(0, 60),
+      ts:hamTarihMs(ydefAl(r, ['zaman','tarih','time'])), plan:hamTarihMs(ydefAl(r, ['planlanan-tarih','scheduled_date','planlanan'])) };
+    if (HAM_CLIP_RE.test(cid)) ekle(D.id, cid, x);
+    else { const n = hamNorm(ydefAl(r, ['baslik','title','başlık'])); if (n) ekle(D.baslik, p + '|' + n, x); }
+  });
+  HAML.defter = D;
+}
+// Kotalı: yalnız düğmeyle. Geçmiş kırpık/okunamaz ya da takvim okunamazsa çipler "bilinmiyor" kalır.
+function hamYayinDenetle(){
+  if (HAML.gecmisSoz) return HAML.gecmisSoz;
+  const nesil = HAML.nesil;
+  HAML.gecmisSoz = (async () => {
+    const G = { d:'hata', t:Date.now(), hata:'', baslik:new Map(), adet:0 };
+    try {
+      const h = await histCek(KAPSAMA_SAYFA);          // ilk sayfa düşerse fırlatır (opcDurumHaritasi yutardı)
+      OPC_DURUM.t = 0;                                // takvim taze okunsun; geçmiş önbellekten gelir (ek istek yok)
+      const m = await opcDurumHaritasi();
+      if (OPC_DURUM.hata) throw Object.assign(new Error(OPC_DURUM.hata), { iz:true });
+      m.forEach((v, k) => {
+        if (!v || (v.durum !== 'yayinlandi' && v.durum !== 'planli')) return;
+        const i = k.lastIndexOf('|'), j = k.lastIndexOf('|', i - 1); if (j < 1) return;
+        const p = hamPlat(k.slice(j + 1, i)), n = k.slice(i + 1); if (!HAM_CIP_PLAT.includes(p) || n.length < 6) return;
+        const a = p + '|' + n, l = G.baslik.get(a) || [];
+        l.push({ profil:k.slice(0, j).slice(0, 60), durum:v.durum }); G.baslik.set(a, l); G.adet++;
+      });
+      G.d = (h.kirpik || HIST_ONB.kirpik) ? 'kirpik' : 'tamam';
+      // Kırpık geçmiş klip bazında tam sayılabilir: okunan en eski kayıttan SONRA oluşturulan klibin bütün gönderileri
+      // okunan sayfalardadır (geçmiş yeniden eskiye sıralı; değilse güvenilmez → sirali:false)
+      let enEski = 0, ilkT = 0, sonT = 0;
+      hamDiz(h.kayitlar).forEach(x => { const t = hsKayitZamani(x); if (!t) return; if (!ilkT) ilkT = t; sonT = t; if (!enEski || t < enEski) enEski = t; });
+      G.enEski = enEski; G.sirali = !ilkT || ilkT >= sonT;
+    } catch(e){ G.hata = hamKisa(e.iz ? e.message : histHataMetni(e), 200); }
+    if (nesil !== HAML.nesil) return null;
+    HAML.gecmis = G;
+    hamListeCiz();
+    return G.d;
+  })().finally(() => { HAML.gecmisSoz = null; hamListeCiz(); });
+  hamListeCiz();
+  return HAML.gecmisSoz;
+}
+// 5 platform çipi: D1 (yayin + gecmis) ∪ YayinDefteri ∪ Upload-Post geçmişi. Eşleşme clip-id ile; başlık benzerliği
+// yalnız "bilinmiyor" der. Kaynaklardan biri okunmadı/okunamadı/kırpıksa "yok" denmez.
+// Kırpık geçmiş bu klibi kapsıyor mu: en eski okunan kayıt klibin oluşturulmasından 1 gün önce (saat dilimi payı)
+function hamGecmisKapsar(k){
+  const G = HAML.gecmis, o = hamT(k && k.olusturma);
+  return G.d === 'kirpik' && G.sirali === true && hamN(G.enEski) > 0 && o > 0 && G.enEski < o - 86400000;
+}
+function hamKaynakEksik(k){
+  const D = HAML.defter, G = HAML.gecmis;
+  return [D.d === 'tamam' ? '' : D.d === 'hata' ? 'YayinDefteri okunamadı' + (D.hata ? ' (' + hamKisa(D.hata, 90) + ')' : '') : 'YayinDefteri henüz okunmadı',
+    G.d === 'tamam' || (k && hamGecmisKapsar(k)) ? '' : G.d === 'kirpik' ? 'Upload-Post geçmişi kırpık (eski kayıtlar okunamadı)' : G.d === 'hata' ? 'Upload-Post geçmişi okunamadı' + (G.hata ? ' (' + hamKisa(G.hata, 90) + ')' : '')
+      : 'Upload-Post geçmişi denetlenmedi ("Yayın durumunu denetle")'].filter(Boolean);
+}
+function hamCipler(k, eksik){
+  const D = HAML.defter, G = HAML.gecmis, simdi = Date.now(), n = hamNorm(k.baslik), out = {};
+  eksik = hamGecmisKapsar(k) ? hamKaynakEksik(k) : (eksik || hamKaynakEksik());
+  const d1 = hamDiz(k.yayin).concat(hamDiz(k.gecmis)).map(hamDuz), df = D.id.get(String(k.clipId)) || [];
+  HAM_CIP_PLAT.forEach(p => {
+    let d = 'yok', benzer = false; const kim = [], neden = [];
+    d1.forEach(y => { if (y.platform === p){ d = 'cikti'; kim.push(String(y.profil || '?').slice(0, 40) + (y.kaynak === 'elle' ? ' (elle)' : '')); } });
+    df.forEach(y => { if (y.p !== p) return; const pl = y.plan > simdi; if (!pl) d = 'cikti'; else if (d !== 'cikti') d = 'planli'; kim.push((y.profil || '?') + (pl ? ' (planlı)' : '') + ' (defter)'); });
+    if (d === 'yok' && n){
+      const b = (D.baslik.get(p + '|' + n) || []).concat(G.baslik.get(p + '|' + n) || []);
+      if (b.length){ d = 'bilinmiyor'; benzer = true; neden.push('başlığı benzer gönderi var (' + [...new Set(b.map(x => x.profil || '?'))].slice(0, 3).join(', ') + ') — clip-id ile eşleşmedi'); }
+    }
+    if (d === 'yok' && eksik.length) d = 'bilinmiyor';
+    if (d === 'bilinmiyor') neden.push(...eksik);
+    out[p] = { d, benzer, kim:[...new Set(kim)], neden };
+  });
+  return out;
+}
+// Link/indir/kopyala öncesi: bilinmeyen çiplerin nedenleri (boşsa onay gerekmez)
+function hamBilinmeyen(klipler){
+  const s = new Set(), eksik = hamKaynakEksik();
+  klipler.forEach(k => { const c = hamCipler(k, eksik); HAM_CIP_PLAT.forEach(p => { if (c[p].d === 'bilinmiyor') c[p].neden.forEach(x => s.add(c[p].benzer && /benzer/.test(x) ? HAM_PLAT_KISA[p] + ': ' + x : x)); }); });
+  return [...s];
+}
+// D1'de olmayan defter yayınları /ust gecmis ile bildirilir (Worker tekrar yazmaz) → eksik= süzgeci doğru çalışsın
+function hamGecmisFark(satirlar){
+  const D = HAML.defter, l = [];
+  if (D.d !== 'tamam') return l;
+  satirlar.forEach(k => {
+    const var_ = new Set(hamDiz(k.gecmis).map(hamDuz).map(g => [g.platform, g.profil, hamN(g.ts), g.kaynak].join('|')));
+    (D.id.get(String(k.clipId)) || []).forEach(y => {
+      if (!y.profil) return;
+      const a = [y.p, y.profil, Math.round(hamN(y.ts)), 'defter'].join('|');
+      if (var_.has(a) || HAML.bildirilen.has(k.clipId + '|' + a)) return;
+      l.push({ clipId:k.clipId, profil:y.profil, platform:y.p, ts:Math.round(hamN(y.ts)), kaynak:'defter', _a:k.clipId + '|' + a });
+    });
+  });
+  return l;
+}
+// Liste ve defter yüklemesi aynı anda bitebilir: bildirimler sıraya girer (aynı kayıt iki istekte gitmesin)
+function hamGecmisBildir(){
+  const s = (HAML.bildirSoz || Promise.resolve()).then(hamGecmisBildirKos);
+  const z = HAML.bildirSoz = s.catch(() => 0);
+  z.then(() => { if (HAML.bildirSoz === z) HAML.bildirSoz = null; });
+  return s;
+}
+async function hamGecmisBildirKos(){
+  if (!hamHazirMi()) return 0;
+  const l = hamGecmisFark(HAML.klipler), nesil = HAML.nesil;
+  if (!l.length) return 0;
+  for (let i = 0; i < l.length; i += 200){
+    const p = l.slice(i, i + 200);
+    await hamApi('/ust', { yontem:'POST', govde:{ gecmis:p.map(x => ({ clipId:x.clipId, profil:x.profil, platform:x.platform, ts:x.ts, kaynak:x.kaynak })) } });
+    if (nesil !== HAML.nesil) return 0;
+    p.forEach(x => HAML.bildirilen.add(x._a));
+  }
+  // eksik= süzgeci açıkken bildirilen klip listede kalmasın
+  if (HAML.suz.eksik && l.some(x => x.platform === HAML.suz.eksik)) hamListeYukle(false);
+  return l.length;
+}
+
+// ── Liste: yükleme ──────────────────────────────────────────────────────
+function hamSuzSorgu(){
+  const s = HAML.suz, q = ['durum=' + encodeURIComponent(s.durum || 'hazir')];
+  if (HAM_CIP_PLAT.includes(s.eksik)) q.push('eksik=' + s.eksik);
+  if (/^k:/.test(s.kulup) && HAM_KULUPLER.includes(s.kulup.slice(2))) q.push('kulup=' + s.kulup.slice(2));
+  if (s.onay === '1' || s.onay === '0') q.push('onay=' + s.onay);
+  if (['kabul','inceleme','red'].includes(s.karar)) q.push('karar=' + s.karar);
+  if (s.kaynak === 'tamam' || s.kaynak === 'karantina') q.push('kaynak=' + s.kaynak);
+  if (String(s.ara || '').trim()) q.push('ara=' + encodeURIComponent(String(s.ara).trim().slice(0, 100)));
+  return q.join('&');
+}
+async function hamListeYukle(devam){
+  if (!hamHazirMi()) return null;
+  const tur = ++HAML.tur, url = hamAyarOku().url, sq = hamSuzSorgu();
+  if (devam && (!HAML.imlec || HAML.suzImza !== sq)) devam = false;
+  HAML.yukleniyor = true; HAML.hata = ''; hamListeCiz();
+  try {
+    const j = await hamApi('/liste?' + sq + (devam ? '&imlec=' + encodeURIComponent(HAML.imlec) : '') + '&adet=' + HAM_LISTE_ADET + '&poster=1');
+    if (tur !== HAML.tur || hamAyarOku().url !== url) return null;     // yeni istek ya da başka Worker: eski yanıt düşer
+    if (!Array.isArray(j.klipler)) throw hamHata('json');
+    const gelen = j.klipler.map(hamDuz).filter(k => HAM_CLIP_RE.test(String(k.clipId || '')));
+    const eski = devam ? HAML.klipler : [], var_ = new Set(eski.map(k => k.clipId));
+    HAML.klipler = eski.concat(gelen.filter(k => !var_.has(k.clipId)));
+    HAML.imlec = (typeof j.imlec === 'string' && j.imlec && j.imlec.length < 200) ? j.imlec : null;
+    Object.assign(HAML, { yuklemeT:Date.now(), adres:url, suzImza:sq });
+    const ids = new Set(HAML.klipler.map(k => k.clipId));
+    HAML.secili.forEach(id => { if (!ids.has(id)) HAML.secili.delete(id); });
+    HAML.oynat.forEach((v, id) => { if (!ids.has(id)) hamOnizleKapat(id, true); });
+  } catch(e){
+    if (tur !== HAML.tur) return null;
+    HAML.hata = e.message;
+  } finally { if (tur === HAML.tur){ HAML.yukleniyor = false; hamListeCiz(); } }
+  hamGecmisBildir().catch(e => console.warn('[HAM] geçmiş bildirimi:', e.message));
+  return HAML.klipler;
+}
+// Sayfa açılınca: /durum düştüyse (Worker'a ulaşılamıyor) liste de istenmez, istek yığılmasın.
+function hamListeAc(){
+  hamListeCiz();
+  if (!hamHazirMi()) return;
+  const nesil = HAML.nesil;
+  Promise.resolve(HAMA.durumSoz || HAMA.durum).then(j => {
+    if (nesil !== HAML.nesil || !hamHazirMi()) return null;
+    if (!j){ if (HAMA.durumHata){ HAML.hata = 'Worker\'a ulaşılamadı: ' + HAMA.durumHata.metin; hamListeCiz(); } return null; }
+    const taze = HAML.yuklemeT && Date.now() - HAML.yuklemeT < HAM_LISTE_TAZE && HAML.adres === hamAyarOku().url && HAML.suzImza === hamSuzSorgu();
+    return Promise.all([taze ? null : hamListeYukle(false), hamDefterYukle()]).then(() => hamUstTur());
+  }).catch(e => console.warn('[HAM] liste açılışı:', e.message));
+}
+function hamSuzgec(){
+  const v = id => String((document.getElementById(id) || {}).value || '');
+  HAML.suz = { durum: HAM_LISTE_DURUM.some(x => x[0] === v('ham-s-durum')) ? v('ham-s-durum') : 'hazir', eksik:v('ham-s-eksik'), kulup:v('ham-s-kulup'),
+    onay:v('ham-s-onay'), karar:v('ham-s-karar'), kaynak:v('ham-s-kaynak'), ara:v('ham-s-ara').slice(0, 100) };
+  return hamListeYukle(false);
+}
+function hamEksikSec(p){
+  const e = document.getElementById('ham-s-eksik'), d = document.getElementById('ham-s-durum');
+  if (e) e.value = HAM_CIP_PLAT.includes(p) ? p : ''; if (d) d.value = 'hazir';
+  return hamSuzgec();
+}
+function hamListeDevam(){ return hamListeYukle(true); }
+function hamListeYenile(){ return hamListeYukle(false); }
+
+// ── Liste: çizim ───────────────────────────────────────────────────────
+// Süzgeç kutuları yalnız iskelet kurulurken çizilir: yazarken gelen yeniden çizim imleci/odağı bozmasın.
+function hamListeIskelet(kap){
+  const s = HAML.suz, sec = (id, l, v, w) => '<select id="' + id + '" onchange="hamSuzgec()" style="width:' + w + 'px;font-size:12px;margin:0">'
+    + l.map(x => '<option value="' + esc0(x[0]) + '"' + (x[0] === v ? ' selected' : '') + '>' + esc0(x[1]) + '</option>').join('') + '</select>';
+  const kul = [['', 'Kulüp: hepsi']].concat(HAM_KULUPLER.map(k => ['k:' + k, '✓ ' + HAM_KULUP_AD[k] + ' (onaylı)']), HAM_KULUPLER.map(k => ['o:' + k, 'öneri: ' + HAM_KULUP_AD[k]]));
+  kap.innerHTML = '<div class="card" style="margin-bottom:12px"><div id="ham-l-ust"></div>'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0">'
+    + sec('ham-s-durum', HAM_LISTE_DURUM, s.durum, 150)
+    + sec('ham-s-eksik', [['', 'Eksik platform: —']].concat(HAM_CIP_PLAT.map(p => [p, hamPlatAd(p) + '\'da eksik'])), s.eksik, 170)
+    + sec('ham-s-kulup', kul, s.kulup, 170)
+    + sec('ham-s-onay', [['', 'Onay: hepsi'], ['1', 'kulübü onaylı'], ['0', 'onay bekleyen']], s.onay, 130)
+    + sec('ham-s-karar', [['', 'Karar: hepsi'], ['kabul', 'kabul'], ['inceleme', 'inceleme'], ['red', 'red (futbol dışı?)']], s.karar, 140)
+    + sec('ham-s-kaynak', [['', 'Kaynak: hepsi'], ['tamam', 'kaynak tamam'], ['karantina', 'karantina']], s.kaynak, 130)
+    + '<input id="ham-s-ara" type="text" placeholder="başlıkta ara" value="' + esc0(s.ara) + '" style="width:170px;font-size:12px;margin:0" onkeydown="if(event.key===\'Enter\')hamSuzgec()">'
+    + '<button class="btn bg bsm" onclick="hamSuzgec()">Uygula</button></div>'
+    + '<div id="ham-l-arac"></div><div id="ham-l-mesaj"></div><div id="ham-l-govde"></div><div id="ham-l-alt"></div></div>';
+}
+function hamListeCiz(){
+  const kap = document.getElementById('ham-liste'); if (!kap) return;
+  try {
+    if (!hamHazirMi()){ if (kap.innerHTML) kap.innerHTML = ''; return; }
+    if (!document.getElementById('ham-l-govde')) hamListeIskelet(kap);
+    const bas = performance.now(), yaz = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
+    yaz('ham-l-ust', hamListeUstHTML());
+    const ix = hamIndeks(), eksik = hamKaynakEksik(), simdi = Date.now(), gor = hamGorunen(ix);
+    yaz('ham-l-arac', hamAracHTML(gor));
+    yaz('ham-l-mesaj', (HAML.mesaj ? '<div style="font-size:12px;color:var(--wn);margin:6px 0;white-space:pre-line">' + esc0(HAML.mesaj) + '</div>' : '') + hamIndirHTML());
+    const g = document.getElementById('ham-l-govde');
+    if (g){
+      g.innerHTML = HAML.hata && !HAML.klipler.length ? '<div class="res err" style="display:block">Klipler okunamadı: ' + esc0(HAML.hata) + '</div>'
+        : (HAML.hata ? '<div class="res err" style="display:block;margin-bottom:8px">Son yükleme başarısız: ' + esc0(HAML.hata) + '</div>' : '')
+        + (gor.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:10px">' + gor.map(k => hamKartHTML(k, ix, eksik, simdi)).join('') + '</div>'
+          : '<div style="color:var(--mt);font-size:12.5px;padding:10px 2px">' + (HAML.yukleniyor ? '⏳ Klipler okunuyor…' : HAML.yuklemeT ? 'Bu süzgeçte klip yok.' : 'Klipler henüz okunmadı.') + '</div>');
+      // Önizleme oynarken yeniden çizim: AYNI <video> düğümü yeni karta taşınır (eşzamanlı; oynatım kesilmez)
+      g.querySelectorAll('[data-ham-onz]').forEach(y => { const v = HAML.oynat.get(y.getAttribute('data-ham-onz')); if (v) y.replaceWith(v); });
+    }
+    yaz('ham-l-alt', (HAML.imlec ? '<button class="btn bg bsm" style="margin-top:10px" onclick="hamListeDevam()"' + (HAML.yukleniyor ? ' disabled' : '') + '>Daha fazla yükle</button>' : '')
+      + (/^o:/.test(HAML.suz.kulup) ? '<div style="font-size:11.5px;color:var(--mt);margin-top:6px">Öneri süzgeci bu tarayıcıda uygulanır: yüklenen ' + HAML.klipler.length + ' klipten ' + gor.length + ' eşleşti' + (HAML.imlec ? ' (daha fazla yükleyince artabilir)' : '') + '.</div>' : ''));
+    HAML.olcum = performance.now() - bas;
+  } catch(e){ console.warn('[HAM] liste çizimi:', e.message); }
+}
+// Öneri süzgeci Worker'da yok (/liste?kulup= yalnız onaylı kulübe bakar): yüklenen sayfada uygulanır
+function hamGorunen(ix){
+  const s = HAML.suz.kulup;
+  if (!/^o:/.test(s)) return HAML.klipler;
+  const hedef = s.slice(2);
+  return HAML.klipler.filter(k => (hamOneri(k, ix).kulup || (HAM_KULUPLER.includes(k.kulup_oneri) ? k.kulup_oneri : '')) === hedef);
+}
+function hamListeUstHTML(){
+  const D = HAML.defter, G = HAML.gecmis, say = HAMA.say;
+  let kutu = '';
+  if (Array.isArray(say)){
+    const top = {}, onay = say.reduce((t, s) => t + (hamDuz(s).onayli === 1 ? 0 : hamN(hamDuz(s).adet)), 0);
+    HAM_CIP_PLAT.forEach(p => { top[p] = say.reduce((t, s) => t + hamN(hamDuz(hamDuz(s).eksik)[p]), 0); });
+    kutu = '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0;font-size:12px">'
+      + HAM_CIP_PLAT.map(p => '<button class="btn bg bsm" style="padding:2px 8px" onclick="hamEksikSec(\'' + p + '\')" title="Linki alınabilir hazır klip içinde ' + esc0(hamPlatAd(p)) + '\'a çıkmamış olan (D1 kaydına göre; karantina hariç)">'
+        + HAM_PLAT_KISA[p] + ' eksik <b>' + top[p] + '</b></button>').join('')
+      + '<span style="color:' + (onay ? '#f5a623' : 'var(--mt)') + '">onay bekleyen <b>' + onay + '</b> klip</span>'
+      + '<span style="color:var(--mt)" title="/liste?say=1, en sık 10 dakikada bir">· sayım ' + esc0(hamZamanMetni(HAMA.sayDeneme)) + '</span></div>';
+  }
+  const dd = D.d === 'tamam' ? '✓ okundu ' + esc0(hamZamanMetni(D.t)) : D.d === 'hata' ? '<span style="color:var(--wn)">okunamadı: ' + esc0(hamKisa(D.hata, 120)) + '</span>' : HAML.defterSoz ? 'okunuyor…' : 'okunmadı';
+  const gd = HAML.gecmisSoz ? 'okunuyor…' : G.d === 'tamam' ? '✓ denetlendi ' + esc0(hamZamanMetni(G.t)) : G.d === 'kirpik' ? '<span style="color:var(--wn)">kırpık (eski kayıtlar okunamadı) ' + esc0(hamZamanMetni(G.t)) + '</span>'
+      + (G.sirali && hamN(G.enEski) ? ' <span title="Okunan en eski gönderiden en az 1 gün sonra oluşturulan klibin bütün gönderileri okundu: çipi kesin">— ' + esc0(hamZamanMetni(G.enEski)) + ' sonrası klipler için tam</span>' : '')
+    : G.d === 'hata' ? '<span style="color:var(--wn)">okunamadı: ' + esc0(hamKisa(G.hata, 120)) + '</span>' : '<span style="color:#f5a623">denetlenmedi</span>';
+  return '<div class="ct" style="' + HAM_CT + '"><span>🎞 Klipler <span style="letter-spacing:0;text-transform:none;font-weight:400;color:var(--mt)">— bu sayfadan yayın yapılmaz</span></span>'
+    + '<span style="display:inline-flex;gap:6px"><button class="btn bg bsm" onclick="hamListeYenile()"' + (HAML.yukleniyor ? ' disabled' : '') + '>↻ Yenile</button>'
+    + '<button class="btn bg bsm" onclick="hamYayinDenetle()"' + (HAML.gecmisSoz ? ' disabled' : '') + ' title="Upload-Post geçmişi ve takvimi okunur (kotalı, yalnız bu düğmeyle). Geçmişte clip-id yok: başlığı benzeyen gönderi yalnız &quot;bilinmiyor&quot; der.">🔎 Yayın durumunu denetle</button></span></div>'
+    + kutu
+    + '<div style="font-size:11.5px;color:var(--mt);line-height:1.6">Platform çipi: Worker kaydı (elle kullanım + bildirilen yayın) ∪ YayinDefteri: ' + dd + ' ∪ Upload-Post geçmişi: ' + gd
+    + '. Biri okunmadıysa çip <b>bilinmiyor</b> der ve link/indirme/metin öncesi onay istenir.</div>';
+}
+function hamAracHTML(gor){
+  const n = HAML.secili.size, hepsi = gor.length && gor.every(k => HAML.secili.has(k.clipId));
+  const sec = (id, f, l, v) => '<select id="' + id + '" onchange="' + f + '(this.value)" style="width:auto;font-size:12px;margin:0">' + l.map(x => '<option value="' + x[0] + '"' + (String(x[0]) === String(v) ? ' selected' : '') + '>' + esc0(x[1]) + '</option>').join('') + '</select>';
+  return '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;margin-bottom:8px">'
+    + '<label style="display:inline-flex;gap:4px;align-items:center;margin:0"><input type="checkbox" onchange="hamSecHepsi(this.checked)"' + (hepsi ? ' checked' : '') + '> tümü</label>'
+    + '<span style="color:var(--mt)">seçili <b>' + n + '</b></span>'
+    + sec('ham-l-saat', 'hamSaatSec', [[24, 'link 24 saat'], [168, 'link 7 gün']], HAML.saat)
+    + '<button class="btn bg bsm" onclick="hamTopluLink(\'link\')" title="En çok ' + HAM_TOPLU_TAVAN + ' klip; linkler panoya kopyalanır, hiçbir yere kaydedilmez">🔗 Link al</button>'
+    + '<button class="btn bg bsm" onclick="hamTopluLink(\'indir\')" title="En çok ' + HAM_TOPLU_TAVAN + ' klip; dosya adı kulüp_tarih_başlık_klip.mp4 (onaysızsa ONAYSIZ_ önekli)">⬇ İndir</button>'
+    + '<button class="btn bg bsm" onclick="hamTopluOnay()" title="Yalnız gönderim kategorisi ile klip metni aynı, derbi olmayan klipler; ötekiler tek tek">✓ Toplu kulüp onayı</button>'
+    + sec('ham-l-mplat', 'hamMetinPlatSec', HAM_CIP_PLAT.map(p => [p, 'metin: ' + hamPlatAd(p)]), HAML.metinPlat)
+    + '</div>';
+}
+function hamCipHTML(c){
+  return '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px">' + HAM_CIP_PLAT.map(p => {
+    const x = c[p], m = HAM_CIP[x.d], ipucu = [hamPlatAd(p) + ': ' + m[0]].concat(x.kim.length ? ['kim: ' + x.kim.join(', ')] : [], x.neden).join('\n');
+    return '<span data-cip="' + p + '" data-d="' + x.d + '" title="' + esc0(ipucu) + '" style="border:1px solid ' + m[1] + ';color:' + m[1] + ';border-radius:4px;padding:0 5px;font-size:10.5px;white-space:nowrap">'
+      + HAM_PLAT_KISA[p] + ' ' + esc0(m[0]) + (x.benzer ? ' (başlık benzer)' : '') + '</span>';
+  }).join('') + '</div>';
+}
+function hamKartHTML(k, ix, eksik, simdi){
+  const id = String(k.clipId), a = '\'' + jsStr(id) + '\'', pa = '\'' + jsStr(String(k.projeId || '')) + '\'', o = hamOneri(k, ix), c = hamCipler(k, eksik);
+  const onayli = hamN(k.kulup_onay) === 1 && HAM_KULUPLER.includes(k.kulup), kar = k.kaynakDurum === 'karantina' && hamN(k.kaynak_onay) !== 1;
+  const hazir = k.durum === 'hazir', cop = k.durum === 'cop', oneri = o.kulup || (HAM_KULUPLER.includes(k.kulup_oneri) ? k.kulup_oneri : '');
+  const sure = Math.round(hamN(k.sure_ms) / 1000), gen = hamN(k.gen), yuk = hamN(k.yuk), skor = Math.round(hamN(k.skor)), olus = hamT(k.olusturma);
+  const bay = [];
+  if (k.moov_basta === 0) bay.push(['IG için sorun olabilir', 'moov kutusu dosyanın sonunda (faststart değil): Instagram yüklemeyi reddedebilir']);
+  if (hamN(k.sure_farki)) bay.push(['süre farkı', 'dosya süresi OpusClip süresinden farklı (giriş/çıkış kartı olabilir)']);
+  if (hamN(k.filigran) === 1) bay.push(['filigran', 'OpusClip filigranı açık']);
+  if (hamN(k.engelCanli)) bay.push(['ENGEL', 'kaynak kanal bugün yayın hakkı sahibi (tarihli ENGEL): link verilmez']);
+  if (kar) bay.push(['karantina', 'kaynak YouTube dışı ya da çözülemedi: link ve indirme kaynak onayına kapalı']);
+  if (k.videoIpucu && !k.videoId) bay.push(['kaynak doğrulanmamış', 'video yalnız panelin ipucu (URL-Takip); OpusClip kaynak vermedi, kanal denetimi bu ipucuyla yapıldı']);
+  const kul = onayli ? '<span style="color:var(--ok);font-weight:700">✓ ' + esc0(HAM_KULUP_AD[k.kulup]) + (k.alt_kulup && HAM_KULUP_AD[k.alt_kulup] ? ' / ' + esc0(HAM_KULUP_AD[k.alt_kulup]) : '') + '</span>'
+    : oneri ? '<span style="color:#f5a623">öneri: ' + esc0(HAM_KULUP_AD[oneri]) + (o.alt && HAM_KULUP_AD[o.alt] ? ' / ' + esc0(HAM_KULUP_AD[o.alt]) : '') + ' <span style="color:var(--mt)">(' + esc0(o.kulup ? HAM_ONERI_AD[o.kaynak] : 'Worker kaydı') + ')</span></span>'
+    : '<span style="color:var(--mt)">kulüp yok</span>';
+  const f = hamDuz(HAML.form[id]), secK = f.kulup || (onayli ? k.kulup : oneri);
+  const elle = hamDiz(k.yayin).map(hamDuz).filter(y => y.kaynak === 'elle' && HAM_CIP_PLAT.includes(y.platform));
+  const btn = (f2, ad, ip, ek) => '<button class="btn bg bsm" style="padding:1px 7px;font-size:11px" onclick="' + f2 + '"' + (ip ? ' title="' + esc0(ip) + '"' : '') + (ek || '') + '>' + ad + '</button>';
+  return '<div data-ham-klip="' + esc0(id) + '" style="display:flex;gap:10px;border:1px solid ' + (HAML.secili.has(id) ? 'var(--acc)' : 'var(--brd)') + ';border-radius:8px;padding:8px;background:var(--card)">'
+    + '<div style="flex:0 0 96px;display:flex;flex-direction:column;gap:4px;align-items:center">'
+    + '<label style="margin:0;font-size:11px;display:flex;gap:4px;align-items:center"><input type="checkbox" onchange="hamSec(' + a + ',this.checked)"' + (HAML.secili.has(id) ? ' checked' : '') + '> seç</label>'
+    + (HAML.oynat.has(id) ? '<div data-ham-onz="' + esc0(id) + '"></div>'
+      : k.posterUrl && hamLinkGecerli(k.posterUrl) ? '<img src="' + guvenliUrl(k.posterUrl) + '" alt="" loading="lazy" style="width:90px;height:160px;object-fit:cover;border-radius:4px;background:#0a1628" onerror="hamPosterHata(this)">'
+      : '<div class="ham-yer" style="width:90px;height:160px;border-radius:4px;background:linear-gradient(135deg,#0a1628,#162a4a);display:flex;align-items:center;justify-content:center;color:var(--mt);font-size:22px">🎞</div>')
+    + '</div><div style="flex:1;min-width:0;font-size:12px;line-height:1.5">'
+    + '<div style="font-weight:600;font-size:13px">' + esc0(hamKisa(k.baslik || '(başlıksız)', 140)) + '</div>'
+    + '<div style="color:var(--mt)">' + esc0(hamKisa(k.kanalAd || 'kanal ?', 50)) + ' · ' + esc0(hamKisa(k.videoBaslik || k.projeBaslik || 'kaynak video ?', 90)) + '</div>'
+    + '<div>' + kul + (o.derbi ? ' <span style="color:#f5a623">· derbi</span>' : '') + (o.karar ? ' <span style="color:' + (o.karar === 'red' ? 'var(--er)' : 'var(--mt)') + '">· karar ' + esc0(o.karar) + '</span>' : '') + '</div>'
+    + '<div style="color:var(--mt)">' + esc0([k.durum && k.durum !== 'hazir' ? 'durum: ' + (HAM_RED[k.durum] || k.durum) : '', olus ? hamYasMetni(simdi - olus) + ' önce' : '', sure ? Math.floor(sure / 60) + ':' + String(sure % 60).padStart(2, '0') : '',
+        skor ? 'skor ' + skor : '', gen && yuk ? gen + '×' + yuk : '', hamT(k.son_alma) ? 'alındı ' + hamZamanMetni(k.son_alma) + ' (' + String(k.son_amac || '').slice(0, 10) + ')' : ''].filter(Boolean).join(' · ')) + '</div>'
+    + (bay.length ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px">' + bay.map(b => '<span data-bayrak title="' + esc0(b[1]) + '" style="background:rgba(245,166,35,.15);color:#f5a623;border-radius:4px;padding:0 5px;font-size:10.5px">⚠ ' + esc0(b[0]) + '</span>').join('') + '</div>' : '')
+    + hamCipHTML(c)
+    + (elle.length ? '<div style="margin-top:3px;font-size:11px;color:var(--mt)">' + elle.map(y => 'elle: ' + esc0(hamPlatAd(y.platform)) + ' · ' + esc0(hamKisa(y.profil, 30)) + ' ' + btn('hamElleIptal(' + a + ',\'' + y.platform + '\',\'' + jsStr(String(y.profil || '')) + '\')', 'İptal', 'Bu elle kullanım kaydını sil')).join(' · ') + '</div>' : '')
+    + '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">'
+    + (hazir ? btn('hamOnizle(' + a + ')', HAML.oynat.has(id) ? '✕ Önizleme' : '▶ Önizle', 'Yalnız bu panelde, 6 saatlik link') + btn('hamTopluLink(\'link\',[' + a + '])', '🔗 Link', 'Süre araç çubuğundan (24 saat / 7 gün)')
+      + btn('hamTopluLink(\'indir\',[' + a + '])', '⬇ İndir') + btn('hamMetinKopyala(' + a + ')', '📋 Metin', HAM_BANTSIZ) : '')
+    + btn('hamElleAc(' + a + ')', '✓ Elle kullandım', 'Bu klibi bir hesapta elle yayınladıysan kaydet (klip + platform = tek hesap)')
+    // HD yok: sonraki yoklama günler sürebilir → Export'tan sonra hemen kuyruğun başına al; projeyi Galeri'de aç
+    + (k.durum === 'hd_yok' ? btn('hamHdYeniden(' + a + ')', '↻ Export\'a bastım, şimdi dene', 'OpusClip web\'de bu klibin projesinde Export\'a bastıysan kuyruğun başına alınır (indirme 5 dakikalık cron turunda)')
+      + (HAM_PID_RE.test(String(k.projeId || '')) ? btn('hamGaleriProjeAc(' + pa + ')', '◈ Galeri\'de aç', 'Bu klibin OpusClip projesini Galeri\'de açar') : '') : '')
+    + (kar && hazir ? btn('hamKaynakOnayla(' + a + ')', 'Kaynağı onayla', 'Kanal denetimi gömülü yayın görüntüsünü yakalamaz') : '')
+    + (HAM_CANLI.includes(k.durum) ? btn('hamKlipCop(' + a + ')', '🗑 Klip') + btn('hamProjeCop(' + pa + ')', '🗑 Proje', 'Bu projenin bütün klipleri (14 gün geri alınabilir)') : '')
+    + (cop ? btn('hamCopGeri([' + a + '])', '↩ Geri al', 'Çöpten çıkar (14 gün içinde)') + btn('hamProjeGeri(' + pa + ')', '↩ Projeyi geri al') : '')
+    + '</div>'
+    + '<div style="display:flex;gap:4px;align-items:center;margin-top:5px">'
+    + '<select onchange="hamFormYaz(' + a + ',\'kulup\',this.value)" style="width:150px;font-size:11.5px;margin:0;padding:1px 3px"><option value="">kulüp seç…</option>'
+    + HAM_KULUPLER.map(x => '<option value="' + x + '"' + (x === secK ? ' selected' : '') + '>' + esc0(HAM_KULUP_AD[x]) + '</option>').join('') + '</select>'
+    + btn('hamKulupOnayla(' + a + ')', onayli ? 'Değiştir' : '✓ Onayla', 'Kulüp yalnız senin tıklamanla onaylanır') + (o.toplu && !onayli ? '<span style="font-size:10.5px;color:var(--mt)">toplu onaya uygun</span>' : '') + '</div>'
+    + (HAML.acik[id] === 'elle' ? hamElleFormHTML(k, id, a, hamElleKulup(k)) : '')
+    + '</div></div>';
+}
+function hamPosterHata(img){
+  try { const d = document.createElement('div'); d.className = 'ham-yer'; d.textContent = '🎞';
+    d.style.cssText = 'width:90px;height:160px;border-radius:4px;background:linear-gradient(135deg,#0a1628,#162a4a);display:flex;align-items:center;justify-content:center;color:var(--mt);font-size:22px';
+    img.replaceWith(d); } catch(e){}
+}
+function hamProfiller(){
+  const s = new Set();
+  Object.keys(KATEGORI_PROFIL_POOL).forEach(k => KATEGORI_PROFIL_POOL[k].forEach(p => s.add(p)));
+  const raw = S.uploadPostAccounts || (S._panelCache && S._panelCache.accounts) || null;
+  ((raw && raw.profiles) || []).forEach(p => { const u = String((p && p.username) || '').trim(); if (u) s.add(u); });
+  return [...s].filter(Boolean).sort((x, y) => x.localeCompare(y, 'tr'));
+}
+// "Elle kullandım" varsayılan profil havuzu YALNIZ insanın onayladığı kulüpten: öneri (otomatik) yanlış kulübün
+// profilini seçtirip yanlış kaydı yazdırırdı (kayıt silinmeden doğrusu yazılamaz: klip + platform = tek hesap).
+function hamElleKulup(k){ return hamN(k.kulup_onay) === 1 && HAM_KULUPLER.includes(k.kulup) ? k.kulup : ''; }
+function hamElleProfil(k, f){ const kul = hamElleKulup(k); return String(f.profil || (kul && KATEGORI_PROFIL_POOL[kul] ? KATEGORI_PROFIL_POOL[kul][0] : '')).trim().slice(0, 80); }
+function hamElleFormHTML(k, id, a, kulup){
+  const f = hamDuz(HAML.form[id]), prof = hamProfiller(), p = HAM_CIP_PLAT.includes(f.platform) ? f.platform : (HAM_CIP_PLAT.includes(HAML.suz.eksik) ? HAML.suz.eksik : 'instagram');
+  const pr = hamElleProfil(k, f);
+  const d = pr ? hamDurumGuvenli(pr, p) : '';
+  return '<div style="margin-top:6px;padding:6px 8px;border:1px dashed var(--brd);border-radius:6px;font-size:11.5px">'
+    + '<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">'
+    + '<select onchange="hamFormYaz(' + a + ',\'profil\',this.value)" style="width:150px;font-size:11.5px;margin:0"><option value="">profil…</option>' + prof.map(x => '<option value="' + esc0(x) + '"' + (x === pr ? ' selected' : '') + '>' + esc0(x) + '</option>').join('') + '</select>'
+    + '<select onchange="hamFormYaz(' + a + ',\'platform\',this.value)" style="width:110px;font-size:11.5px;margin:0">' + HAM_CIP_PLAT.map(x => '<option value="' + x + '"' + (x === p ? ' selected' : '') + '>' + esc0(hamPlatAd(x)) + '</option>').join('') + '</select>'
+    + '<input type="text" placeholder="gönderi linki (isteğe bağlı; nota yolu yazılır)" value="' + esc0(f.link || '') + '" oninput="hamFormYaz(' + a + ',\'link\',this.value,1)" style="width:190px;font-size:11.5px;margin:0">'
+    + '<button class="btn bp bsm" style="padding:1px 8px;font-size:11px" onclick="hamElleKaydet(' + a + ')">Kaydet</button><button class="btn bg bsm" style="padding:1px 8px;font-size:11px" onclick="hamElleAc(' + a + ')">Vazgeç</button></div>'
+    + (!kulup && !f.profil ? '<div style="color:#f5a623;margin-top:3px">Kulüp onaylı değil: varsayılan profil yok, yayınladığın profili seç.</div>' : '')
+    + (d === 'kisitli' || d === 'acilmadi' ? '<div style="color:var(--er);margin-top:3px">⚠ Bu hesap "' + esc0(HAM_DURUM[d].ad) + '" işaretli. Kayıt yalnız gerçekte olanı yazar.</div>' : '')
+    + '<div style="color:var(--mt);margin-top:3px">' + esc0(HAM_TEK_HESAP) + '</div></div>';
+}
+
+// ── Seçim, form ─────────────────────────────────────────────────────────
+function hamSec(id, on){ if (on) HAML.secili.add(String(id)); else HAML.secili.delete(String(id)); hamListeCiz(); }
+function hamSecHepsi(on){ hamGorunen(hamIndeks()).forEach(k => { if (on) HAML.secili.add(k.clipId); else HAML.secili.delete(k.clipId); }); hamListeCiz(); }
+function hamSaatSec(v){ HAML.saat = Number(v) === 168 ? 168 : 24; }
+function hamMetinPlatSec(v){ HAML.metinPlat = HAM_CIP_PLAT.includes(v) ? v : 'instagram'; }
+// sessiz=1: yazarken yeniden çizme (odak kaybolmasın)
+function hamFormYaz(id, alan, v, sessiz){ HAML.form[id] = Object.assign(hamDuz(HAML.form[id]), { [alan]:String(v == null ? '' : v).slice(0, 500) }); if (!sessiz && alan !== 'kulup') hamListeCiz(); }
+function hamElleAc(id){ HAML.acik[id] = HAML.acik[id] === 'elle' ? '' : 'elle'; hamListeCiz(); }
+async function hamIslem(f){
+  if (HAML.islem){ toast('Önceki işlem sürüyor','warn'); return null; }
+  HAML.islem = true;
+  try { return await f(); } finally { HAML.islem = false; }
+}
+
+// ── Önizleme ────────────────────────────────────────────────────────────
+function hamOnizle(id){
+  if (HAML.oynat.has(id)){ hamOnizleKapat(id); return null; }
+  return hamIslem(async () => {
+    let j; try { j = await hamApi('/imza', { yontem:'POST', govde:{ clipIdler:[id], saat:6, amac:'onizleme' } }); }
+    catch(e){ toast('✕ Önizleme: ' + e.message,'err',6000); return null; }
+    const l = hamDiz(j.linkler).map(hamDuz).find(x => x.clipId === id);
+    if (!l || !hamLinkGecerli(l.url)){ const y = hamDiz(j.yok).map(hamDuz)[0]; toast('Önizleme yok: ' + (y ? (HAM_RED[y.neden] || String(y.neden || '').slice(0, 40)) : 'geçersiz yanıt'),'warn',6000); return null; }
+    const t = document.createElement('div');
+    // Önizleme ('o') linki son_alma yazmaz: oynatıcının İndir düğmesi ve sağ tık "farklı kaydet" kapalı, yoksa dosya
+    // kayıtsız çıkardı. DevTools ile atlatmayı engellemez → Faz D son_alma'yı yalnız ipucu sayar (asıl kayıt: elle kullandım).
+    t.innerHTML = '<video controls controlslist="nodownload noremoteplayback" disablepictureinpicture disableremoteplayback oncontextmenu="return false" preload="metadata" playsinline src="' + guvenliUrl(l.url) + '" style="width:90px;height:160px;border-radius:4px;background:#000"></video>';
+    HAML.oynat.set(id, t.firstChild);
+    hamListeCiz();
+    return true;
+  });
+}
+function hamOnizleKapat(id, cizme){
+  const v = HAML.oynat.get(id); HAML.oynat.delete(id);
+  if (v){ try { v.pause(); v.removeAttribute('src'); v.load(); } catch(e){} v.remove(); }
+  if (!cizme) hamListeCiz();
+}
+
+// ── Link / indir / metin ────────────────────────────────────────────────
+// İndirme linkleri tıklanabilir liste olur: onay + await /imza sonrası kodla açılan pencere açılır pencere engeline
+// takılıyordu (bir tıklama = bir pencere; 20 klipte en çok 1 iner) ama Worker hepsine son_alma yazıyordu. Her link ayrı
+// kullanıcı tıklamasıyla iner. Linkler yalnız bellekte ve ekranda; Worker "attachment" döner, sayfa değişmez.
+function hamIndirHTML(){
+  const l = hamDiz(HAML.indir).filter(x => hamLinkGecerli(x.url));
+  if (!l.length) return '';
+  return '<div style="font-size:12px;margin:6px 0;border:1px dashed var(--brd);border-radius:6px;padding:6px 8px"><b>⬇ İndirme linkleri</b> <span style="color:var(--mt)">— her birine tıkla (1 saat geçerli; ' + l.length + ' klip)</span>'
+    + ' <button class="btn bg bsm" style="padding:0 6px;font-size:10.5px" onclick="hamIndirKapat()">✕</button>'
+    + l.map(x => '<div>• <a data-ham-indir href="' + guvenliUrl(x.url) + '" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">' + esc0(hamKisa(x.ad, 70)) + '</a></div>').join('') + '</div>';
+}
+function hamIndirKapat(){ HAML.indir = []; hamListeCiz(); }
+async function hamPanoya(metin){
+  try { await navigator.clipboard.writeText(metin); return true; } catch(e){ return false; }
+}
+// Onay metni: tek hesap kuralı (her klip), bilinmeyen yayın durumu, ONAYSIZ dosya adı
+function hamKullanimMetni(klipler, amac){
+  const eksik = hamKaynakEksik(), sat = klipler.slice(0, 20).map(k => {
+    const c = hamCipler(k, eksik), kul = HAM_CIP_PLAT.filter(p => c[p].d === 'cikti' || c[p].d === 'planli').map(p => hamPlatAd(p) + ' (' + (c[p].kim.join(', ') || '?') + ', ' + HAM_CIP[c[p].d][0] + ')');
+    return '• ' + hamKisa(k.baslik || k.clipId, 50) + ': ' + (kul.length ? 'zaten ' + kul.join(', ') : 'çıktığı platform bilinmiyor/yok');
+  });
+  const bil = hamBilinmeyen(klipler), onaysiz = klipler.filter(k => hamN(k.kulup_onay) !== 1).length;
+  return (amac === 'indir' ? klipler.length + ' klip indirilecek.' : amac === 'link' ? klipler.length + ' klip için ' + (HAML.saat === 168 ? '7 günlük' : '24 saatlik') + ' link alınacak (panoya kopyalanır, hiçbir yere kaydedilmez).' : 'Metin kopyalanacak.')
+    + '\n\n' + HAM_TEK_HESAP + '\n' + sat.join('\n')
+    + (bil.length ? '\n\n⚠ Yayın durumu tam bilinmiyor:\n- ' + bil.slice(0, 6).join('\n- ') + '\nEksik platformu kesin bilmeden yükleme yapma.' : '')
+    + (amac === 'indir' && onaysiz ? '\n\n⚠ ' + onaysiz + ' klip kulüp ONAYSIZ: dosya adı ONAYSIZ_ ile başlar.' : '')
+    + '\n\n' + HAM_BANTSIZ;
+}
+function hamTopluLink(amac, idler){
+  idler = [...new Set(hamDiz(idler && idler.length ? idler : [...HAML.secili]).map(String))].filter(x => HAM_CLIP_RE.test(x));
+  if (!idler.length){ toast('Önce klip seç','warn'); return null; }
+  if (idler.length > HAM_TOPLU_TAVAN){ toast('Bir seferde en çok ' + HAM_TOPLU_TAVAN + ' klip (seçili ' + idler.length + ')','warn',6000); return null; }
+  amac = amac === 'indir' ? 'indir' : 'link';
+  const klipler = idler.map(id => hamKlipBul(id) || { clipId:id });
+  if (!confirm(hamKullanimMetni(klipler, amac))) return null;
+  return hamIslem(async () => {
+    const saat = amac === 'indir' ? 1 : HAML.saat === 168 ? 168 : 24;
+    let j; try { j = await hamApi('/imza', { yontem:'POST', govde:{ clipIdler:idler, saat, amac } }); }
+    catch(e){ toast('✕ Link alınamadı: ' + e.message,'err',8000); return null; }
+    const linkler = hamDiz(j.linkler).map(hamDuz).filter(x => hamLinkGecerli(x.url)), yok = hamDiz(j.yok).map(hamDuz);
+    let pano = true;
+    const ad = id => hamKisa((hamKlipBul(id) || {}).baslik || id, 50);
+    if (amac === 'indir') HAML.indir = linkler.map(x => ({ clipId:String(x.clipId), url:x.url, ad:ad(String(x.clipId || '')) }));
+    else if (linkler.length) pano = await hamPanoya(linkler.map(x => x.url).join('\n'));
+    HAML.mesaj = yok.length ? 'Verilmeyen ' + yok.length + ' klip:\n' + yok.slice(0, 20).map(y => '• ' + ad(String(y.clipId || '')) + ': ' + (HAM_RED[y.neden] || 'durum: ' + String(y.neden || '?').slice(0, 30))).join('\n') : '';
+    if (!pano) HAML.mesaj = (HAML.mesaj ? HAML.mesaj + '\n' : '') + 'Panoya kopyalanamadı (tarayıcı izin vermedi): linkler gösterilmez/kaydedilmez — yeniden dene.';
+    toast(amac === 'indir' ? (linkler.length ? '⬇ ' + linkler.length + ' indirme linki hazır: listede her birine tıkla' : '⬇ İndirilecek link yok') : (pano ? '🔗 ' + linkler.length + ' link panoya kopyalandı (' + (saat === 168 ? '7 gün' : '24 saat') + ')' : '✕ Panoya kopyalanamadı'), linkler.length && pano ? 'ok' : 'warn', 6000);
+    addLog('info','sistem','Ham klip: ' + linkler.length + (amac === 'indir' ? ' indirme' : ' link (' + saat + ' saat)') + (yok.length ? ', ' + yok.length + ' verilmedi' : ''));
+    linkler.forEach(x => { const k = hamKlipBul(String(x.clipId)); if (k){ k.son_alma = Date.now(); k.son_amac = amac; } });
+    hamListeCiz();
+    return { linkler:linkler.length, yok:yok.length };
+  });
+}
+async function hamMetinKopyala(id){
+  const k = hamKlipBul(id); if (!k) return null;
+  const bil = hamBilinmeyen([k]);
+  if (bil.length && !confirm(hamKullanimMetni([k], 'metin'))) return null;
+  return hamIslem(async () => {
+    let j; try { j = await hamApi('/liste?id=' + encodeURIComponent(id)); } catch(e){ toast('✕ Metin alınamadı: ' + e.message,'err',6000); return null; }
+    const x = hamDuz(j.klip), p = HAML.metinPlat, baslik = String(x.baslik || k.baslik || '').trim(), ac = String(x.aciklama || '').trim();
+    const et = hamEtiketler(x.hashtag || k.hashtag, HAM_ETIKET_TAVAN[p] || 15);
+    const metin = [baslik, ac && ac !== baslik ? ac : '', et.join(' ')].filter(Boolean).join('\n\n');
+    const ok = await hamPanoya(metin);
+    toast(ok ? '📋 Metin kopyalandı (' + hamPlatAd(p) + ', ' + et.length + ' hashtag) · ⚠ ' + HAM_BANTSIZ : '✕ Panoya kopyalanamadı', ok ? 'ok' : 'warn', 8000);
+    return ok ? metin : null;
+  });
+}
+
+// ── Elle kullanım (POST /yayin): gerçeği kaydeder; kısıtlı hücre engellenmez ama uyarılır ──
+async function hamElleKaydet(id){
+  const k = hamKlipBul(id); if (!k) return null;
+  const f = hamDuz(HAML.form[id]), p = HAM_CIP_PLAT.includes(f.platform) ? f.platform : (HAM_CIP_PLAT.includes(HAML.suz.eksik) ? HAML.suz.eksik : 'instagram');
+  const profil = hamElleProfil(k, f), link = String(f.link || '').trim();
+  if (!profil){ toast(hamElleKulup(k) ? 'Profil seç' : 'Profil seç: kulüp onaylı değil, varsayılan profil yok','warn',6000); return null; }
+  // Worker /yayin gönderi linkini saklamaz, notu'daki adresi de siler (temiz): nota yalnız YOL yazılır, alan adı platformdan bellidir
+  let yol = '';
+  if (link){
+    let u = null; try { u = new URL(link); } catch(e){}
+    if (!u || u.protocol !== 'https:' || u.username || u.password || !HAM_PLAT_ALAN[p].test(u.hostname) || u.pathname.length < 3){ toast('Gönderi linki https:// ile başlayan bir ' + hamPlatAd(p) + ' adresi olmalı','warn'); return null; }
+    yol = (u.pathname + (u.searchParams.get('v') ? '?v=' + u.searchParams.get('v') : '')).replace(/[^\w\-./?=@%~]/g, '').slice(0, 200);
+  }
+  const d = hamDurumGuvenli(profil, p), c = hamCipler(k)[p], uy = [];
+  if (d === 'kisitli' || d === 'acilmadi') uy.push('⚠ ' + profil + ' · ' + hamPlatAd(p) + ' hesabı "' + HAM_DURUM[d].ad + '" işaretli (hesap kısıtlı işaretli). Bu kayıt yalnız gerçekte olanı yazar; hesap durumu değişmez.');
+  if ((c.d === 'cikti' || c.d === 'planli') && !c.kim.some(x => x.indexOf(profil) === 0)) uy.push('⚠ Bu klip ' + hamPlatAd(p) + '\'da zaten görünüyor: ' + c.kim.join(', ') + '. ' + HAM_TEK_HESAP);
+  if (uy.length && !confirm(uy.join('\n\n') + '\n\nKayıt yine de yazılsın mı?')) return null;
+  return hamIslem(async () => {
+    try { await hamApi('/yayin', { yontem:'POST', govde:{ clipId:id, platform:p, profil } }); }
+    catch(e){
+      if (e.kod === 'kopya'){ const v = hamDuz(e.veri); toast('Kaydedilmedi: bu klip ' + hamPlatAd(p) + '\'da zaten "' + hamKisa(v.profil || '?', 40) + '" hesabında kullanıldı' + (hamT(v.ts) ? ' (' + hamZamanMetni(v.ts) + ')' : '') + '. Aynı klip aynı platformda ikinci bir hesapta kullanılmaz.','warn',10000); return null; }
+      toast('✕ Kaydedilemedi: ' + e.message,'err',8000); return null;
+    }
+    // Gönderi yolu klibin notuna eklenir (insan alanı, insan tıklaması)
+    if (yol){
+      const notu = ((k.notu ? String(k.notu) + '\n' : '') + 'elle: ' + p + ' · ' + profil + ' · gönderi yolu ' + yol).slice(-500);
+      try { await hamApi('/onay', { yontem:'POST', govde:{ kayitlar:[{ clipId:id, notu }] } }); k.notu = notu; }
+      catch(e){ toast('Kayıt yazıldı ama gönderi linki nota eklenemedi: ' + e.message,'warn',8000); }
+    }
+    HAML.acik[id] = ''; delete HAML.form[id];
+    toast('✓ Kaydedildi: ' + hamPlatAd(p) + ' · ' + profil,'ok',4000);
+    addLog('info','sistem','Ham klip elle kullanıldı olarak kaydedildi: ' + id + ' → ' + p + ' · ' + profil);
+    hamKlipYerel([id], x => { x.yayin = hamDiz(x.yayin).concat([{ platform:p, profil, kaynak:'elle', ts:Date.now() }]); });
+    return true;
+  });
+}
+// İşlem sonrası TAM yeniden yükleme, "Daha fazla yükle" ile açılmış sayfaları ve seçimi atıyordu: yalnız etkilenen
+// kart bellekte güncellenir, süzgece artık uymayan kart listeden çıkar. Worker'ın kesin durumu sonraki Yenile'de gelir.
+function hamKlipYerel(idler, f){
+  const s = new Set(idler.map(String));
+  HAML.klipler.forEach(k => { if (s.has(k.clipId)) f(k); });
+  HAML.klipler = HAML.klipler.filter(hamSuzUyar);
+  const ids = new Set(HAML.klipler.map(k => k.clipId));
+  HAML.secili.forEach(id => { if (!ids.has(id)) HAML.secili.delete(id); });
+  HAML.oynat.forEach((v, id) => { if (!ids.has(id)) hamOnizleKapat(id, true); });
+  hamListeCiz();
+}
+// Yerel güncelleme sonrası kart hâlâ Worker süzgecine (durum, eksik=) uyar mı (worker.js liste() ile aynı anlam)
+function hamSuzUyar(k){
+  const s = HAML.suz, d = s.durum || 'hazir';
+  if (d === 'acik' ? !['bekliyor','hd_yok','hata','indiriliyor'].includes(k.durum) : d !== 'hepsi' && k.durum !== d) return false;
+  if (HAM_CIP_PLAT.includes(s.eksik) && hamDiz(k.yayin).concat(hamDiz(k.gecmis)).some(y => hamDuz(y).platform === s.eksik)) return false;
+  return true;
+}
+function hamElleIptal(id, p, profil){
+  if (!HAM_CIP_PLAT.includes(p) || !profil) return null;
+  if (!confirm('"' + profil + ' · ' + hamPlatAd(p) + '" elle kullanım kaydı silinsin mi?\n\nYalnız Worker\'daki kayıt silinir; platformdaki gönderiye dokunulmaz.')) return null;
+  return hamIslem(async () => {
+    try { const j = await hamApi('/yayin', { yontem:'POST', govde:{ clipId:id, platform:p, profil, sil:true } }); toast(hamN(j.silinen) ? 'Kayıt silindi' : 'Silinecek kayıt bulunamadı', hamN(j.silinen) ? 'ok' : 'warn'); }
+    catch(e){ toast('✕ ' + e.message,'err',6000); return null; }
+    hamKlipYerel([id], x => { x.yayin = hamDiz(x.yayin).filter(y => !(hamDuz(y).platform === p && hamDuz(y).profil === profil && hamDuz(y).kaynak === 'elle')); });
+    return true;
+  });
+}
+
+// ── Kulüp ve kaynak onayı (POST /onay: YALNIZ insan tıklaması) ───────────
+function hamKulupOnayla(id){
+  const k = hamKlipBul(id); if (!k) return null;
+  const o = hamOneri(k, hamIndeks()), f = hamDuz(HAML.form[id]);
+  const kulup = HAM_KULUPLER.includes(f.kulup) ? f.kulup : (HAM_KULUPLER.includes(k.kulup) && hamN(k.kulup_onay) === 1 ? k.kulup : o.kulup || (HAM_KULUPLER.includes(k.kulup_oneri) ? k.kulup_oneri : ''));
+  if (!kulup){ toast('Kulüp seç','warn'); return null; }
+  const alt = kulup === o.kulup && HAM_KULUPLER.includes(o.alt) ? o.alt : '';
+  return hamOnayGonder([{ clipId:id, kulup, alt_kulup:alt, kulup_onay:true, onceki:hamOnceki(k) }], 'kulüp onaylandı: ' + HAM_KULUP_AD[kulup]);
+}
+// Ekrandaki (yüklendiği andaki) kulüp kararı: Worker yalnız D1 hâlâ buysa yazar. Bayat listeden toplu/tekil onay,
+// başka tarayıcıda o arada verilmiş insan kulüp kararını sessizce ezmesin (worker.js onay() 'onceki').
+function hamOnceki(k){ return { kulup:HAM_KULUPLER.includes(k.kulup) ? k.kulup : '', alt_kulup:HAM_KULUPLER.includes(k.alt_kulup) ? k.alt_kulup : '', kulup_onay:hamN(k.kulup_onay) === 1 }; }
+async function hamOnayGonder(kayitlar, ad){
+  return hamIslem(async () => {
+    let yazilan = 0; const degismis = new Set();
+    try { for (let i = 0; i < kayitlar.length; i += 100){ const j = await hamApi('/onay', { yontem:'POST', govde:{ kayitlar:kayitlar.slice(i, i + 100) } }); yazilan += hamN(j.yazilan); hamDiz(j.degismis).forEach(x => degismis.add(String(x))); } }
+    catch(e){ toast('✕ Onay yazılamadı: ' + e.message,'err',8000); if (yazilan) hamListeYukle(false); return null; }
+    if (degismis.size){
+      // Başka yerde değişmiş: yazılmadı. Liste tazelenir ki insan güncel kararı görüp yeniden karar versin.
+      toast('⚠ ' + degismis.size + ' klibin kulüp kararı başka bir tarayıcıda değişmiş: YAZILMADI, liste tazelendi — kontrol edip yeniden onayla','warn',10000);
+      addLog('warn','sistem','Ham klip onayı: ' + degismis.size + ' klip başka yerde değişmiş, yazılmadı');
+      kayitlar = kayitlar.filter(x => !degismis.has(String(x.clipId)));
+    }
+    kayitlar.forEach(x => { const k = hamKlipBul(x.clipId); if (!k) return;
+      if (x.kulup !== undefined){ k.kulup = x.kulup; k.alt_kulup = x.alt_kulup || ''; k.kulup_onay = 1; delete HAML.form[x.clipId]; }
+      if (x.kaynak_onay === true) k.kaynak_onay = 1; });
+    if (yazilan || !degismis.size){ toast('✓ ' + ad + ' (' + yazilan + ' klip)','ok',4000); addLog('info','sistem','Ham klip: ' + ad + ' — ' + yazilan + ' klip'); }
+    if (degismis.size) hamListeYukle(false); else hamListeCiz();
+    return yazilan;
+  });
+}
+// Toplu onay yalnız uygun kliplere (hamOneri.toplu); seçim yoksa yüklenen liste. Liste ve sayı onayda.
+function hamTopluOnay(){
+  const ix = hamIndeks(), kaynak = HAML.secili.size ? HAML.klipler.filter(k => HAML.secili.has(k.clipId)) : hamGorunen(ix);
+  const aday = kaynak.filter(k => hamN(k.kulup_onay) !== 1), uygun = [], tek = [];
+  aday.forEach(k => { const o = hamOneri(k, ix); if (o.toplu && o.kulup) uygun.push({ k, o }); else tek.push(k); });
+  if (!uygun.length){ toast('Toplu onaya uygun klip yok' + (tek.length ? ': ' + tek.length + ' klip tek tek onaylanmalı (derbi, çelişki ya da tek kaynaklı öneri)' : ''),'warn',8000); return null; }
+  if (!confirm(uygun.length + ' klibin kulübü toplu onaylanacak:\n\n' + uygun.slice(0, 15).map(x => '• ' + HAM_KULUP_AD[x.o.kulup] + ' — ' + hamKisa(x.k.baslik || x.k.clipId, 60)).join('\n')
+    + (uygun.length > 15 ? '\n… ve ' + (uygun.length - 15) + ' klip daha' : '') + (tek.length ? '\n\n' + tek.length + ' klip uygun değil (derbi, çelişki ya da tek kaynaklı öneri): tek tek onayla.' : '')
+    + '\n\nYalnız gönderim kategorisi ile klip metninin AYNI kulübü gösterdiği klipler.')) return null;
+  return hamOnayGonder(uygun.map(x => ({ clipId:x.k.clipId, kulup:x.o.kulup, alt_kulup:'', kulup_onay:true, onceki:hamOnceki(x.k) })), 'toplu kulüp onayı');
+}
+// Karantina: yalnız tek tek, kaynak başlığı ve kanal gösterilerek
+function hamKaynakOnayla(id){
+  const k = hamKlipBul(id); if (!k) return null;
+  if (!confirm('Kaynağı ONAYLA (karantinadan çıkar)\n\nKaynak video: ' + hamKisa(k.videoBaslik || k.projeBaslik || '?', 120) + '\nKanal: ' + hamKisa(k.kanalAd || k.kanalId || 'çözülemedi', 80)
+    + '\nKlip: ' + hamKisa(k.baslik || id, 80) + '\n\nKanal denetimi gömülü yayın görüntüsünü yakalamaz: izinli bir kanalın içinde yayın hakkı sahibinin görüntüsü olabilir. Videoyu izleyip emin ol.\n\nOnaylanınca link ve indirme açılır.')) return null;
+  return hamOnayGonder([{ clipId:id, kaynak_onay:true }], 'kaynak onaylandı');
+}
+
+// ── Çöp: YALNIZ proje bazında (kaynak başlığı + klip sayısı onayda) ya da tek klip. TOPLU ÇÖP YOK. ──
+async function hamProjeKlipleri(pid){
+  const l = []; let im = '';
+  for (let i = 0; i < 4; i++){
+    const j = await hamApi('/liste?proje=' + encodeURIComponent(pid) + '&durum=hepsi&adet=50' + (im ? '&imlec=' + encodeURIComponent(im) : ''));
+    if (!Array.isArray(j.klipler)) throw hamHata('json');
+    l.push(...j.klipler.map(hamDuz).filter(k => HAM_CLIP_RE.test(String(k.clipId || '')) && k.projeId === pid));
+    if (!j.imlec || j.imlec === im) break; im = String(j.imlec);
+  }
+  return l;
+}
+async function hamCopGonder(idler, govde){
+  let adet = 0; const yok = [];
+  for (let i = 0; i < idler.length; i += 50){
+    const j = await hamApi('/cop', { yontem:'POST', govde:Object.assign({ clipIdler:idler.slice(i, i + 50) }, govde) });
+    adet += hamN(j.adet); yok.push(...hamDiz(j.yok).map(hamDuz));
+  }
+  return { adet, yok };
+}
+// Çöp / geri al sonrası kart yerelde (worker.js cop() ile aynı geçiş; düşmüş projede 'kacti' sonraki Yenile'de görünür)
+function hamCopYerel(idler, r, geri){
+  const red = new Set(hamDiz(r && r.yok).map(y => String(hamDuz(y).clipId || '')));
+  hamKlipYerel(idler.filter(id => !red.has(String(id))), k => {
+    if (geri){ k.durum = hamN(k.boyut) > 0 ? 'hazir' : 'bekliyor'; k.cop_neden = ''; }
+    else if (HAM_CANLI.includes(k.durum)){ k.durum = 'cop'; k.cop_neden = 'elle'; }
+  });
+}
+function hamKlipCop(id){
+  const k = hamKlipBul(id); if (!k) return null;
+  if (!confirm('Bu klip çöpe alınacak:\n\n' + hamKisa(k.baslik || id, 100) + '\nKaynak: ' + hamKisa(k.videoBaslik || k.projeBaslik || '?', 100) + '\n\nLinki hemen ölür; 14 gün içinde geri alınabilir, sonra kalıcı silinir.')) return null;
+  return hamIslem(async () => {
+    let r; try { r = await hamCopGonder([id], { neden:'tek klip' }); toast('🗑 ' + r.adet + ' klip çöpe alındı (14 gün geri alınabilir)','ok',5000); addLog('info','sistem','Ham klip çöpe alındı: ' + id); }
+    catch(e){ toast('✕ ' + e.message,'err',6000); return null; }
+    hamCopYerel([id], r, false);
+    return true;
+  });
+}
+function hamProjeCop(pid){
+  if (!HAM_PID_RE.test(String(pid || ''))) return null;
+  return hamIslem(async () => {
+    let l; try { l = await hamProjeKlipleri(pid); } catch(e){ toast('✕ Projenin klipleri okunamadı: ' + e.message,'err',6000); return null; }
+    const aday = l.filter(k => HAM_CANLI.includes(k.durum)), k0 = aday[0] || l[0] || {};
+    if (!aday.length){ toast('Bu projede çöpe alınacak klip yok','warn'); return null; }
+    if (!confirm('PROJENİN ' + aday.length + ' klibi çöpe alınacak.\n\nKaynak video: ' + hamKisa(k0.videoBaslik || k0.projeBaslik || pid, 120) + '\nKanal: ' + hamKisa(k0.kanalAd || '?', 60)
+      + '\nKlip sayısı: ' + aday.length + '\n\nLinkleri hemen ölür; 14 gün içinde geri alınabilir, sonra kalıcı silinir.')) return null;
+    let r; try { r = await hamCopGonder(aday.map(k => k.clipId), { neden:'proje' }); } catch(e){ toast('✕ ' + e.message,'err',6000); hamListeYukle(false); return null; }
+    toast('🗑 ' + r.adet + ' klip çöpe alındı (proje, 14 gün geri alınabilir)','ok',6000);
+    addLog('info','sistem','Ham proje çöpe alındı: ' + pid + ' — ' + r.adet + ' klip');
+    hamCopYerel(aday.map(k => k.clipId), r, false);
+    return r.adet;
+  });
+}
+function hamCopGeri(idler){
+  idler = hamDiz(idler).map(String).filter(x => HAM_CLIP_RE.test(x));
+  if (!idler.length) return null;
+  return hamIslem(async () => {
+    let r; try { r = await hamCopGonder(idler, { geri:true }); } catch(e){ toast('✕ ' + e.message,'err',6000); return null; }
+    HAML.mesaj = r.yok.length ? 'Geri alınamayan ' + r.yok.length + ' klip: ' + r.yok.slice(0, 10).map(y => (HAM_RED[y.neden] || String(y.neden || '?').slice(0, 30))).join(', ') : '';
+    toast('↩ ' + r.adet + ' klip geri alındı','ok',5000);
+    hamCopYerel(idler, r, true);
+    return r.adet;
+  });
+}
+function hamProjeGeri(pid){
+  if (!HAM_PID_RE.test(String(pid || ''))) return null;
+  return hamIslem(async () => {
+    let l; try { l = await hamProjeKlipleri(pid); } catch(e){ toast('✕ ' + e.message,'err',6000); return null; }
+    const ids = l.filter(k => k.durum === 'cop').map(k => k.clipId);
+    if (!ids.length){ toast('Bu projede çöpte klip yok','warn'); return null; }
+    if (!confirm('Projenin çöpteki ' + ids.length + ' klibi geri alınsın mı?\n\nKaynak: ' + hamKisa((l[0] || {}).videoBaslik || (l[0] || {}).projeBaslik || pid, 120))) return null;
+    let r; try { r = await hamCopGonder(ids, { geri:true }); } catch(e){ toast('✕ ' + e.message,'err',6000); return null; }
+    toast('↩ ' + r.adet + ' klip geri alındı','ok',5000);
+    hamCopYerel(ids, r, true);
+    return r.adet;
+  });
+}
+
+// ── Üst veri turu: yalnız bu sayfa açıkken, en çok 10 dakikada bir, yalnız DEĞİŞEN. İnsan alanı GÖNDERİLMEZ. ──
+function hamUstTur(){
+  const s = document.getElementById('page-hamarsiv');
+  if (!hamHazirMi() || !s || !s.classList.contains('active') || document.hidden || bayatDongu()) return Promise.resolve('atlandi');
+  if (HAML.ustSoz) return HAML.ustSoz;
+  if (Date.now() - HAML.ustT < HAM_UST_ARALIK) return Promise.resolve('erken');
+  HAML.ustT = Date.now();
+  const nesil = HAML.nesil;
+  HAML.ustSoz = hamUstKos(nesil).catch(e => { console.warn('[HAM] üst veri turu:', e.message); return 'hata'; }).finally(() => { HAML.ustSoz = null; });
+  return HAML.ustSoz;
+}
+async function hamUstKos(nesil){
+  const satir = []; let im = '';
+  for (let i = 0; i < HAM_UST_SAYFA; i++){
+    // Yalnız HAZIR klipler: durum=hepsi'nin dizini yok (bütün klip tablosu taranıp sıralanıyordu, 10 dk'da 4 kez);
+    // durum=hazir ix_klip_liste ile yalnız istenen satırları okur. Öneri/karar zaten hazır klipte kullanılır.
+    const j = await hamApi('/liste?durum=hazir&adet=50' + (im ? '&imlec=' + encodeURIComponent(im) : ''));
+    if (nesil !== HAML.nesil) return 'iptal';
+    if (!Array.isArray(j.klipler)) throw hamHata('json');
+    satir.push(...j.klipler.map(hamDuz).filter(k => HAM_CLIP_RE.test(String(k.clipId || ''))));
+    if (!j.imlec || j.imlec === im) break; im = String(j.imlec);
+  }
+  if (HAML.bildirSoz) await HAML.bildirSoz;   // süren defter bildirimi bitsin: aynı yayın iki kez gitmesin
+  HAML.sf.clear();                         // sözlük / kanal hafızası değişmiş olabilir
+  const g = hamUstGovde(satir, hamIndeks());
+  let n = 0;
+  for (; n < 5; n++){                      // worker.js ust(): klipler/projeler ≤100, gecmis ≤200
+    const kl = g.klipler.slice(n * 100, n * 100 + 100), pr = g.projeler.slice(n * 100, n * 100 + 100), ge = g.gecmis.slice(n * 200, n * 200 + 200);
+    if (!kl.length && !pr.length && !ge.length) break;
+    await hamApi('/ust', { yontem:'POST', govde:{ klipler:kl.map(x => x.g), projeler:pr.map(x => x.g), gecmis:ge.map(x => x.g) } });
+    if (nesil !== HAML.nesil) return 'iptal';
+    ge.forEach(x => HAML.bildirilen.add(x.a));
+  }
+  // Hepsi gitti: değerlendirilen her kaydın izi alınır, sonraki turda yalnız DEĞİŞEN gider
+  Object.assign(HAML.ustImza, g.imzalar);
+  return n ? 'gonderildi' : 'degisiklik-yok';
+}
+// Alan adları ve sınırlar worker.js ust() işlevinden. Onay alanları (kulup, alt_kulup, kulup_onay, kaynak_onay, notu) YOK.
+function hamUstGovde(satir, ix){
+  const sozluk = String((typeof FUTBOL_SOZLUK !== 'undefined' && FUTBOL_SOZLUK && FUTBOL_SOZLUK.surum) || '').slice(0, 30);
+  const klipler = [], projeler = [], P = new Map(), imzalar = {};
+  satir.forEach(k => {
+    const id = k.clipId, o = hamOneri(k, ix), kat = o.insan.join(',').slice(0, 30), x = { clipId:id };
+    const ur = (ix.sheetKlip.get(id) || []).slice(0, 20).map(r => ({ profil:r.profil, kategori:hamKatlar(r.kategori).join(',').slice(0, 30), ts:r.ts }));
+    let fark = false;
+    if (o.karar && o.karar !== k.karar){ x.karar = o.karar.slice(0, 20); fark = true; }
+    // Sheet1 okunmadıysa (insan kaynağı eksik) dolu öneri zayıf bir öneriyle ezilmez
+    if (o.kulup && (o.kulup !== k.kulup_oneri || (o.alt || '') !== (k.alt_oneri || '')) && (ix.sheetVar || !k.kulup_oneri)){ x.kulup_oneri = o.kulup; x.alt_oneri = (o.alt || '').slice(0, 60); fark = true; }
+    if (kat && kat !== k.kategori){ x.kategori = kat; fark = true; }
+    const imza = JSON.stringify([o.karar, o.kulup, o.alt, kat, sozluk, ur]), a = 'k:' + id;
+    if (hamOz(HAML.ustImza, a) !== undefined && HAML.ustImza[a] !== imza) fark = true;
+    imzalar[a] = imza;
+    if (fark){ x.sozluk = sozluk; if (ur.length) x.uretim = ur; if (x.kulup_oneri === undefined && o.kulup && (ix.sheetVar || !k.kulup_oneri)){ x.kulup_oneri = o.kulup; x.alt_oneri = (o.alt || '').slice(0, 60); } klipler.push({ g:x, a, imza }); }
+    if (!P.has(k.projeId)) P.set(k.projeId, { k, insan:new Set(), oneri:o });
+    o.insan.forEach(c => P.get(k.projeId).insan.add(c));
+  });
+  const projeBul = (pid, k, insan, o) => {
+    // op_sent_log kaynak videoyla eşleşir: URL-Takip ipucu, yoksa OpusClip'in verdiği video
+    const u = ix.ut.get(pid), vid = u && u.vid, sv = vid || [k.videoId, k.videoIpucu].find(x => HAM_VID_RE.test(String(x || ''))) || '';
+    const sm = sv ? hamKatlar(hamDuz(hamOz(ix.sent, 'yt:' + sv)).kategori).join(',').slice(0, 30) : '';
+    const g = { projeId:pid }, kar = insan.size ? 'kabul' : o ? o.karar : '', kul = insan.size === 1 ? [...insan][0] : o ? o.pk : '';
+    let fark = false;
+    if (vid && vid !== String(k.videoIpucu || '') && vid !== String(k.videoId || '')){ g.videoId = vid; fark = true; }
+    if (kar && kar !== k.projeKarar){ g.karar = kar.slice(0, 20); fark = true; }
+    if (sm && sm !== k.projeKategori){ g.kategori = sm; fark = true; }
+    if (kul && kul !== k.projeKulup){ g.kulup_oneri = kul; fark = true; }
+    return { g, fark, imza:JSON.stringify([g.videoId || vid || '', kar, sm, kul]) };
+  };
+  P.forEach((v, pid) => {
+    if (!HAM_PID_RE.test(String(pid || ''))) return;
+    const r = projeBul(pid, v.k, v.insan, v.oneri), a = 'p:' + pid;
+    if (r.fark || (hamOz(HAML.ustImza, a) !== undefined && HAML.ustImza[a] !== r.imza)) projeler.push({ g:r.g, a, imza:r.imza });
+    imzalar[a] = r.imza;
+  });
+  // Arşivde kaydı görünmeyen futbol dönemi URL-Takip projeleri: liste ucu kapanırsa yedek keşif (oturumda bir kez).
+  // Futbol öncesi satır gönderilmez: Worker her yeni proje için OpusClip'e istek atar.
+  ix.ut.forEach((u, pid) => {
+    if (P.has(pid) || u.ts < FUTBOL_GECIS_TS || hamOz(HAML.ustImza, 'p:' + pid) !== undefined || projeler.length >= 200) return;
+    const r = projeBul(pid, {}, new Set(), null);
+    projeler.push({ g:r.g, a:'p:' + pid, imza:r.imza }); imzalar['p:' + pid] = r.imza;
+  });
+  return { klipler, projeler, imzalar, gecmis:hamGecmisFark(satir).map(x => ({ g:{ clipId:x.clipId, profil:x.profil, platform:x.platform, ts:x.ts, kaynak:x.kaynak }, a:x._a })) };
+}
+
+// ── Galeri: 🗄 rozeti (son okunan veriden; proje başına TEK /liste?proje= isteği) ve "Ham Arşivle" ──
+function hamGaleriGerekli(){
+  const pid = String((typeof OPC !== 'undefined' && OPC.currentProjectId) || '');
+  if (!hamHazirMi() || !HAM_PID_RE.test(pid)) return;
+  const g = HAML.galeri, simdi = Date.now();
+  if ((g.pid === pid && simdi - g.t < HAM_GALERI_ARALIK) || HAML.galeriSoz === pid || simdi - hamN(HAML.galeriDeneme[pid]) < HAM_GALERI_ARALIK) return;
+  HAML.galeriDeneme[pid] = simdi; HAML.galeriSoz = pid;
+  const nesil = HAML.nesil;
+  hamApi('/liste?proje=' + encodeURIComponent(pid) + '&durum=hepsi&adet=50').then(j => {
+    // Başka projeye geçildiyse geç yanıt saklanmaz: o projenin rozetini ezer ve 5 dk boyunca rozetsiz bırakırdı
+    if (nesil !== HAML.nesil || OPC.currentProjectId !== pid) return;
+    if (!Array.isArray(j.klipler)) throw hamHata('json');
+    HAML.galeri = { pid, t:Date.now(), m:new Map(j.klipler.map(hamDuz).filter(k => HAM_CLIP_RE.test(String(k.clipId || ''))).map(k => [k.clipId, k])), kirpik:!!j.imlec, proje:j.proje ? hamDuz(j.proje) : null };
+    if (OPC.currentProjectId === pid) opcRenderClips();
+  }).catch(e => console.warn('[HAM] Galeri rozeti:', e.message)).finally(() => { if (HAML.galeriSoz === pid) HAML.galeriSoz = ''; });
+}
+function hamGaleriRozet(id){
+  if (!hamHazirMi()) return '';
+  const g = HAML.galeri, cid = String(id || '');
+  if (!g.m || g.pid !== pdProjeKimligi(cid)) return '';
+  const x = g.m.get(cid);
+  const st = (ad, renk, ip) => '<span class="ham-rozet" title="' + esc0(ip) + '" style="position:absolute;left:6px;bottom:6px;z-index:4;background:rgba(0,0,0,.85);color:' + renk + ';font-size:11px;font-weight:600;padding:2px 6px;border-radius:4px">🗄 ' + esc0(ad) + '</span>';
+  if (!x){
+    // Klip satırı yoksa nedeni proje durumundan (Worker /liste?proje= 'proje'): ENGEL ve futbol öncesi projede klip satırı
+    // hiç açılmaz; "Ham Arşivle ile eklenebilir" demek operatörü boşuna uğraştırırdı.
+    const p = hamDuz(g.proje);
+    if (p.durum === 'engel' || p.kaynakDurum === 'engel' || hamN(p.engelCanli)) return st('engel', 'var(--er)', 'Yayın hakkı sahibi (ENGEL) kaynak: arşive alınmaz · okuma ' + hamZamanMetni(g.t));
+    if (p.durum === 'eski') return st('futbol öncesi', 'var(--mt)', 'Futbol başlangıcından önceki proje: arşive alınmaz · okuma ' + hamZamanMetni(g.t));
+    return g.kirpik ? '' : st('arşivde yok', 'var(--mt)', 'Ham arşivde kaydı yok (Ham Arşivle ile kuyruğa eklenebilir) · okuma ' + hamZamanMetni(g.t));
+  }
+  const ip = 'Ham arşiv · okuma ' + hamZamanMetni(g.t);
+  if (hamN(x.engelCanli) || x.projeDurum === 'engel' || x.kaynakDurum === 'engel' || (x.durum === 'cop' && x.cop_neden === 'engel')) return st('engel', 'var(--er)', 'Yayın hakkı sahibi (ENGEL) kaynak · ' + ip);
+  if (x.durum === 'hazir') return st('arşivde', 'var(--ok)', ip);
+  if (x.durum === 'hd_yok') return st('HD yok', '#f5a623', 'OpusClip HD üretmedi: OpusClip web\'de Export\'a bas · ' + ip);
+  if (['bekliyor','indiriliyor','hata'].includes(x.durum)) return st('kuyrukta', 'var(--acc)', ip);
+  return st(HAM_RED[x.durum] || String(x.durum || '?').slice(0, 20), 'var(--mt)', ip);
+}
+function hamGaleriYaz(m){ const e = document.getElementById('opc-ham-res'); if (e){ e.textContent = m; e.style.display = m ? '' : 'none'; } }
+// HD yok klibi: OpusClip'te Export'tan sonra yoklama takvimini (24s/72s/bitiş−5g/bitiş−2g) beklemeden kuyruğun başına
+// (/arsivle: yalnız oncelik=1, indirme cron turunda). Yayın yapmaz.
+function hamHdYeniden(id){
+  if (!HAM_CLIP_RE.test(String(id || ''))) return null;
+  return hamIslem(async () => {
+    let j; try { j = await hamApi('/arsivle', { yontem:'POST', govde:{ clipIdler:[id] } }); } catch(e){ toast('✕ ' + e.message,'err',6000); return null; }
+    const x = hamDuz(hamDiz(j.sonuc)[0]);
+    toast(x.durum === 'kuyrukta' ? '↻ Kuyruğun başına alındı: sonraki cron turunda (5 dk) yeniden denenir' : 'Kuyruğa alınmadı: ' + (HAM_RED[x.neden] || HAM_RED[x.durum] || String(x.neden || x.durum || '?').slice(0, 40)), x.durum === 'kuyrukta' ? 'ok' : 'warn', 7000);
+    addLog('info','sistem','Ham klip HD yok → yeniden kuyruğa: ' + id + ' (' + String(x.durum || '?').slice(0, 20) + ')');
+    return x.durum || null;
+  });
+}
+function hamGaleriProjeAc(pid){
+  if (!HAM_PID_RE.test(String(pid || ''))) return null;
+  goUretim('opusclip', 'opusclip');
+  setTimeout(() => { try { opcOpenProject(pid); } catch(e){ console.warn('[HAM] Galeri:', e.message); } }, 0);
+  return true;
+}
+function hamGaleriArac(){
+  const b = document.getElementById('opc-ham-arsivle'), r = document.getElementById('opc-ham-res'), kur = hamHazirMi();
+  if (b) b.style.display = kur ? '' : 'none';
+  if (r && !kur){ r.textContent = ''; r.style.display = 'none'; }
+}
+// Yalnız kuyruğa ekler (oncelik=1); indirme cron turunda. Sonuç yazılır.
+async function hamGaleriArsivle(){
+  if (!hamHazirMi()) return null;
+  const ids = [...OPC.selectedClips].map(String).filter(x => HAM_CLIP_RE.test(x));
+  if (!ids.length){ toast('Arşivlenecek klip seç','warn'); return null; }
+  if (ids.length > 50){ toast('Bir seferde en çok 50 klip (seçili ' + ids.length + ')','warn',6000); return null; }
+  if (HAML.galeriArsiv) return null;
+  HAML.galeriArsiv = true; hamGaleriYaz('🗄 Ham arşive ekleniyor…');
+  try {
+    const j = await hamApi('/arsivle', { yontem:'POST', govde:{ clipIdler:ids } }), say = {};
+    hamDiz(j.sonuc).map(hamDuz).forEach(x => {
+      const ad = x.neden === 'engel' ? 'ENGEL (alınmaz)' : x.neden === 'futbol_oncesi' ? 'futbol öncesi (alınmaz)' : x.neden === 'copte' ? 'çöpte' : x.durum === 'kuyrukta' ? 'kuyruğa eklendi'
+        : x.durum === 'proje_kuyrukta' || x.neden === 'proje_yeniden_bakilacak' ? 'proje taranacak' : x.durum === 'hazir' ? 'zaten arşivde' : x.durum === 'indiriliyor' ? 'iniyor' : (HAM_RED[x.durum] || String(x.durum || '?').slice(0, 20));
+      say[ad] = (say[ad] || 0) + 1;
+    });
+    const m = Object.keys(say).map(k => say[k] + ' ' + k).join(' · ') || 'sonuç yok';
+    hamGaleriYaz('🗄 Ham arşiv: ' + m + ' — yalnız kuyruğa eklenir, indirme 5 dakikalık cron turunda');
+    addLog('info','sistem','Ham Arşivle (' + ids.length + ' klip): ' + m);
+    HAML.galeri.t = 0; delete HAML.galeriDeneme[String(OPC.currentProjectId || '')];
+    hamGaleriGerekli();
+    return say;
+  } catch(e){ hamGaleriYaz('✕ Ham arşiv: ' + e.message); return null; }
+  finally { HAML.galeriArsiv = false; }
+}
+
+// Sayım kutusu tazelenince yalnız başlık kısmı (kartlar ve önizleme olduğu gibi kalır)
+function hamListeUstCiz(){ const e = document.getElementById('ham-l-ust'); if (!e || !hamHazirMi()) return; try { e.innerHTML = hamListeUstHTML(); } catch(x){ console.warn('[HAM] sayım:', x.message); } }
 
 // ── KAYNAK SAĞLIĞI ─────────────────────────────────────────────────────
 // "Eski short'ları yeniden yayınlayabilir miyim?" sorusunun ÖN ŞARTI: mp4
@@ -13391,7 +15497,7 @@ function updateSVWHDisplay() {
 
 // Sır tutan TÜM alanlar — göster/gizle ve silme bu listeden yürür.
 const SIR_ALANLARI = ['cfg-shkey','cfg-blot','cfg-opus','cfg-opus2','cfg-cobalt',
-                      'ytk-apikey','cfg-n8n-key','cer-gh-pat','str-tw-sec'];
+                      'ytk-apikey','cfg-n8n-key','cer-gh-pat','str-tw-sec','ham-anahtar'];
 
 // Alanlar artık type=password — ekran görüntüsü/ekran paylaşımı sırasında
 // anahtarlar açıkta durmasın diye. Gerektiğinde tek düğmeyle açılıyor.
@@ -13406,13 +15512,16 @@ function sirGoster(){
 function sirlariSil(){
   if (!confirm('Bu tarayıcıdaki TÜM API anahtarları silinecek:\n\n'
              + '• Google Sheets / YouTube · Upload-Post · OpusClip (2 takım)\n'
-             + '• Cobalt · Twitch · n8n webhook anahtarı · GitHub token\n\n'
+             + '• Cobalt · Twitch · n8n webhook anahtarı · GitHub token\n'
+             + '• Ham arşiv Worker anahtarı (HAM_KEY)\n'
+             + '  (verilmiş ham klip linkleri süresi dolana kadar çalışır; hemen öldürmek için Worker\'da HAM_KEY\'i değiştir)\n\n'
              + 'Sheet ID\'leri, limitler ve loglar KALIR.\n'
              + 'Anahtarları sağlayıcı tarafında da iptal etmeyi unutma.\n\nDevam?')) return;
   ['shkey','blot','opus','opus2','cobalt','ytApiKey','n8nKey','n8nKeyAd',
    'twClientId','twSecret','twTok','twTokExp','twTokCid'].forEach(k => { delete S.cfg[k]; });
   localStorage.setItem('op_cfg', JSON.stringify(S.cfg));
   try { CER.ghPat = ''; if (typeof cerYaz === 'function') cerYaz(); } catch(e){ console.warn('[SIR] cerceve:', e.message); }
+  hamAnahtarSil();
   SIR_ALANLARI.forEach(id => { const e=document.getElementById(id); if(e){ e.value=''; e.type='password'; } });
   addLog('ok','sistem','Tüm API anahtarları tarayıcıdan silindi');
   toast('Anahtarlar silindi — sağlayıcı tarafında da iptal et','ok',6000);
@@ -13707,7 +15816,7 @@ const YEDEK_BIRLESTIR = ['op_sent', 'op_sent_log'];
 function yedekTopla(){
   const veri = {};
   for (const k of Object.keys(localStorage)){
-    if (k === SEKME_NABIZ_ANAHTAR) continue;   // anlık gözlem: başka zamana/makineye taşınırsa yanlış duraklatır
+    if (k === SEKME_NABIZ_ANAHTAR || HAM_YEDEK_DISI.includes(k)) continue;   // anlık gözlem: başka zamana/makineye taşınırsa yanlış duraklatır
     if (k.startsWith('op_') || k === 'opus_cerceve') veri[k] = localStorage.getItem(k);
   }
   return veri;
@@ -13716,11 +15825,12 @@ function yedekTopla(){
 function yedekAl(){
   const veri = yedekTopla();
   const n = Object.keys(veri).length;
-  const sirVar = !!veri['op_cfg'] || !!veri['opus_cerceve'];
+  const sirVar = !!veri['op_cfg'] || !!veri['opus_cerceve'] || !!veri[HAM_AYAR_ANAHTAR];
   if (sirVar && !confirm(
       'Yedek dosyası API ANAHTARLARINI da içerir:\n'
     + '  • op_cfg → Sheets/YouTube/Upload-Post/OpusClip/Cobalt/Twitch/webhook anahtarı\n'
-    + '  • opus_cerceve → GitHub token\n\n'
+    + '  • opus_cerceve → GitHub token\n'
+    + '  • op_ham_ayar → ham arşiv Worker adresi ve anahtarı (HAM_KEY)\n\n'
     + 'Yani bu dosya bir parola dosyası gibi saklanmalı — paylaşma, herkese açık\n'
     + 'bir yere koyma.\n\n' + n + ' anahtar indirilecek. Devam?')) return;
   const zaman = new Date();
@@ -13758,6 +15868,7 @@ function yedekYukle(input){
       + 'Anahtar      : ' + anahtarlar.length + surumUyari + '\n'
       + '• ' + birlesecek.join(', ') + ' BİRLEŞTİRİLİR (çift yayın koruması kaybolmasın)\n'
       + (anahtarlar.includes(HAM_HESAP_ANAHTAR) ? '• '+HAM_HESAP_ANAHTAR+' BİRLEŞTİRİLİR (kısıtlı/açılmadı işareti korunur)\n' : '')
+      + (anahtarlar.includes(HAM_AYAR_ANAHTAR) ? '• Ham arşiv bağlantısı: adres yeniden doğrulanmalı (Ham Klipler › Sına)\n' : '')
       + '• Diğer tüm anahtarlar yedektekiyle DEĞİŞTİRİLİR\n'
       + '• Yedekte olmayan anahtarlara dokunulmaz\n\n'
       + 'Ardından sayfa yenilenecek ve Oto Yakala + çerçeve ayarları n8n\'e\n'
@@ -13765,7 +15876,7 @@ function yedekYukle(input){
 
     let yazilan=0, birlestirilen=0, hata=[];
     for (const k of anahtarlar){
-      if (k === SEKME_NABIZ_ANAHTAR) continue;   // eski dosyada varsa diske yazılmasın (yanlış duraklatma)
+      if (k === SEKME_NABIZ_ANAHTAR || HAM_YEDEK_DISI.includes(k)) continue;   // eski dosyada varsa diske yazılmasın (yanlış duraklatma)
       try {
         if (YEDEK_BIRLESTIR.includes(k)) { yedekBirlestirYaz(k, y.veri[k]); birlestirilen++; }
         else if (k === FUTBOL_GOC_T) {
@@ -13775,6 +15886,8 @@ function yedekYukle(input){
           birlestirilen++;
         }
         else if (k === HAM_HESAP_ANAHTAR) { hamHesapYedekBirlestir(y.veri[k]); birlestirilen++; }   // kısıtlayıcı durum korunur
+        else if (k === HAM_AYAR_ANAHTAR) { hamAyarGeriYukle(y.veri[k]); yazilan++; }                // adres yeniden doğrulanana kadar anahtar gitmez
+        else if (k === HAM_YEDEK_ANAHTAR) { hamYedekGeriYukle(y.veri[k]); birlestirilen++; }
         else { localStorage.setItem(k, y.veri[k]); yazilan++; }
       } catch(e){ hata.push(k+': '+e.message); }
     }
@@ -16464,6 +18577,8 @@ const OPC_DURUM_SIRA = { yayinlandi:3, planli:2, basarisiz:1 };
 async function opcDurumHaritasi(){
   if (OPC_DURUM.harita && Date.now()-OPC_DURUM.t < OPC_DURUM_TTL) return OPC_DURUM.harita;
   const h = new Map();
+  // Hata yutulur ama İZİ kalır: Ham Klipler çipi okunamayan kaynakla "yok" demesin
+  OPC_DURUM.hata = '';
   const koy = (profil, platform, baslik, durum, t, hata) => {
     const k = ckAnahtar(profil, platform, baslik);
     if (!k) return;
@@ -16485,14 +18600,14 @@ async function opcDurumHaritasi(){
           x.upload_timestamp||x.uploaded_at||x.created_at||x.timestamp||x.date||'',
           basarili ? '' : String(x.error_message||x.error||''));
     });
-  } catch(e){ console.warn('[OPC] geçmiş okunamadı:', e.message); }
+  } catch(e){ console.warn('[OPC] geçmiş okunamadı:', e.message); OPC_DURUM.hata = 'geçmiş okunamadı: ' + String(e.message || e).slice(0, 120); }
   try {
     const { data } = await upFetchRetry('/uploadposts/schedule');
     const s = Array.isArray(data) ? data : (data.scheduled_posts||data.scheduled||[]);
     s.forEach(x => (x.platforms || (x.platform ? [x.platform] : [])).forEach(z =>
       koy(x.profile_username, z, x.title||x.post_title, 'planli',
           x.scheduled_date||x.scheduledDate||x.scheduled_at||x.date||'', '')));
-  } catch(e){ console.warn('[OPC] takvim okunamadı:', e.message); }
+  } catch(e){ console.warn('[OPC] takvim okunamadı:', e.message); OPC_DURUM.hata = (OPC_DURUM.hata ? OPC_DURUM.hata + ' · ' : '') + 'takvim okunamadı: ' + String(e.message || e).slice(0, 120); }
   OPC_DURUM.t = Date.now(); OPC_DURUM.harita = h;
   return h;
 }
@@ -16535,6 +18650,8 @@ function opcRenderClips() {
   opcUpdateSelCount();
   opcSheetGerekli();
   opcDurumGerekli();
+  hamGaleriArac();          // Ham Worker kurulu değilse düğme ve rozet yok, istek 0
+  hamGaleriGerekli();       // proje başına tek /liste?proje= (kart başına istek yok)
   const yayinHarita = opcYayinHaritasi();
   const durumHarita = OPC_DURUM.harita;      // hazır değilse null → yalnız Sheet1 rozeti
   const processed = opcProcessedIds();
@@ -16562,6 +18679,7 @@ function opcRenderClips() {
         ${previewThumb ? `<img src="${guvenliUrl(previewThumb)}" style="width:100%;height:120px;object-fit:cover;display:block;cursor:zoom-in" onerror="this.style.display='none'" onmouseenter="hoverPrev(event,'${jsStr(previewThumb)}','${jsStr(title||'')}')" onmouseleave="hidePrev()">` : `<div style="width:100%;height:120px;background:linear-gradient(135deg,#0a1628,#162a4a);display:flex;align-items:center;justify-content:center;color:var(--acc);font-size:24px">▶</div>`}
         ${score ? `<span class="opc-score">⭐ ${esc0(score)}</span>` : ''}
         <span class="opc-dur">${esc0(durFmt)}</span>
+        ${hamGaleriRozet(id)}
         ${scrim}
       </div>
       <div style="padding:8px 10px">
@@ -16972,6 +19090,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // sekme kapısı fonksiyonun içinde.
     setTimeout(function(){ ytGorTur().catch(function(){}); }, 40000);
     setInterval(function(){ ytGorTur().catch(function(){}); }, 3600000);
+    // Ham arşiv: hesap durumu (6 saatte bir) ve kaynak listesi karması (günde bir). Worker kurulu değilse istek yok.
+    setTimeout(function(){ hamArkaTur().catch(function(){}); }, 35000);
+    setInterval(function(){ hamArkaTur().catch(function(){}); }, 3600000);
     toggleAutoLog(true);   // acilis — toast yok
     // YENİ: hızlı gönder, servis durumu, rozetler
     try { renderUretimTabs(); } catch(e){}
@@ -17140,6 +19261,13 @@ document.addEventListener('DOMContentLoaded', function() {
       hamHesapOku,hamHesapYaz,hamHesapDurum,hamHesapTara,hamGonderimKapisi,hamNativeKapisi,hamPlatSuz,hamSuz,hamIcerikTs,
       hamEtkinDurum,hamKimlikSuphe,hamKurtar,hamBozukBildir,hamYoksayIsle,hamOneAlTazele,
       hamEsitleEski,hamDoldurEski,hamDoldurSifirla,
+      hamArsivAc,hamFormKirli,hamAnahtarUret,hamAnahtarKopyala,hamAnahtarGoster,hamAyarKaydet,hamBaglantiKaldir,hamSina,hamHazirMi,hamAyarOku,hamApi,
+      hamDurumYenile,hamDurumYukle,hamSimdiTara,hamDurdur,hamTakimAc,hamHostIzin,hamBaslangicDegis,hamKayipGordum,hamUyari,hamZil,hamSayfaCiz,
+      hamHesapEsitle,hamBekleEkle,hamSayYukle,hamKaynakGonderElle,hamKaynakEngelKaldir,hamKaynakEsitle,hamYedekIndir,hamYedekSonIndir,hamYedekTur,
+      hamListeAc,hamListeCiz,hamListeYukle,hamListeDevam,hamListeYenile,hamSuzgec,hamEksikSec,hamYayinDenetle,hamSec,hamSecHepsi,hamSaatSec,hamMetinPlatSec,
+      hamFormYaz,hamElleAc,hamElleKaydet,hamElleIptal,hamOnizle,hamTopluLink,hamMetinKopyala,hamKulupOnayla,hamTopluOnay,hamKaynakOnayla,
+      hamKlipCop,hamProjeCop,hamCopGeri,hamProjeGeri,hamPosterHata,hamUstTur,hamGaleriArsivle,hamGaleriRozet,hamGaleriGerekli,hamListeSifirla,
+      hamAdresGoster,hamHdYeniden,hamGaleriProjeAc,hamIndirKapat,
       ksAc,ksKapat,ksOlc,
       rapVizOlcut,rapKategoriToplamlar,rapVizBilesim,rapRenderPlatToplam,
       rapHareketDenetimi,rapHareketCiz,rapHareketListe,hrkGonder,hrkGonderTumu,hrkListeCiz,hrkKaynakCoz,hrkOpusAra,
@@ -20980,6 +23108,7 @@ async function notifCheck(derin){
     try{ const hd=hdBekleyenler();
       if(hd.length) notifEkle('hesap-degisim','🔁',hd.length+' hesapta değişim tespit edildi',hamHdZilMetni(hamHdOzet(hd)),'platformlar'); else notifSil('hesap-degisim'); }catch(e){}
     try{ hamIsinmaBildir(); }catch(e){}
+    try{ hamZil(); }catch(e){}                        // ağsız: son /durum özetinden
     // YouTube görünürlük: zil DİSKTEN türetilir — başka sekmenin notifKaydet'i op_notif'i bütün
     // yazdığında kayıt 15 dk içinde geri gelir; tur sonrası açılan değişim susturulur.
     try{ ytGorBildir(); }catch(e){}
@@ -22736,6 +24865,7 @@ function acTileClick(target){
   else if (target==='uretim'){ acGo('urltakip'); }
   else if (target==='hesap'){ acGo('platformlar'); }
   else if (target==='cerceve'){ acGo('cerceve'); }
+  else if (target==='hamarsiv'){ acGo('hamarsiv'); }
 }
 // Aksiyon Merkezi: AĞ turu (loadActionCenter) + AĞSIZ çizim (acCiz). notifCheck sonunda acCiz
 // son ağ ölçümüyle yeniden çizer; yerel kutular ve zil sayısı her çizimde yeniden hesaplanır.
@@ -22764,7 +24894,8 @@ function acEkOlc(){
   return [
     { n: say(() => urls.length ? uretimBasarisizlar(urls).length : null), zil:'uretim-basarisiz', target:'uretim', icon:'✖', label:'Üretilemedi (son 72 sa)', hint:'OpusClip klip döndürmedi', sev:'var(--er)' },
     { n: say(() => hdBekleyenler().length), zil:'hesap-degisim', target:'hesap', icon:'🔁', label:'Hesap değişimi bekliyor', hint:(() => { try { return hamHdIpucu(hamHdOzet(hdBekleyenler())); } catch(e){ return `Platformlar'da incele`; } })(), sev:'var(--wn)' },
-    { n: say(() => cerEngelSayisi()), zil:'', target:'cerceve', icon:'🖼', label:'Çerçeve engeli', hint:'Çerçeve sayfasındaki kırmızı kutu', sev:'var(--er)' }
+    { n: say(() => cerEngelSayisi()), zil:'', target:'cerceve', icon:'🖼', label:'Çerçeve engeli', hint:'Çerçeve sayfasındaki kırmızı kutu', sev:'var(--er)' },
+    hamAcKutu()
   ];
 }
 // Zilde koşulu SÜREN durum — görüldü işaretinden BAĞIMSIZ. viral-* iyi haber; bu çizimde ÖLÇÜLMÜŞ
