@@ -7,7 +7,7 @@
      artir (git revert bu satiri da geri alir, damga ASLA kuculmez). Bicim yYYYY.AA.GG-N, N genel sayac.
      Nitelik sirasini ve bicimi DEGISTIRME: acik kalan eski sekmeler sayfanin yalniz ilk 4 KB'ini
      okuyup bu satiri duzenli ifadeyle ariyor. -->
-<meta name="opus-yapi" content="y2026.12.02-106">
+<meta name="opus-yapi" content="y2026.12.04-107">
 <!-- Sayfanin adresi ucuncu taraflara (Google Fonts, YouTube, ytimg) sizmasin.
      API anahtarlarini sizdirmiyordu - anahtar giden istegin URL'sinde, Referer'da
      degil - ama IP + tam adres yine de gereksiz yere paylasiliyordu. -->
@@ -1785,7 +1785,7 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
 
 <!-- TREND RADAR (günlük keşif: trend + yükselen + potansiyel + kanallar) -->
 <div id="page-radar" class="page">
-  <div class="ph"><div class="pt">Trend Radar &amp; Onay</div><div class="ps">Keşif Radarı — YouTube'da trend olan, hızla yükselen ve patlama potansiyeli taşıyan video &amp; kanallar (canlı)</div></div>
+  <div class="ph"><div class="pt">Trend Radar &amp; Onay</div><div class="ps">Keşif Radarı — YouTube'da trend olan, hızla yükselen ve patlama potansiyeli taşıyan video &amp; kanallar (canlı) · <b>yalnız futbol</b>: futbol dışı videolar gizlenir, sayısı her bölümde yazar</div></div>
   <div class="utab-bar" data-group="trend" data-utab="radar"></div>
   <div class="alert ai" style="margin-bottom:12px"><span>ℹ</span><span>Veri önce <b>n8n günlük radar</b>'dan, yoksa <b>YouTube API</b> ile canlı hesaplanır.<button class="ipuc" type="button" aria-label="Ayrıntı" onclick="ipucAc(event,this)" data-ip="Veri kaynağı: önce &lt;b&gt;n8n günlük radar&lt;/b&gt; (&lt;code&gt;/webhook/trend-radar&lt;/code&gt;, her sabah hesaplanır); yoksa &lt;b&gt;YouTube API&lt;/b&gt; ile canlı hesaplanır (Ayarlar → YouTube API Key).&lt;br&gt;&lt;br&gt;&lt;b&gt;Hız&lt;/b&gt; = izlenme/saat.&lt;br&gt;&lt;b&gt;▲ artış&lt;/b&gt; = son ziyaretten bu yana kazanılan izlenme.&lt;br&gt;&lt;b&gt;💎 Potansiyel&lt;/b&gt; = abone sayısına göre izlenmesi patlamış taze video (küçük kanal, büyük ivme).">ⓘ</button></span></div>
 
@@ -1813,7 +1813,7 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
   </div>
 
   <div class="card">
-    <div class="ct" style="display:flex;justify-content:space-between;align-items:center"><span>🔥 Bugün Trend <span style="letter-spacing:0;text-transform:none;font-weight:400;color:var(--mt)" title="YouTube 21 Temmuz 2025'ten beri mostPopular listesini Trending sayfası yerine Müzik, Film ve Oyun listelerinden dolduruyor (YouTube Data API revizyon geçmişi). Bu yüzden bölüm genel gündemi değil bu üç listeyi yansıtır.">— müzik ve 15 dk altı hariç · kaynak: YouTube Müzik/Film/Oyun listeleri ⓘ</span></span><span id="rd-trend-n" style="letter-spacing:0;text-transform:none;font-weight:400"></span></div>
+    <div class="ct" style="display:flex;justify-content:space-between;align-items:center"><span>🔥 Bugün Trend <span style="letter-spacing:0;text-transform:none;font-weight:400;color:var(--mt)" title="YouTube 21 Temmuz 2025'ten beri mostPopular listesini Trending sayfası yerine Müzik, Film ve Oyun listelerinden dolduruyor (YouTube Data API revizyon geçmişi). Bu yüzden bölüm genel gündemi değil bu üç listeyi yansıtır. Futbol dışı videolar gizlenir; bu kaynakta futbol nadirdir.">— yalnız futbol · müzik ve 15 dk altı hariç · kaynak: YouTube Müzik/Film/Oyun listeleri ⓘ</span></span><span id="rd-trend-n" style="letter-spacing:0;text-transform:none;font-weight:400"></span></div>
     <div id="rd-trend" class="rd-grid"><div class="rd-empty" data-ilk="1"><span class="isk" style="display:inline-block;width:120px;height:12px"></span></div></div>
   </div>
   <div class="card" style="border-color:rgba(52,211,153,.3)">
@@ -25272,6 +25272,52 @@ function rdFaSatiri(x){
   const h = futbolRozet(x.fs) + kaynakRozet(kaynakSinif(x.channelId)) + faUzunRozet(x.durSec);
   return h ? '<div class="fa-rozetler">' + h + '</div>' : '';
 }
+// TREND RADAR YALNIZ FUTBOL (4 Ara 2026, kullanıcı isteği): sınıflandırıcının 'red' dediği öğe
+// (futbol değil: oyun, müzik, film, basketbol…) bölümden DÜŞER; sayısı başlıkta ve kartın altında
+// yazar (sessiz kırpma yok). 'inceleme' (⚽?) KALIR. Gizlenen öğe seçiliyse seçimden de düşer —
+// aynı video başka bir Radar listesinde futbol olarak duruyorsa (korunan) seçimi bozulmaz.
+function rdFutbolAyikla(list, secim, korunan){
+  const liste = [], red = [];
+  (list || []).forEach(x => { if (!x) return; rdSinifla(x); (x.fs && x.fs.karar === 'red' ? red : liste).push(x); });
+  if (secim) red.forEach(x => { if (!(korunan && korunan.has(x.id))) secim.delete(x.id); });
+  return { liste, red: red.length };
+}
+// Radar'ın bütün listelerinde futbol (red değil) olarak duran öğelerin kimlikleri
+function rdFutbolIdler(){
+  const d = RD.data || {}, s = new Set();
+  [...(RD.kaynak||[]),...(RD.kat?Object.values(RD.kat).flat():[]),...(RD.hafta||[]),...(d.trend||[]),...(d.outlier||[]),...(d.rising||[]),...(d.potential||[]),...(d.gtrend||[]),...(d.kesif||[])]
+    .forEach(x => { if (!x) return; rdSinifla(x); if (x.fs && x.fs.karar !== 'red') s.add(x.id); });
+  return s;
+}
+// Yükselen Kanallar: kanal kartı yalnız futbolla ilgiliyse kalır — Kaynak Listesi'ndeki kanal
+// (İZİN/KULÜP/UYARI/yayın hakkı sahibi) ya da Radar listelerinde futbol videosu olan kanal; listede
+// videosu yoksa en hızlı videonun başlığı + kanal adı sınıflandırılır. Videolarının HEPSİ futbol
+// dışıysa kanal düşer.
+function rdKanalFutbolMu(c, futbolKanal, redKanal){
+  if (!c) return false;
+  if (kaynakSinif(c.channelId).sinif) return true;
+  if (futbolKanal.has(c.channelId)) return true;
+  if (redKanal.has(c.channelId)) return false;
+  const o = rdSinifla({ id: 'kanal:' + (c.channelId || ''), title: c.bestTitle || '', channel: c.channel || '', channelId: c.channelId || '' });
+  return !!(o.fs && o.fs.karar !== 'red');
+}
+// Bölüm boşsa ve sebebi futbol süzgeciyse: kaynağın neden futbol vermediği + futbol bölümleri
+function rdFutbolBosHTML(elId, red, islenmis){
+  const neden = elId === 'rd-trend'
+    ? 'Kaynak YouTube Müzik/Film/Oyun listeleri (21 Tem 2025\'ten beri) — futbol neredeyse hiç çıkmaz.'
+    : (elId === 'rd-gtrend' || elId === 'rd-kesif')
+    ? 'Bu bölüm n8n günlük radarının genel gündem taramasından gelir.'
+    : 'Bu bölüm genel trend taramasından beslenir.';
+  return durumHTML('bos', { kompakt: true, ic: '⚽',
+      alt: 'Bugün bu bölümde futbol videosu yok — ' + red + ' futbol dışı video gizlendi'
+        + (islenmis ? ', ' + islenmis + ' işlenmiş video gizlendi' : '') + '. ' + neden
+        + ' Futbol için: ⚽ Kaynak Akışı · 🇹🇷 Haftanın En Çok İzlenenleri · 🎯 Kategori Avı.' })
+    + islenmisNotu(islenmis);
+}
+function rdFutbolDisiNotu(n){
+  return n ? '<div class="fa-not" style="color:var(--mt)" title="Futbol sınıflandırıcı (futbolSinif) red: oyun, müzik, film, basketbol/voleybol ya da Türk futbolu sinyali yok. Trend Radar yalnız futbol gösterir.">✕ '
+    + n + ' futbol dışı video gizlendi</div>' : '';
+}
 
 // ── Haftanın en çok izlenenleri (son 7 gün, Türkiye) ────────────
 // Ölçüm notu: YouTube araması q ZORUNLU (q'suz 0 sonuç döner) ve regionCode=TR
@@ -25736,17 +25782,25 @@ function rdAge(h){ return h<24?(h+' sa'):(Math.round(h/24)+' gün'); }
 function renderRadar(){
   const d=RD.data; if(!d) return;
   const st=document.getElementById('rd-status');
-  if(st) st.textContent='Kaynak: '+RD.src;
+  // Yalnız futbol: red öğeler gizlenir; aynı video başka listede futbolsa seçimi korunur
+  const futbolIdler=rdFutbolIdler();
+  const futbolKanal=new Set(), redKanal=new Set();
+  let redTop=0;
   [['rd-trend',d.trend],['rd-hafta',RD.hafta],['rd-outlier',d.outlier],['rd-rising',d.rising],['rd-potential',d.potential],['rd-gtrend',d.gtrend],['rd-kesif',d.kesif]].forEach(([elId,list])=>{
     const el=document.getElementById(elId); if(!el) return;
     // Yayın hakkı sahibi (ENGEL) öğe GÖRÜNÜR (sol üst etiket), seçilemez: kalmış seçim düşer
     faEngelIsaretle(list, RD.selected, x=>x.id);
+    // Futbol dışı (red) öğe bölümden düşer (seçiliyse seçimden de), sayısı yazar
+    const _fa=rdFutbolAyikla(list, RD.selected, futbolIdler);
+    redTop+=_fa.red;
+    (list||[]).forEach(x=>{ if(x && x.channelId) (x.fs && x.fs.karar==='red' ? redKanal : futbolKanal).add(x.channelId); });
     // İşleme alınmış videoları bölümden düşür (seçiliyse seçimden de)
-    const _ay=islenmisAyikla(list, x=>x.url||'', RD.selected, x=>x.id);
+    const _ay=islenmisAyikla(_fa.liste, x=>x.url||'', RD.selected, x=>x.id);
     list=_ay.liste;
     const yhSay=(list||[]).filter(x=>faEngelMi(x && x.channelId)).length;
-    setEl(elId+'-n',(list||[]).length+' video'+(_ay.gizlenen?' · '+_ay.gizlenen+' gizli':'')+(yhSay?' · ⛔ '+yhSay+' yayın hakkı sahibi':''));
+    setEl(elId+'-n',(list||[]).length+' video'+(_ay.gizlenen?' · '+_ay.gizlenen+' gizli':'')+(yhSay?' · ⛔ '+yhSay+' yayın hakkı sahibi':'')+(_fa.red?' · ✕ '+_fa.red+' futbol dışı gizlendi':''));
     if(!(list||[]).length){
+      if(_fa.red){ el.innerHTML=rdFutbolBosHTML(elId, _fa.red, _ay.gizlenen); return; }
       if(_ay.gizlenen){
         el.innerHTML=durumHTML('bos',{ic:'✓',bas:'Hepsi işleme alınmış',
           alt:'Bu bölümdeki '+_ay.gizlenen+' videonun tamamı daha önce gönderilmiş.'})
@@ -25802,17 +25856,24 @@ function renderRadar(){
         +'<div class="prog"><div class="pf" style="background:var(--acc);width:'+Math.max(3,Math.round((x.vph||0)/maxVph*100))+'%"></div></div>'
         +'<div style="margin-top:7px;display:flex;justify-content:flex-end"><a href="'+guvenliUrl(x.url)+'" target="_blank" onclick="event.stopPropagation()" style="font-size:11px;color:var(--mt);text-decoration:none">↗ YouTube</a></div>'
         +'</div></div>';
-    }).join('') + islenmisNotu(_ay.gizlenen) + faEngelNotu(yhSay);
+    }).join('') + islenmisNotu(_ay.gizlenen) + faEngelNotu(yhSay) + rdFutbolDisiNotu(_fa.red);
   });
   const chEl=document.getElementById('rd-channels');
+  let chRed=0;
   if(chEl){
+    // Yalnız futbolla ilgili kanallar (rdKanalFutbolMu); düşenlerin sayısı yazar
+    const tumKanal=(d.channels||[]).filter(Boolean);
+    const kanallar=tumKanal.filter(c=>rdKanalFutbolMu(c, futbolKanal, redKanal));
+    chRed=tumKanal.length-kanallar.length;
     // Yayın hakkı sahibi (ENGEL) kanal kartı görünür, sol üstte adı (n8n listesinden gelen de)
-    const chYh=(d.channels||[]).filter(c=>faEngelMi(c && c.channelId)).length;
-    setEl('rd-channels-n',(d.channels||[]).length+' kanal'+(chYh?' · ⛔ '+chYh+' yayın hakkı sahibi':''));
-    if(!(d.channels||[]).length){ chEl.innerHTML='<div class="rd-empty">Bugün öne çıkan kanal yok</div>'; }
+    const chYh=kanallar.filter(c=>faEngelMi(c && c.channelId)).length;
+    setEl('rd-channels-n',kanallar.length+' kanal'+(chYh?' · ⛔ '+chYh+' yayın hakkı sahibi':'')+(chRed?' · ✕ '+chRed+' futbol dışı kanal gizlendi':''));
+    if(!kanallar.length){ chEl.innerHTML=chRed
+      ? durumHTML('bos',{kompakt:true, ic:'⚽', alt:'Bugün öne çıkan futbol kanalı yok — '+chRed+' futbol dışı kanal gizlendi. Futbol kanalları için: ⚽ Kaynak Akışı.'})
+      : '<div class="rd-empty">Bugün öne çıkan kanal yok</div>'; }
     else{
-      const maxV=Math.max(1,...d.channels.map(c=>c.sumVph||0));
-      chEl.innerHTML=d.channels.map(c=>{ const cks=kaynakSinif(c.channelId); return '<div class="rd-ch-card'+(cks.sinif==='ENGEL'?' yh':'')+'">'
+      const maxV=Math.max(1,...kanallar.map(c=>c.sumVph||0));
+      chEl.innerHTML=kanallar.map(c=>{ const cks=kaynakSinif(c.channelId); return '<div class="rd-ch-card'+(cks.sinif==='ENGEL'?' yh':'')+'">'
         +faYayinciEtiket(cks, c.channel)
         +'<div class="rd-ch-name" title="'+rdEsc(c.channel)+'">'+rdEsc(c.channel)+'</div>'
         +'<div class="rd-ch-meta">'+(c.subs?ytkFmt(c.subs)+' abone · ':'')+c.count+' sıcak video · <b style="color:var(--acc)">'+ytkFmt(c.sumVph)+'/sa</b></div>'
@@ -25821,9 +25882,10 @@ function renderRadar(){
         +'<div style="display:flex;gap:6px;flex-wrap:wrap">'
         +'<a class="btn bg bsm" style="text-decoration:none" href="https://www.youtube.com/channel/'+rdEsc(c.channelId)+'" target="_blank">↗ Kanal</a>'
         +'<button class="btn bg bsm" onclick="rdOpenChannel(this.dataset.ch)" data-ch="'+rdEsc(c.channel)+'">⊕ Kanal Ara&#39;da incele</button>'
-        +'</div></div>'; }).join('');
+        +'</div></div>'; }).join('') + (chRed?'<div class="fa-not" style="color:var(--mt)">✕ '+chRed+' futbol dışı kanal gizlendi</div>':'');
     }
   }
+  if(st) st.textContent='Kaynak: '+RD.src+' · ⚽ yalnız futbol'+((redTop||chRed)?' — ✕ '+redTop+' futbol dışı video'+(chRed?', '+chRed+' kanal':'')+' gizlendi':'');
   rdUpdateSelCount();
 }
 
@@ -25901,7 +25963,10 @@ async function rdSendSelected(){
   const all=[...(RD.kaynak||[]),...katAll,...(d.trend||[]),...(d.outlier||[]),...(d.rising||[]),...(d.potential||[]),...(d.gtrend||[]),...(d.kesif||[])];
   const seen=new Set();
   let sel=all.filter(x=>{ if(!x||!RD.selected.has(x.id)||seen.has(x.id)) return false; seen.add(x.id); return true; });
-  if(!sel.length) return showRes('rd-res','Video seçin (kartlara tıkla)','warn');
+  // Trend Radar yalnız futbol: futbol dışı (red) öğe GÖNDERİLMEZ (kartı gizli; kalmış seçim düşer)
+  const redSec=sel.filter(x=>{ rdSinifla(x); return !!(x.fs && x.fs.karar==='red'); });
+  if(redSec.length){ redSec.forEach(x=>RD.selected.delete(x.id)); sel=sel.filter(x=>redSec.indexOf(x)<0); rdUpdateSelCount(); }
+  if(!sel.length) return showRes('rd-res',redSec.length?'✕ Seçili '+redSec.length+' video futbol dışı — gönderilmedi (Trend Radar yalnız futbol gönderir)':'Video seçin (kartlara tıkla)','warn');
   const base=getN8N();
   if(!base) return showRes('rd-res','Ayarlar\'dan n8n URL girin','warn');
   // KİMLİKSİZ ÖĞE: n8n Radar satırında channelId boşsa (sheet'te sütun yoksa) kaynak sınıfı
@@ -25998,7 +26063,8 @@ async function rdSendSelected(){
   const katOzet = gidenKat.size ? [...gidenKat] : sonCats;
   showRes('rd-res',(sent===sel.length?'✓ ':(sent?'⚠ ':'✕ '))+sent+'/'+sel.length+' video işleme alındı ['+katOzet.join(', ')+']'+ek
     + (ilkHata ? ' · ✕ '+ilkHata : '')
-    + (katsiz ? ' · ⚠ '+katsiz+' video kategori belirlenemediği için gönderilmedi' : ''), sent ? ((ilkHata||katsiz)?'warn':'ok') : 'err');
+    + (katsiz ? ' · ⚠ '+katsiz+' video kategori belirlenemediği için gönderilmedi' : '')
+    + (redSec.length ? ' · ✕ '+redSec.length+' futbol dışı video gönderilmedi' : ''), sent ? ((ilkHata||katsiz||redSec.length)?'warn':'ok') : 'err');
   if(sent) toast('✓ '+sent+' video işleme alındı'+(bekleyen?' (n8n işliyor)':''),'ok');
   if(sent) await oncelikIsaretle('rd-cats', sent+' trend video');
   renderRadar(); rdRenderKaynak();
