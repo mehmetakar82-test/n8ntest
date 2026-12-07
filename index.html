@@ -7,7 +7,7 @@
      artir (git revert bu satiri da geri alir, damga ASLA kuculmez). Bicim yYYYY.AA.GG-N, N genel sayac.
      Nitelik sirasini ve bicimi DEGISTIRME: acik kalan eski sekmeler sayfanin yalniz ilk 4 KB'ini
      okuyup bu satiri duzenli ifadeyle ariyor. -->
-<meta name="opus-yapi" content="y2026.12.06-108">
+<meta name="opus-yapi" content="y2026.12.07-109">
 <!-- Sayfanin adresi ucuncu taraflara (Google Fonts, YouTube, ytimg) sizmasin.
      API anahtarlarini sizdirmiyordu - anahtar giden istegin URL'sinde, Referer'da
      degil - ama IP + tam adres yine de gereksiz yere paylasiliyordu. -->
@@ -1521,7 +1521,7 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
     <button class="btn bg bsm" id="plat-kaynak-btn" onclick="ksAc()" title="Üretilmiş short'ların kaç tanesinin mp4 kaynağına hâlâ ulaşılabiliyor? Yeniden yayın yapabilmenin ön şartı bu — ölçer ve ölü linklerin OpusClip'ten tazelenip tazelenemediğine bakar.">🎬 Kaynak Sağlığı</button>
     <button class="btn bg bsm" id="plat-eksik-btn" onclick="eksikDenetimi()" title="Her profilde, HERHANGİ bir platformda var olup diğerlerinde OLMAYAN short'ları sayar (yayınlanmış + planlı + kuyruk birlikte). Takvimden yanlışlıkla silinen planlar burada 'eksik' olarak görünür; onarım profil satırındaki ⚖ Eşitle ile yapılır.">🧩 Eksik Denetimi</button>
     <button class="btn bg bsm" id="plat-ham-btn" onclick="hamHesapAc()" title="Profil × platform hesap durumu: hazır / ısınma / belirsiz / açılmadı / kısıtlı. Hazır olmayan hücreye toplu gönderim yapılmaz; ısınan, kısıtlı ve açılmamış hücreye hiç gönderilmez. İşaretler yalnız paneli bağlar, n8n bilmez.">🚦 Hesap Durumu</button>
-    <button class="btn bg bsm" id="plat-esleme-btn" onclick="eslemeDokumu()" title="Her Upload-Post profili × platform için kullanıcı adı, görünen ad ve bağlantı durumunu kopyalanabilir tek tabloya döker. Salt okunur: hiçbir ayarı değiştirmez, istek atmaz — önce ↻ Yenile'ye bas.">🗂 Eşleme Dökümü</button>
+    <button class="btn bg bsm" id="plat-esleme-btn" onclick="eslemeDokumu()" title="Her Upload-Post profili × platform için kullanıcı adı, görünen ad ve bağlantı durumunu kopyalanabilir tek tabloya döker. Salt okunur: hiçbir ayarı değiştirmez, istek atmaz — önce ↻ Yenile'ye bas. YouTube kanalını yayın geçmişinden bulmak döküm içindeki ayrı 🔎 düğmesiyle yapılır.">🗂 Eşleme Dökümü</button>
     <span id="plat-cift-oto-durum" style="font-size:11.5px;color:var(--mt);align-self:center"
           title="Çift kontrolü saatte bir kendiliğinden çalışır: kuyruktaki çift kopyalar silinir (her short'un EN ERKEN kopyası kalır), yayınlanmış gönderilere dokunulmaz, birden çok platforma bağlı işler otomatik silinmez. Çift bulunursa liste aşağıda kendiliğinden açılır. Panel AÇIKKEN çalışır — kapalıyken temizlik yapılmaz."></span>
     <span id="plat-last" style="font-size:12px;color:var(--mt);align-self:center"></span>
@@ -15304,11 +15304,253 @@ function eslemeHucre(liste, platKey){
     return (bas || '(adsız)') + (not.length ? ' [' + not.join('; ') + ']' : '');
   }).join(' + ');
 }
+// ── EŞLEME DÖKÜMÜ: YouTube kanalı YAYIN GEÇMİŞİNDEN (7 Ara 2026) ─────────
+// Upload-Post YouTube hesabında kanal kimliği VERMİYOR, yalnız bağlama anındaki
+// handle'ı saklıyor; kanallar sonradan yeniden adlandırıldığı için o handle'lar
+// 404 (23 Kas ölçümü) ve döküm "canlı okunamadı" diyordu → hangi profilin hangi
+// kanala bağlı olduğu kanıtlanamıyordu. Kanal kimliği (UC…) ad değişince
+// DEĞİŞMEZ: profilin geçmişteki BAŞARILI YouTube yayınlarının videosu →
+// videos.list snippet.channelId → channels.list bugünkü ad + handle.
+// YALNIZ düğmeyle çalışır (döküm açılışı yine istek atmaz); localStorage'a
+// YAZMAZ, sonuç yalnız bellekte. Maliyet: Upload-Post geçmişi + ~3-4 YouTube birimi.
+// Örnekleme: profil başına son ES_YT_SON + en eski ES_YT_ESKI video; farklı
+// kanallar çıkarsa "geçmişte N kanal" (hesap değişmiş). SINIR: son yayından
+// SONRA bağlantı değiştiyse görünmez — bu yüzden son yayın tarihi yazılır.
+// Kanal adı/kimliği bu dosyaya YAZILMAZ: çalışma anında kullanıcının anahtarıyla okunur.
+const ES_YT_SAYFA = 30;            // 3000 geçmiş kaydı (Eşitle 60 kullanıyor)
+const ES_YT_SON = 5, ES_YT_ESKI = 2;
+const ES_YT_PARTI = 50;            // videos.list / channels.list id üst sınırı
+const ES_YT_ISTEK_MS = 20000;
+const ES_YT = { durum:'', mesaj:'', t:0, sonuc:null, tarama:null, cagri:0, hata:'' };
+const esMd = s => String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').replace(/\|/g, '\\|').trim();
+// SAF: geçmiş kayıtları → Map(profil → {yt, urlsiz, linksizT:[t], tumSonT, secilen:[{id,t}], sonT, ilkT})
+// tumSonT: LİNKSİZ kayıtlar dahil profilin gerçek son YouTube yayını (sonT yalnız videolu kayıtlardan)
+function esYtAdaylar(kayitlar){
+  const prof = new Map();
+  (kayitlar || []).forEach(h => {
+    if (!h || rapPlatAnahtar(h.platform) !== 'youtube' || !rapOk(h)) return;
+    const profil = String(h.profile_username || h.user || '').trim(); if (!profil) return;
+    if (!prof.has(profil)) prof.set(profil, { yt:0, urlsiz:0, linksizT:[], tumSonT:0, kayit:[] });
+    const p = prof.get(profil); p.yt++;
+    const t = Date.parse(rapHistTime(h)) || 0;
+    if (t > p.tumSonT) p.tumSonT = t;
+    let id = rapTopYtKimlik(h.post_url || h.url || '');
+    if (!id && /^[\w-]{11}$/.test(String(h.platform_post_id || ''))) id = String(h.platform_post_id);
+    if (!/^[\w-]{6,20}$/.test(id)){ p.urlsiz++; if (t) p.linksizT.push(t); return; }
+    p.kayit.push({ id, t });
+  });
+  prof.forEach(p => {
+    p.kayit.sort((a, b) => (b.t || 0) - (a.t || 0));          // yeni → eski, zamansız sona
+    const gor = new Set(), sec = [];
+    for (const k of p.kayit){ if (sec.length >= ES_YT_SON) break; if (!gor.has(k.id)){ gor.add(k.id); sec.push(k); } }
+    const zamanli = p.kayit.filter(k => k.t);
+    for (let i = zamanli.length - 1, n = 0; i >= 0 && n < ES_YT_ESKI; i--){
+      const k = zamanli[i]; if (!gor.has(k.id)){ gor.add(k.id); sec.push(k); n++; }
+    }
+    p.secilen = sec;
+    p.sonT = zamanli.length ? zamanli[0].t : 0;
+    p.ilkT = zamanli.length ? zamanli[zamanli.length - 1].t : 0;
+    delete p.kayit;
+  });
+  return prof;
+}
+// SAF: adaylar + vidMap(id → {kanal, ad}) + kanMap(kanalId → {ad, handle})
+//      + sorulan(Set: YouTube'a GERÇEKTEN sorulan id'ler; yoksa hepsi soruldu sayılır) → Map(profil → özet)
+function esYtOzet(adaylar, vidMap, kanMap, sorulan){
+  const sonuc = new Map();
+  const cozuldu = k => !!(vidMap.get(k.id) || {}).kanal;
+  const soruldu = k => !sorulan || sorulan.has(k.id);
+  adaylar.forEach((p, profil) => {
+    const kan = new Map(); let cozulen = 0, sorulanN = 0;
+    p.secilen.forEach(k => {
+      if (soruldu(k)) sorulanN++;
+      const v = vidMap.get(k.id); if (!v || !v.kanal) return;
+      cozulen++;
+      if (!kan.has(v.kanal)){
+        const c = kanMap.get(v.kanal) || {};
+        kan.set(v.kanal, { id:v.kanal, ad:c.ad || v.ad || '', handle:c.handle || '', adet:0, sonT:0, ilkT:0 });
+      }
+      const x = kan.get(v.kanal); x.adet++;
+      if (k.t && k.t > x.sonT) x.sonT = k.t;
+      if (k.t && (!x.ilkT || k.t < x.ilkT)) x.ilkT = k.t;
+    });
+    // Güncel kanal = EN YENİ videonun kanalı; zamansız videolu kanal sona
+    const kanallar = Array.from(kan.values()).sort((a, b) => (b.sonT || 0) - (a.sonT || 0));
+    // Güncel kanal ancak en yeni yayınlar ona ÇÖZÜLDÜYSE kesin. Daha yeni bir yayın dönmediyse
+    // (kanal kapanmış / video silinmiş), sorulamadıysa (kota/ağ) ya da linksizse, bulunan kanal
+    // yalnız ESKİ yayınların kanalıdır → "güncel kanal belirsiz" (yanlış eşleme onayına karşı).
+    const ust = kanallar[0], ustT = ust ? (ust.sonT || 0) : 0;
+    let belirsiz = null;
+    if (ust){
+      const yeni = p.secilen.filter(k => k.t > ustT && !cozuldu(k));
+      const b = { donmeyen: yeni.filter(soruldu).length, sorulmayan: yeni.filter(k => !soruldu(k)).length,
+                  linksiz: p.linksizT.filter(t => t > ustT).length };
+      if (b.donmeyen + b.sorulmayan + b.linksiz) belirsiz = b;
+    }
+    // "En eski 2" örnek hesap değişikliğini yakalamak için alınır: çözülen her videodan ESKİ olup
+    // sorulduğu hâlde dönmeyen örnek, eski dönemin kanalının doğrulanamadığını gösterir
+    // (eski kanal kapanmış/engellenmiş olabilir) — "N video dönmedi"den ayrı söylenir.
+    const enEskiCoz = kanallar.reduce((m, k) => (k.ilkT && k.ilkT < m) ? k.ilkT : m, Infinity);
+    const eskiDonmeyen = kanallar.length ? p.secilen.filter(k => soruldu(k) && !cozuldu(k) && k.t && k.t < enEskiCoz).length : 0;
+    sonuc.set(profil, { yt:p.yt, urlsiz:p.urlsiz, secilen:p.secilen.length, soruldu:sorulanN, cozulen,
+                        sonT:Math.max(p.tumSonT || 0, p.sonT || 0), ilkT:p.ilkT, kanallar, belirsiz, eskiDonmeyen });
+  });
+  return sonuc;
+}
+async function eslemeYtBul(){
+  if (ES_YT.durum === 'kosuyor') return;                       // çift tıklama
+  const key = S.cfg.ytApiKey || S.cfg.shkey || '';
+  const bitir = (durum, mesaj) => { ES_YT.durum = durum; ES_YT.mesaj = mesaj || ''; ES_YT.t = Date.now(); eslemeCiz(); };
+  if (!S.cfg.blot) return bitir('hata', 'Upload-Post API anahtarı yok (Ayarlar) — yayın geçmişi okunamıyor');
+  if (!key) return bitir('hata', 'YouTube API anahtarı yok (Ayarlar)');
+  ES_YT.durum = 'kosuyor'; ES_YT.mesaj = 'Upload-Post yayın geçmişi okunuyor…'; ES_YT.hata = ''; eslemeCiz();
+  let onb;
+  try { onb = await histCek(ES_YT_SAYFA); }
+  catch(e){ return bitir('hata', 'Yayın geçmişi okunamadı: ' + histHataMetni(e)); }
+  try {
+    // onb paylaşılan HIST_ONB: YouTube çağrıları sürerken başka bir histCek onu ezebilir → ikisi de ŞİMDİ alınır
+    const kayitlar = onb.kayitlar || [], kirpik = !!onb.kirpik;
+    let enEski = 0;
+    kayitlar.forEach(h => { const t = Date.parse(rapHistTime(h)) || 0; if (t && (!enEski || t < enEski)) enEski = t; });
+    const adaylar = esYtAdaylar(kayitlar);
+    const idler = [...new Set([].concat(...Array.from(adaylar.values()).map(p => p.secilen.map(k => k.id))))];
+    let cagri = 0, hataKod = '';
+    const ytGet = async url => {
+      cagri++;
+      const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const zt = ctl ? setTimeout(() => { try { ctl.abort(); } catch(x){} }, ES_YT_ISTEK_MS) : null;
+      try {
+        const r = await fetch(url + '&key=' + encodeURIComponent(key), ctl ? { signal: ctl.signal } : undefined);
+        let govdeHata = false;
+        const j = await r.json().catch(() => { govdeHata = true; return null; });
+        if (!r.ok || (j && j.error)) return { kod: ytGorHataKod(r, j) };
+        if (govdeHata || !j || typeof j !== 'object') return { kod: 'ag' };
+        return { items: Array.isArray(j.items) ? j.items : [] };
+      } catch(e){ return { kod: 'ag' }; }                     // e/URL loglanmaz (anahtar URL'de)
+      finally { if (zt) clearTimeout(zt); }
+    };
+    const vidMap = new Map(), kanMap = new Map(), sorulan = new Set();
+    ES_YT.mesaj = idler.length + ' video YouTube\'da soruluyor…'; eslemeCiz();
+    for (let i = 0; i < idler.length && !hataKod; i += ES_YT_PARTI){
+      const parti = idler.slice(i, i + ES_YT_PARTI);
+      const y = await ytGet('https://www.googleapis.com/youtube/v3/videos?part=snippet&id=' + parti.join(','));
+      if (y.kod){ hataKod = y.kod; break; }
+      parti.forEach(id => sorulan.add(id));                 // yalnız YANITLANAN parti "soruldu" sayılır
+      y.items.forEach(v => {
+        const k = v && v.snippet && v.snippet.channelId;
+        if (v && v.id && /^UC[\w-]{22}$/.test(String(k || ''))) vidMap.set(v.id, { kanal:k, ad:String(v.snippet.channelTitle || '') });
+      });
+    }
+    const kanallar = [...new Set(Array.from(vidMap.values()).map(v => v.kanal))];
+    for (let i = 0; i < kanallar.length && !hataKod; i += ES_YT_PARTI){
+      const y = await ytGet('https://www.googleapis.com/youtube/v3/channels?part=snippet&maxResults=50&id=' + kanallar.slice(i, i + ES_YT_PARTI).join(','));
+      if (y.kod){ hataKod = y.kod; break; }
+      y.items.forEach(c => { if (c && c.id) kanMap.set(c.id, { ad:String((c.snippet && c.snippet.title) || ''), handle:String((c.snippet && c.snippet.customUrl) || '') }); });
+    }
+    ES_YT.cagri = cagri; ES_YT.hata = hataKod;
+    // kanalTam: channels.list bitti mi (bitmediyse boş handle "yok" değil "okunamadı" demektir)
+    ES_YT.tarama = { kayit: kayitlar.length, kirpik, enEski, ytProfil: adaylar.size, video: idler.length, kanalTam: !hataKod };
+    if (hataKod && !vidMap.size) { ES_YT.sonuc = null; return bitir('hata', ytGorHataMetin(hataKod)); }
+    ES_YT.sonuc = esYtOzet(adaylar, vidMap, kanMap, sorulan);
+    bitir('tamam', '');
+    toast('YouTube kanalları geçmişten okundu' + (hataKod ? ' (eksik: ' + ytGorHataMetin(hataKod) + ')' : ''), hataKod ? 'warn' : 'ok');
+  } catch(e){
+    bitir('hata', 'beklenmeyen hata: ' + String((e && e.message) || e).slice(0, 80));
+  }
+}
+// Döküm metnine eklenen bölüm (ana tablo DEĞİŞMEZ). profiller: dökümdeki profil adları
+function eslemeYtMetni(profiller){
+  const bas = 'YOUTUBE KANALI (yayın geçmişinden)';
+  if (!ES_YT.durum) return ['', bas + ': henüz bakılmadı — bu kutudaki "🔎 YouTube kanallarını bul" düğmesine bas (Upload-Post geçmişi + ~3-4 YouTube birimi; ayar değiştirmez).'];
+  if (ES_YT.durum === 'kosuyor') return ['', bas + ': bakılıyor… ' + ES_YT.mesaj];
+  if (ES_YT.durum === 'hata' || !ES_YT.sonuc) return ['', bas + ': okunamadı — ' + ES_YT.mesaj];
+  const tr = ES_YT.tarama || {};
+  const tarih = t => t ? new Date(t).toLocaleDateString('tr') : '?';
+  const satir = ['',
+    bas + ' — ' + new Date(ES_YT.t).toLocaleString('tr') + ' · ' + tr.kayit + ' geçmiş kaydı tarandı (en eski: ' + tarih(tr.enEski)
+      + (tr.kirpik ? '; daha eskisi OKUNMADI' : '; geçmişin tamamı') + ') · ' + tr.video + ' video · YouTube API ' + ES_YT.cagri + ' çağrı'
+      + (ES_YT.hata ? ' · ⚠ ' + ytGorHataMetin(ES_YT.hata) + ' — SONUÇ EKSİK' : ''),
+    'Not: kanal, profilin Upload-Post geçmişindeki BAŞARILI YouTube yayınlarının videosundan okunur (son ' + ES_YT_SON + ' + en eski ' + ES_YT_ESKI
+      + ' video). Kanal kimliği (UC…) kanal adı değişse de DEĞİŞMEZ. Son yayından SONRA bağlantı değiştiyse burada görünmez.'
+      + ' En yeni yayınların videosu dönmezse/sorulamazsa "GÜNCEL KANAL BELİRSİZ" yazar; altındaki kanal yalnız eski yayınlarındır.',
+    '',
+    '| Profil | YouTube kanalı (bugünkü ad) | Handle | Kanal kimliği | Son YT yayını | Not |',
+    '|---|---|---|---|---|---|'];
+  // Aynı güncel kanal iki profilde mi? (yanlış bağlama işareti). Güncel kanalı BELİRSİZ profil SERT
+  // karşılaştırmaya girmez (eski kanalı yanlış alarm üretmesin); ama son DOĞRULANAN kanalı başka bir
+  // profilin güncel kanalıysa iki tarafa da tarihli YUMUŞAK not düşülür (gerçek çift bağlama gizlenmesin).
+  const kanalProf = new Map(), kanalBel = new Map();
+  const ekle = (m, id, v) => { if (!m.has(id)) m.set(id, []); m.get(id).push(v); };
+  ES_YT.sonuc.forEach((r, profil) => { const k = r.kanallar[0]; if (!k) return;
+    if (r.belirsiz) ekle(kanalBel, k.id, { profil, t: k.sonT }); else ekle(kanalProf, k.id, profil); });
+  const belMetin = l => l.map(x => x.profil + ' (son doğrulanan yayın ' + tarih(x.t) + ')').join(', ');
+  // channels.list yarıda kaldıysa boş handle "handle yok" değil "okunamadı"
+  const bosHandle = tr.kanalTam ? '—' : '?';
+  const tum = [...new Set(profiller.concat(Array.from(ES_YT.sonuc.keys())))].sort((a, b) => a.localeCompare(b, 'tr'));
+  tum.forEach(profil => {
+    const r = ES_YT.sonuc.get(profil);
+    const pAd = profil + (profiller.includes(profil) ? '' : ' [dökümde yok]');
+    const yaz = h => satir.push('| ' + h.map(esMd).join(' | ') + ' |');
+    const sorulmayan = r ? r.secilen - r.soruldu : 0;
+    if (!r) return yaz([pAd, '—', '—', '—', '—', 'taranan geçmişte başarılı YouTube yayını yok']);
+    if (!r.secilen) return yaz([pAd, '?', '—', '—', tarih(r.sonT), 'kanal çıkarılamadı: ' + r.urlsiz
+      + ' başarılı YouTube kaydının hiçbirinde video linki/kimliği yok (YouTube\'a soru gitmedi)']);
+    if (!r.kanallar.length){
+      const not = r.soruldu
+        ? 'kanal okunamadı: ' + r.soruldu + ' video soruldu, hiçbiri dönmedi (silinmiş/gizli/kanal kapanmış olabilir)'
+          + (sorulmayan ? '; ' + sorulmayan + ' video SORULAMADI (YouTube hatası)' : '')
+        : 'kanal okunamadı: YouTube sorgusu yarıda kaldı — bu profilin ' + r.secilen + ' videosu SORULAMADI, yeniden dene';
+      return yaz([pAd, '?', '—', '—', tarih(r.sonT), not + (r.urlsiz ? '; linksiz kayıt ' + r.urlsiz : '')]);
+    }
+    if (r.belirsiz){
+      const b = r.belirsiz, ne = [];
+      if (b.donmeyen) ne.push(b.donmeyen + ' video dönmedi (silinmiş/gizli/kanal kapanmış olabilir)');
+      if (b.sorulmayan) ne.push(b.sorulmayan + ' video SORULAMADI (YouTube hatası)');
+      if (b.linksiz) ne.push(b.linksiz + ' kayıt linksiz');
+      const eskiDon = (r.soruldu - r.cozulen) - b.donmeyen, eskiSor = sorulmayan - b.sorulmayan;
+      yaz([pAd, '? (BELİRSİZ)', '—', '—', tarih(r.sonT), '⚠ GÜNCEL KANAL BELİRSİZ — son yayınların kanalı doğrulanamadı: ' + ne.join(', ')
+        + '; aşağıdaki kanal yalnız ' + tarih(r.kanallar[0].sonT) + ' ve öncesindeki yayınlardan'
+        + (r.kanallar.length > 1 ? '; ⚠ geçmişte ' + r.kanallar.length + ' farklı kanal' : '')
+        + (eskiDon > 0 ? '; ayrıca ' + eskiDon + ' eski video dönmedi' : '')
+        + (eskiSor > 0 ? '; ayrıca ' + eskiSor + ' eski video SORULAMADI' : '')]);
+    }
+    r.kanallar.forEach((k, i) => {
+      const guncel = i === 0 && !r.belirsiz;
+      const not = [];
+      if (guncel){
+        not.push(k.adet + '/' + r.cozulen + ' video bu kanalda');
+        if (r.kanallar.length > 1) not.push('⚠ geçmişte ' + r.kanallar.length + ' farklı kanal — hesap değişmiş');
+        const ayni = (kanalProf.get(k.id) || []).filter(x => x !== profil);
+        if (ayni.length) not.push('⚠ aynı kanal başka profilde de: ' + ayni.join(', '));
+        const bel = (kanalBel.get(k.id) || []).filter(x => x.profil !== profil);
+        if (bel.length) not.push('⚠ bu kanal, güncel kanalı BELİRSİZ profilin son doğrulanan kanalı: ' + belMetin(bel));
+        const digerDon = (r.soruldu - r.cozulen) - r.eskiDonmeyen;
+        if (digerDon > 0) not.push(digerDon + ' video dönmedi');
+        if (r.eskiDonmeyen) not.push(r.eskiDonmeyen + ' en eski video dönmedi — eski kanal kontrolü eksik (eski kanal kapanmış/engellenmiş olabilir)');
+        if (sorulmayan) not.push(sorulmayan + ' video SORULAMADI (YouTube hatası) — eski kanal kontrolü eksik');
+      } else {
+        // Sayı ve tarihler ÖRNEKLEMDEN (son 5 + en eski 2): gerçek video sayısı daha fazla, son yayını daha
+        // yeni olabilir. Değişim anı: bu kanalın son örneği ile bir sonraki (daha yeni) kanalın ilk örneği arası.
+        const yeniK = i > 0 ? r.kanallar[i - 1] : null;
+        not.push('önceki kanal · örneklenen ' + k.adet + ' video · ilk örnek ' + tarih(k.ilkT) + ' · son örnek ' + tarih(k.sonT)
+          + (yeniK && yeniK.ilkT && k.sonT && yeniK.ilkT >= k.sonT ? ' · kanal değişimi ' + tarih(k.sonT) + ' – ' + tarih(yeniK.ilkT) + ' arasında' : ''));
+        if (r.belirsiz && i === 0){
+          const g = (kanalProf.get(k.id) || []).filter(x => x !== profil);
+          if (g.length) not.push('⚠ bu kanal şu profilde GÜNCEL: ' + g.join(', '));
+          const b2 = (kanalBel.get(k.id) || []).filter(x => x.profil !== profil);
+          if (b2.length) not.push('⚠ başka BELİRSİZ profilin de son doğrulanan kanalı: ' + belMetin(b2));
+        }
+      }
+      yaz([guncel ? pAd : '↳ ' + profil + ' (önceki)', k.ad || '?', k.handle || bosHandle, k.id, tarih(k.sonT), not.join('; ')]);
+    });
+  });
+  return satir;
+}
 function eslemeMetni(){
   const raw = S.uploadPostAccounts;
   if (!raw) return '';
   const byPlat = normalizePlatforms(raw);
-  const md = s => String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').replace(/\|/g, '\\|').trim();
+  const md = esMd;
   const profAd = {};
   ((raw && raw.profiles) || []).forEach(pr => {
     if (!pr || !pr.username) return;
@@ -15352,22 +15594,33 @@ function eslemeMetni(){
     '',
     '| ' + bas.join(' | ') + ' |',
     '|' + bas.map(() => '---').join('|') + '|'
-  ].concat(satirlar).join('\n');
+  ].concat(satirlar).concat(eslemeYtMetni(gruplar.map(g => g.profil))).join('\n');
 }
 function eslemeDokumu(){
   const kutu = document.getElementById('plat-esleme'); if (!kutu) return;
   if (kutu.innerHTML){ kutu.innerHTML = ''; return; }           // ikinci basış kapatır
+  eslemeCiz(true);
+}
+// ac=false: yalnız AÇIK dökümü tazeler (YouTube araması bitince kapalı kutu kendiliğinden açılmasın)
+function eslemeCiz(ac){
+  const kutu = document.getElementById('plat-esleme'); if (!kutu) return;
+  if (!ac && !kutu.innerHTML) return;
   if (!S.uploadPostAccounts){
     kutu.innerHTML = durumHTML('bos', {kompakt:true, alt:'Önce ↻ Yenile\'ye bas — döküm yalnız bellekteki son veriyi okur, kendisi istek atmaz'});
     return;
   }
   const metin = eslemeMetni();
   const satir = metin.split('\n').length;
+  const kos = ES_YT.durum === 'kosuyor';
   kutu.innerHTML = '<div class="card" style="padding:12px 14px;margin-bottom:0">'
     + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">'
     +   '<b style="font-size:13px">🗂 Eşleme Dökümü</b>'
     +   '<span style="font-size:11.5px;color:var(--mt)">salt okunur — hiçbir ayarı değiştirmez. Kopyalayıp sohbete yapıştır.</span>'
-    +   '<button class="btn bp bsm" style="margin-left:auto" onclick="eslemeKopyala()">⧉ Kopyala</button>'
+    +   '<button class="btn bg bsm" id="plat-esleme-yt-btn" style="margin-left:auto" onclick="eslemeYtBul()"' + (kos ? ' disabled' : '')
+    +     ' title="Her profilin Upload-Post yayın geçmişindeki YouTube videolarından bağlı kanalı bulur (kanal kimliği ad değişse de değişmez). Upload-Post geçmişi + ~3-4 YouTube kota birimi. Ayar değiştirmez, gönderim yapmaz, tarayıcıya kaydetmez.">'
+    +     (kos ? '⏳ Aranıyor…' : '🔎 YouTube kanallarını bul') + '</button>'
+    +   (kos || ES_YT.durum === 'hata' ? '<span id="plat-esleme-yt-durum" style="font-size:11.5px;color:' + (kos ? 'var(--mt)' : 'var(--er)') + '">' + esc0(ES_YT.mesaj) + '</span>' : '')
+    +   '<button class="btn bp bsm" onclick="eslemeKopyala()">⧉ Kopyala</button>'
     +   '<button class="btn bg bsm" onclick="document.getElementById(\'plat-esleme\').innerHTML=\'\'">✕ Kapat</button>'
     + '</div>'
     + '<textarea id="plat-esleme-metin" readonly spellcheck="false" style="width:100%;box-sizing:border-box;min-height:160px;height:'
