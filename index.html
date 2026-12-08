@@ -7,7 +7,7 @@
      artir (git revert bu satiri da geri alir, damga ASLA kuculmez). Bicim yYYYY.AA.GG-N, N genel sayac.
      Nitelik sirasini ve bicimi DEGISTIRME: acik kalan eski sekmeler sayfanin yalniz ilk 4 KB'ini
      okuyup bu satiri duzenli ifadeyle ariyor. -->
-<meta name="opus-yapi" content="y2026.12.07-109">
+<meta name="opus-yapi" content="y2026.12.08-110">
 <!-- Sayfanin adresi ucuncu taraflara (Google Fonts, YouTube, ytimg) sizmasin.
      API anahtarlarini sizdirmiyordu - anahtar giden istegin URL'sinde, Referer'da
      degil - ama IP + tam adres yine de gereksiz yere paylasiliyordu. -->
@@ -11065,6 +11065,10 @@ function hamYedekHTML(){
 // ═══════════════════════════════════════════════════════════════════════
 const HAM_LISTE_ADET = 24, HAM_TOPLU_TAVAN = 20, HAM_LISTE_TAZE = 2 * 60000, HAM_UST_ARALIK = 10 * 60000, HAM_UST_SAYFA = 4, HAM_GALERI_ARALIK = 5 * 60000;
 const HAM_CLIP_RE = /^[A-Za-z0-9_-]{3,80}\.[A-Za-z0-9_-]{3,80}$/, HAM_PID_RE = /^[A-Za-z0-9_-]{3,80}$/, HAM_VID_RE = /^[\w-]{11}$/;
+// n8n v16 (8 Ara 2026): URL-Takip 'proje-id' hücresinde 'rz-<yürütme>' rezervasyon yer tutucusu (kopya satır 'rz-N-k1')
+// durabilir. OpusClip proje kimliği DEĞİL ama HAM_PID_RE'yi geçer; /ust ile giderse Worker onu proje sanıp OpusClip'e
+// sorar. Gerçek kimlik 'rz-' ile başlamaz; n8n de rezervasyonu aynı önekle ayırır (Üretim Kapısı, Clips Parse Et).
+const HAM_RZ_RE = /^rz-/i;
 const HAM_KULUP_AD = { galatasaray:'Galatasaray', fenerbahce:'Fenerbahçe', besiktas:'Beşiktaş', trabzon:'Trabzonspor', genel:'Genel' };
 const HAM_KULUPLER = Object.keys(HAM_KULUP_AD);                              // worker.js KULUPLER ile aynı
 const HAM_CIP_PLAT = ['instagram','tiktok','youtube','facebook','x'];       // worker.js PLATFORMLAR sırası (IG/TikTok önde)
@@ -11128,7 +11132,7 @@ function hamIndeks(){
     if (!r) return;
     const pid = String(r['proje-id'] || r['project-id'] || r.projectId || '').trim().split('.')[0];
     const vid = vpExtractVideoId(String(r['youtube-url'] || r.youtube_url || r.url || ''));
-    if (!HAM_PID_RE.test(pid) || !vid || !HAM_VID_RE.test(vid) || ut.has(pid)) return;
+    if (!HAM_PID_RE.test(pid) || HAM_RZ_RE.test(pid) || !vid || !HAM_VID_RE.test(vid) || ut.has(pid)) return;
     ut.set(pid, { vid, ts:hamTarihMs(r['istek-tarihi'] || r.tarih || r['created-at'] || ''), kategori:String(r.kategori || '') });
   });
   return (HAML.ix = { sm, sh, ur, sent, sheetKlip, sheetProje, ut, sheetVar: hamDiz(sh).length > 0 });
