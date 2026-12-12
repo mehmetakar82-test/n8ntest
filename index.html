@@ -7,7 +7,7 @@
      artir (git revert bu satiri da geri alir, damga ASLA kuculmez). Bicim yYYYY.AA.GG-N, N genel sayac.
      Nitelik sirasini ve bicimi DEGISTIRME: acik kalan eski sekmeler sayfanin yalniz ilk 4 KB'ini
      okuyup bu satiri duzenli ifadeyle ariyor. -->
-<meta name="opus-yapi" content="y2026.12.08-110">
+<meta name="opus-yapi" content="y2026.12.10-111">
 <!-- Sayfanin adresi ucuncu taraflara (Google Fonts, YouTube, ytimg) sizmasin.
      API anahtarlarini sizdirmiyordu - anahtar giden istegin URL'sinde, Referer'da
      degil - ama IP + tam adres yine de gereksiz yere paylasiliyordu. -->
@@ -794,17 +794,17 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
       <div class="card" style="margin-bottom:0">
         <div class="ct">Tekli URL</div>
         <div class="fg"><label>YouTube URL</label><input id="sv-url" type="url" placeholder="https://www.youtube.com/watch?v=..."/></div>
-        <div class="fg"><label>Kategori <span style="color:var(--mt);font-weight:400">(birden çok seçebilirsin — her kategori kendi havuzundan ayrı profil alır)</span></label>
+        <div class="fg"><label>Kategori <span style="color:var(--mt);font-weight:400">(birden çok seçersen havuzlar birleşir — video TEK kanala gider)</span></label>
           <div class="cat-chips" id="sv-cats"></div>
           <div id="sv-kat-ipucu" style="font-size:11px;color:var(--mt);margin-top:4px"></div></div>
         <div class="fg"><label>Kaynak Notu</label><input id="sv-note" type="text" placeholder="manuel, kampanya..."/></div>
         <div class="fg"><label>Açıklama Notu <span style="color:var(--mt)">(isteğe bağlı — short açıklamasına eklenir)</span></label><input id="sv-aciklama" type="text" placeholder="örn. Excalibur Kanalı, Bölüm 1..."/></div>
         <div style="margin:8px 0;padding:8px 10px;background:rgba(0,229,255,.04);border:1px solid rgba(0,229,255,.15);border-radius:6px;display:flex;align-items:center;gap:8px">
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;white-space:nowrap"><input id="sv-direkt" type="checkbox" style="width:auto;margin:0;accent-color:var(--acc)" onchange="toast(this.checked?'⚡ Direkt mod AÇIK — OpusClip atlanır, klip üretilmez; video tek parça yayınlanır (çerçeve açıksa yine işlenir)':'🎬 Direkt mod KAPALI — video OpusClip\'te kliplere bölünür', this.checked?'warn':'ok', 5000)"> <b>Direkt Yayınla</b> <span style="color:var(--mt)">(OpusClip'i atla — video olduğu gibi yayınlanır)</span></label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;white-space:nowrap"><input id="sv-direkt" type="checkbox" disabled title="n8n futbol iş akışında direkt yayın ucu devre dışı" style="width:auto;margin:0;accent-color:var(--acc)" onchange="toast(this.checked?'⚡ Direkt mod AÇIK — OpusClip atlanır, klip üretilmez; video tek parça yayınlanır (çerçeve açıksa yine işlenir)':'🎬 Direkt mod KAPALI — video OpusClip\'te kliplere bölünür', this.checked?'warn':'ok', 5000)"> <b>Direkt Yayınla</b> <span style="color:var(--mt)">(kapalı — n8n futbol iş akışında direkt yayın ucu devre dışı)</span></label>
         </div>
         <span id="sv-wh-display" style="display:none">/webhook/video-gonder</span>
         <div style="display:flex;gap:8px">
-          <button class="btn bp" onclick="sendSingle()">▶ Gönder</button>
+          <button class="btn bp" id="sv-send-btn" onclick="sendSingle()">▶ Gönder</button>
           <button class="btn bg bsm" onclick="testWH('sv-wh-display','sv-res')">⊙ Test</button>
         </div>
         <div id="sv-res" class="res"></div>
@@ -961,7 +961,7 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
         <div id="str-vod-list" style="max-height:560px;overflow-y:auto">
           <div style="color:var(--mt);font-size:13px;text-align:center;padding:20px">Soldan bir kanal arayıp "▶ VOD'lar" butonuna bas</div>
         </div>
-        <div class="alert ai" style="margin-top:10px;font-size:12px"><span>ℹ</span><span><b>▶ İşleme Al</b>: VOD linki seçili futbol kategorisiyle n8n'e (<code>/webhook/video-gonder</code>) <code>kaynak: twitch/kick</code> ile gönderilir; kategori seçilmezse gönderilmez. OpusClip Twitch VOD linklerini destekler; Kick linkleri için workflow tarafında ek indirme adımı gerekebilir.</span></div>
+        <div class="alert ai" style="margin-top:10px;font-size:12px"><span>ℹ</span><span><b>▶ İşleme Al</b>: VOD linki seçili futbol kategorisiyle n8n'e (<code>/webhook/video-gonder</code>) <code>kaynak: twitch/kick</code> ile gönderilir; kategori seçilmezse gönderilmez. <b>Şu an kapalı:</b> n8n futbol iş akışı yalnız YouTube bağlantısı işliyor; Twitch/Kick VOD'u gönderilmez.</span></div>
       </div>
     </div>
   </div>
@@ -988,7 +988,7 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
         <div class="fg"><button class="btn bp bsm" onclick="vpComputeSegments()">▤ Parçaları Hesapla</button></div>
         <div class="fg"><label>Kategori</label><div class="cat-chips" id="vp-cats"></div></div>
         <div class="fg"><label>Açıklama Notu <span style="color:var(--mt)">(isteğe bağlı)</span></label><input id="vp-aciklama" type="text" placeholder="örn. Bölüm serisi"/></div>
-        <div class="fg"><button class="btn bs bsm" id="vp-send-btn" onclick="vpSend()">▶ Tüm Parçaları Gönder</button></div>
+        <div class="fg"><button class="btn bs bsm" id="vp-send-btn" onclick="vpSend()">▶ Parçayı Gönder</button></div>
         <div id="vp-res" class="res"></div>
       </div>
     </div>
@@ -1058,7 +1058,7 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
 <!-- OTO YAKALA -->
 <div id="page-otoyakala" class="page">
   <div class="ph"><div class="pt">Oto Yakala</div><div class="ps">YouTube playlist + Instagram mention ile otomatik yakalama ayarları — n8n'de elle düzenleme gerekmez</div></div>
-  <div class="alert ai"><span>ℹ</span><span>Bu ayarlar n8n workflow'unun hafızasına (staticData) kaydedilir. Workflow <b>deaktif edilip yeniden aktif edilirse veya reimport edilirse sıfırlanır</b> — o durumda buradan tekrar Kaydet'e basman gerekir. Kaydettiğin bilgiler ayrıca bu tarayıcıda (localStorage) saklanır, formu her açtığında otomatik doldurulur.</span></div>
+  <div class="alert ai"><span>ℹ</span><span>Bu ayarlar n8n workflow'unun hafızasına (staticData) kaydedilir. Workflow <b>deaktif edilip yeniden aktif edilirse veya reimport edilirse sıfırlanır</b> — o durumda buradan tekrar Kaydet'e basman gerekir. Kaydettiğin bilgiler ayrıca bu tarayıcıda (localStorage) saklanır, formu her açtığında otomatik doldurulur. Ayar n8n'e <b>başarıyla</b> kaydedildikten sonra, panel açıkken saatte bir kendiliğinden yeniden gönderilir (uzun n8n yürütmeleri bu belleği silebiliyor). Bu yüzden import ya da deaktif/aktif, panel açıkken Oto Yakala'yı <b>kapatmaz</b>: n8n'de <b>Zamanlayici 15dk</b> düğümünü devre dışı bırakın ya da aşağıdaki <b>⏸ Periyodik gönderimi durdur</b>'a basın. Oto Yakala ayarını tek tarayıcıdan yönetin.</span></div>
   <div class="g2">
     <div>
       <div class="card">
@@ -1067,8 +1067,10 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
         <div class="fg"><label>ShortAl Playlist ID</label><input id="oy-pl-short" type="text" placeholder="PL..."/></div>
         <div class="fg"><label>VideoAl Playlist ID</label><input id="oy-pl-video" type="text" placeholder="PL..."/></div>
         <div class="fg"><label>ShortAl Kategorisi</label><select id="oy-kat-short"></select></div>
+        <div class="fg"><label>ShortAl Genel Grubu <span style="color:var(--mt)">(yalnız Genel için)</span></label><select id="oy-grup-short"></select></div>
         <div class="fg"><label>VideoAl Kategorisi</label><select id="oy-kat-video"></select></div>
-        <div style="font-size:11px;color:var(--mt);margin:-4px 0 10px;line-height:1.5">ℹ Genel seçilirse grup (🔴 GS-FB · 🟡 BJK-TS · 🟢 Türk futbolu · 🔵 Transfer-taktik) n8n futbol importundan sonra her videonun içeriğinden seçilecek; emin olunamayan video yayınlanmaz, bekletilir. Burada grup ayarı yok.</div>
+        <div class="fg"><label>VideoAl Genel Grubu <span style="color:var(--mt)">(yalnız Genel için)</span></label><select id="oy-grup-video"></select></div>
+        <div style="font-size:11px;color:var(--mt);margin:-4px 0 10px;line-height:1.5">ℹ Genel seçilirse grubu da seç (🔴 GS-FB · 🟡 BJK-TS · 🟢 Türk futbolu · 🔵 Transfer-taktik). n8n bu listeden yakaladığı <b>her</b> videoyu yalnız o grubun kanallarına gönderir — grup videonun içeriğinden seçilmez. Grupsuz Genel ayarını n8n reddeder.</div>
         <div class="fg"><label>Açıklama Notu <span style="color:var(--mt)">(isteğe bağlı)</span></label><input id="oy-not" type="text" placeholder="oto-yakala"/></div>
       </div>
     </div>
@@ -1090,6 +1092,7 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
         </div>
         <div class="fg"><label>Tetik Kelimeler <span style="color:var(--mt)">(virgülle ayır)</span></label><input id="oy-ig-tetik" type="text" placeholder="güzel, short, işle"/></div>
         <div class="fg"><label>Kategori</label><select id="oy-ig-kat"></select></div>
+        <div class="fg"><label>Genel Grubu <span style="color:var(--mt)">(yalnız Genel için)</span></label><select id="oy-ig-grup"></select></div>
         <!-- Dil seçici (TR/EN) KALDIRILDI (24 Kas 2026): iki "-en" profil de Türkçe
              futbol kanalı; IG_DIL n8n uyumu için her zaman 'tr' gönderilir. -->
       </div>
@@ -1098,8 +1101,10 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
   <div class="card">
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <button class="btn bp" onclick="oySave()">💾 Kaydet ve n8n'e Gönder</button>
+      <button class="btn bg bsm" onclick="otoPeriyodikDurdur()" title="Panelin Oto Yakala ayarını saatte bir n8n'e yeniden göndermesini durdurur. n8n'deki kayıtlı ayara dokunmaz.">⏸ Periyodik gönderimi durdur</button>
       <span id="oy-webhook-display" style="font-size:12px;color:var(--acc)"></span>
     </div>
+    <div id="oy-periyodik-durum" style="font-size:11px;color:var(--mt);margin-top:6px"></div>
     <div id="oy-res" class="res"></div>
   </div>
 </div>
@@ -1352,7 +1357,7 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
       <div class="fg" id="dr-delay-wrap" style="display:none"><label>Bekleme (dakika)</label><input id="dr-delay" type="number" value="30" min="1"/></div>
       <div style="display:flex;gap:8px">
         <button class="btn bp bsm" onclick="loadDriveSheet()">⊞ Sheet'i Tara</button>
-        <button class="btn bs bsm" onclick="sendDriveURLs()">▶ Gönder</button>
+        <button class="btn bs bsm" id="dr-send-btn" onclick="sendDriveURLs()">▶ Gönder</button>
         <button class="btn bg bsm" onclick="clearSentURLs()">✕ Geçmişi Sil</button>
       </div>
       <div id="dr-res" class="res"></div>
@@ -3410,6 +3415,52 @@ async function kaynakKapisi(ogeler){
   if (c === 'cikar' && kalan) return { devam:true, haric:new Set(onayli.map(x => x.o.id)), mesaj:'' };
   return { devam:false, haric:new Set(), mesaj:'İşlem vazgeçildi — kulüp/uyarı kaynağı onaylanmadı' };
 }
+// ELLE URL KAYNAK KAPISI (kilit açma, 10 Ara 2026) — URL'si elle verilen yollar (Tekli URL, Toplu URL,
+// Drive, Video Parçala, Geçmiş → Tekrar) kanal kimliğini bilmediği için ENGEL (yayın hakkı sahibi)
+// denetimi YOKTU; gönderim kilidi bu yolları kapalı tuttuğu için görünmüyordu. YouTube videolarının
+// kanalı ytVideoBilgi ile alınır (videos.list, 50 video = 1 birim, ARAMA DEĞİL; bellek önbelleği —
+// genel grubu çözücüsü aynı kaydı yeniden kullanır).
+//  • ENGEL kaynak ve kanalı ALINAMAYAN YouTube videosu `haric` kümesine girer (YouTube Ara'daki kural:
+//    denetlenemeyen kaynak kapıyı sessizce geçmesin). Tek URL'li yollar durur; çok URL'li yollar bu
+//    URL'leri listeden çıkarıp sayısını yazar (tek bozuk satır bütün Drive listesini kilitlemesin).
+//  • KULÜP/UYARI kaynak için kaynakKapisi'nin elle onay penceresi açılır.
+//  • YouTube dışı URL'ye dokunulmaz. Yol kilitliyken no-op (kilitte API birimi harcanmaz).
+// yol: gönderilecek webhook adresi · urller: [string] → { devam, haric:Set(url), mesaj, engel, bilinmeyen }
+const URL_YT_ADRES_RE = /^\s*https?:\/\/(?:[a-z0-9-]+\.)*(?:youtube\.com|youtu\.be)(?:[\/:?#]|$)/i;
+async function urlKaynakKapisi(yol, urller){
+  const sonuc = { devam:true, haric:new Set(), mesaj:'', engel:0, bilinmeyen:0 };
+  if (n8nKilitliMi(yol)) return sonuc;
+  const ogeler = [];
+  // YouTube adresi olup video kimliği OKUNAMAYAN URL (alan adı büyük harfli, v= yok…) "YouTube dışı" sayılıp
+  // denetimsiz geçmez: n8n bu adresleri kabul edebiliyor → kanalı alınamayan video gibi gönderilmez.
+  (urller || []).forEach(u => { const s = String(u || ''); const id = vpExtractVideoId(s);
+    if (id) ogeler.push({ url:u, id });
+    else if (URL_YT_ADRES_RE.test(s)) { sonuc.haric.add(u); sonuc.bilinmeyen++; } });
+  if (!ogeler.length && !sonuc.bilinmeyen) return sonuc;
+  let bilgi = {};
+  try { bilgi = (await ytVideoBilgi(ogeler.map(o => o.id))) || {}; } catch(e){ bilgi = {}; }
+  const kalan = [], engelAd = new Set();
+  ogeler.forEach(o => {
+    const b = bilgi[o.id];
+    if (!(b && b.channelId)) { sonuc.haric.add(o.url); sonuc.bilinmeyen++; return; }
+    const ks = kaynakSinif(b.channelId);
+    if (ks.sinif === 'ENGEL') { sonuc.haric.add(o.url); sonuc.engel++; if (ks.ad) engelAd.add(ks.ad); return; }
+    kalan.push({ id:o.url, ad:b.title || o.url, channelId:b.channelId });
+  });
+  const par = [];
+  if (sonuc.engel) par.push('⛔ ' + sonuc.engel + ' video ENGEL kaynaktan (yayın hakkı sahibi' + (engelAd.size ? ': ' + [...engelAd].join(', ') : '') + ') — gönderilmedi');
+  if (sonuc.bilinmeyen) par.push('⛔ ' + sonuc.bilinmeyen + ' videonun kaynak kanalı alınamadı'
+    + ((S.cfg.ytApiKey || S.cfg.shkey) ? ' (YouTube sorgusu düştü, video silinmiş/gizli ya da adresten video kimliği okunamadı — adresi standart biçimde yapıştırın)' : ' (YouTube API anahtarı yok: Ayarlar → YouTube API Key)')
+    + ' — yayın hakkı (ENGEL) denetimi yapılamadığı için gönderilmedi');
+  if (kalan.length) {
+    const k = await kaynakKapisi(kalan);          // ENGEL ayıklandı → yalnız KULÜP/UYARI onayı kalır
+    if (!k.devam) { sonuc.devam = false; sonuc.mesaj = [k.mesaj].concat(par).filter(Boolean).join(' · '); return sonuc; }
+    k.haric.forEach(u => sonuc.haric.add(u));
+    if (k.haric.size) par.push(k.haric.size + ' kulüp/uyarı kaynaklı video çıkarıldı');
+  }
+  sonuc.mesaj = par.join(' · ');
+  return sonuc;
+}
 window.faOnayModal = faOnayModal;
 
 // ── GENEL GRUBU SEÇİMİ (6 Ara 2026) ─────────────────────────────────
@@ -3941,7 +3992,9 @@ function PFAV(domain){ return '<img class="pfav" src="https://www.google.com/s2/
 // sheet-ekle, opus-islenen-yaz…
 // AÇILMA ŞARTI: Eşleme Dökümü onayı → n8n futbol importu → bu sabiti true
 // yapan AYRI commit. Başka hiçbir yerde değiştirme.
-const N8N_FUTBOL_HAZIR = false;
+// AÇILDI (10 Ara 2026): n8n v16b FUTBOL importu yapıldı. Yeniden kilitlemek için false yap —
+// kilit kodu (faf, şerit, mesajlar) bilerek yerinde bırakıldı.
+const N8N_FUTBOL_HAZIR = true;
 const N8N_KILITLI_YOL = /\/webhook\/(video-gonder[^/?]*|video-parcala|video-direkt|opus-clip-direkt|oto-yakala-ayarlar)(?:[/?]|$)/;
 const KILIT_MESAJ = '⛔ Kategori gönderimi kilitli: n8n futbol havuzları henüz yüklenmedi';
 function n8nKilitliMi(url){ return !N8N_FUTBOL_HAZIR && N8N_KILITLI_YOL.test(String(url || '')); }
@@ -3954,6 +4007,33 @@ function genelGrupEksik(b){
     || (Array.isArray(b.kategoriler) && b.kategoriler.some(k => katNormPanel(k) === 'genel'));
   return genel && !genelGrupGecerli(b.genel_grup);
 }
+
+// ── ÜRETİM YANITI (kilit açma, 10 Ara 2026) ─────────────────────────────────────────
+// n8n v16b'de bu uçlar 'responseNode' ile yanıtlar ve yanıtın GELİP GELMEMESİ bilgi taşır:
+//  • video-gonder*, video-parcala: 'Yanıt' düğümü üretim kolunun ALTINDA (n8n v1 sırası: üstteki
+//    kardeş kol önce biter). Mutlu yolda kol Rezerve Bekle (30 sn) → OpusClip → Wait (≥65 sn,
+//    Waiting) ile durur ve yanıt HİÇ gelmez. Yanıt gelirse kol ERKEN bitmiştir: Üretim Kapısı
+//    engelledi (video-gonder gövdesinde kapi:'engellendi') ya da yürütme hata verdi → n8n 200 +
+//    BOŞ gövde döner (OpusClip projesi açılamadı, rezervasyon doğrulanamadı, Sheets okunamadı…).
+//  • opus-clip-direkt: 'Yanıt' Klip Kapı'dan hemen sonra, yayından önce; 409 = hiçbir klip geçmedi.
+//  • oto-yakala-ayarlar: 'Ayarlar Kaydet' ayarı reddederse (geçersiz kategori/grup) 200 + boş gövde.
+// Panel üretim sonucunu ancak yanıtı yeterince beklerse görür: 8 sn yerine 60 sn (Oto Yakala'nın
+// Islemeye Gonder zaman aşımıyla aynı; rezervasyon/OpusClip hataları ~35-45 sn'de gelir).
+// Gövde r.clone() ile okunur: Response'u alan çağıranın gövdesi tüketilmez.
+const FAF_GOVDE_YOL  = /\/webhook\/(video-gonder[^/?]*|video-parcala|opus-clip-direkt|oto-yakala-ayarlar)(?:[/?]|$)/;
+const FAF_URETIM_YOL = /\/webhook\/(video-gonder[^/?]*|video-parcala|opus-clip-direkt)(?:[/?]|$)/;
+const FAF_URETIM_BEKLE_MS = 60000;
+const FAF_BOS_GOVDE_MESAJ = 'n8n yürütmesi yanıt vermeden hata verdi (boş yanıt) — panel bunu "gönderildi" SAYMADI. '
+  + 'n8n Executions\'ta bu dakikadaki kırmızı yürütmenin hatasını okuyun (rehber F tablosu) ve yeniden göndermeden önce oradaki satırı uygulayın.';
+const FAF_KAPI_ENGEL_MESAJ = 'Üretim Kapısı engelledi — video zaten işlenmiş, işleniyor ya da önceki üretiminin satırı hâlâ açık. '
+  + 'OpusClip projesi açılmadı. URL-Takip\'te videonun satırlarına bakın.';
+function fafBosGovde(r){ return !!(r && r._govdeOkundu && r.ok && !String(r._govde == null ? '' : r._govde).trim()); }
+// KAPALI UÇ (kilit açma, 10 Ara 2026): n8n v16b'de 'Video Direkt Webhook' DEVRE DIŞI (Cobalt kolu
+// kapatıldı). Kayıtlı olmayan webhook'a giden istek CORS başlıksız 404 alır → tarayıcı "ağ hatası"
+// görür → belirsiz sayılıp "⚠ Direkt yayın başlatıldı" + kalıcı gönderim kaydı yazılırdı.
+// N8N_FUTBOL_HAZIR'dan BAĞIMSIZ: n8n'de uç yeniden açılana kadar istek hiç atılmaz.
+const N8N_KAPALI_YOL = /\/webhook\/video-direkt(?:[/?]|$)/;
+const DIREKT_KAPALI_MESAJ = 'Direkt yayın kapalı — n8n futbol iş akışında direkt yayın ucu devre dışı. Direkt kutusunu kapatıp normal gönderin (OpusClip klip üretir).';
 
 async function faf(url, body) {
   if (n8nKilitliMi(url)) {
@@ -3977,20 +4057,39 @@ async function faf(url, body) {
     try { addLog('err','webhook','Genel grubu olmadan gönderim engellendi: '+String(url).replace(/^https?:\/\/[^/]+/, '')); } catch(e){}
     return {ok:false, grupYok:true};
   }
+  // KAPALI UÇ (kilit ve genel grubu korumasından SONRA: o iki sonucun önceliği değişmesin)
+  if (N8N_KAPALI_YOL.test(String(url || ''))) {
+    try { addLog('warn','webhook','Kapalı uç — istek atılmadı: '+String(url).replace(/^https?:\/\/[^/]+/, '')); } catch(e){}
+    return {ok:false, kapali:true};
+  }
   // Belirgin şekilde bozuk URL'leri en baştan yakala (workflow editör linki vb.)
   if (!url || /\/workflow\/|\/executions\//.test(url)) {
     addLog('err','webhook','Gecersiz n8n URL — Ayarlar sayfasindan duzelt: '+url);
     return {ok:false, invalidUrl:true};
   }
+  const govdeOku = FAF_GOVDE_YOL.test(String(url));
+  const uretimYolu = FAF_URETIM_YOL.test(String(url));
   return new Promise(resolve=>{
     // Zaman asimi HATA DEGIL: video-gonder zincirinde Wait dugumu var, yanit
     // dakikalar surer. Istek TCP ile teslim edildi; n8n islemeye devam eder.
+    // Üretim uçlarında 60 sn (yukarıdaki ÜRETİM YANITI notu): o sürede ret/hata gelmediyse video
+    // kapıdan geçmiş ve rezervasyonu doğrulanmıştır; BÜYÜK OLASILIKLA OpusClip'e de gitmiştir. Kesin
+    // değil: OpusClip isteği (n8n'de zaman aşımsız, 300 sn'ye kadar) 60 sn'den geç düşerse hata sonradan
+    // gelir — o durumda URL-Takip'te 'başarısız' satır oluşur, panel mesajı bu yüzden "kesin sonuç
+    // URL-Takip'te" der.
     const tid = setTimeout(()=>{
-      addLog('info','webhook','Istek teslim edildi, n8n isliyor (yanit beklenmedi): '+url);
+      addLog('info','webhook', uretimYolu
+        ? 'Istek teslim edildi; ' + Math.round(FAF_URETIM_BEKLE_MS / 1000) + ' sn icinde kapi reddi ya da hata donmedi, n8n buyuk olasilikla uretiyor (kesin sonuc URL-Takip): ' + url
+        : 'Istek teslim edildi, n8n isliyor (yanit beklenmedi): ' + url);
       resolve({ok:true, pending:true});
-    },8000);
+    }, uretimYolu ? FAF_URETIM_BEKLE_MS : 8000);
     fetch(url,{method:'POST',mode:'cors',headers:n8nBaslik({'Content-Type':'application/json'}),body:JSON.stringify(body)})
-      .then(r=>{
+      .then(async r=>{
+        if (govdeOku) {
+          // Kopyadan oku: çağıran r.json()/r.text() kullanırsa gövde tüketilmiş olmasın.
+          try { r._govde = await r.clone().text(); r._govdeOkundu = true; } catch(e){ r._govdeOkundu = false; }
+          try { r._yol = (String(url).match(FAF_GOVDE_YOL) || [])[1] || ''; } catch(e){}
+        }
         clearTimeout(tid);
         if (!r.ok) addLog('err','webhook','HTTP '+r.status+' — '+url);
         resolve(r);
@@ -4172,8 +4271,10 @@ function sheetIdCoz(v){
   return m2 ? m2[0] : s;
 }
 
-async function sheetsGet(sheetId, range) {
-  const onb = panelSheetOnb();
+// onbYok: n8n panel önbelleğini ATLA. Önbellek yalnız panelin kendi tablosunu (Short Listesi / URL-Takip) taşır;
+// BAŞKA bir tablo (Drive tablosu) 'Sheet1' diye istendiğinde eskiden sessizce Short Listesi dönüyordu.
+async function sheetsGet(sheetId, range, onbYok) {
+  const onb = onbYok ? null : panelSheetOnb();
   if (onb) {
     const rl = range.toLowerCase();
     if (rl.includes('url-takip')) return arrToValues(onb.urls||[]);
@@ -4197,7 +4298,7 @@ async function sheetsGet(sheetId, range) {
     if (r.status===403) {
       yaz('HTTP 403 — ya tablo herkese açık değil ya da API Key\'in referer kısıtı bu adresi kabul etmiyor. '
         + 'Google Cloud → Kimlik Bilgileri → anahtarın izinli referer listesinde '
-        + location.origin + '/* olmalı. Alternatif: Ayarlar\'a n8n URL\'si gir.');
+        + location.origin + '/* olmalı.' + (onbYok ? '' : ' Alternatif: Ayarlar\'a n8n URL\'si gir.'));
       const h = document.getElementById('sheets-hint');
       if (h) h.style.display='block';
       return null;
@@ -4208,7 +4309,7 @@ async function sheetsGet(sheetId, range) {
       yaz('HTTP 404 — Google bu tabloyu bulamadı. Kullanılan ID: "' + sheetId + '" '
         + '(sekme: ' + range.split('!')[0] + '). Ayarlar\'daki Sheet ID alanına '
         + 'tam bağlantı değil YALNIZ kimlik yazılmalı; fazlalık varsa bu hata çıkar. '
-        + 'n8n URL\'si girilirse bu yola hiç düşülmez.');
+        + (onbYok ? '' : 'n8n URL\'si girilirse bu yola hiç düşülmez.'));
       return null;
     }
     if (r.status===400) {
@@ -4220,7 +4321,7 @@ async function sheetsGet(sheetId, range) {
     return d.values||[];
   } catch(e) {
     // "Failed to fetch" = ağ/CORS. Sheets 404/403'te de böyle görünebiliyor.
-    yaz('Sheet\'e ulaşılamadı (' + (e.message||'ağ hatası') + ') — n8n kapalıysa panel doğrudan Sheets API\'ye düşer ve tablo herkese açık değilse okuyamaz.');
+    yaz('Sheet\'e ulaşılamadı (' + (e.message||'ağ hatası') + ') — ' + (onbYok ? 'tablo herkese açık değilse okunamaz.' : 'n8n kapalıysa panel doğrudan Sheets API\'ye düşer ve tablo herkese açık değilse okuyamaz.'));
     return null;
   }
 }
@@ -4495,13 +4596,34 @@ async function nabizCiz(){
 //   {ok:false, corsOrNetwork} → BELİRSİZ: n8n'e ulaşmış olabilir
 //   {ok:false, kilit}         → KİLİT: istek HİÇ atılmadı (N8N_FUTBOL_HAZIR) → BAŞARISIZ
 //                               (kilit:true da döner — döngüler kalanları beklemeden durur)
+// ÜRETİM UÇLARI (kilit açma, 10 Ara 2026 — faf üstündeki ÜRETİM YANITI notu): gövde okunduysa
+//   200 + boş gövde               → n8n yürütmesi hata verdi       → BAŞARISIZ (bos)
+//   kapi:'engellendi'             → Üretim Kapısı engelledi         → BAŞARISIZ (engel)
+//   kapi:'bilinmiyor'             → Kapı bu yürütmede çalışmadı     → BAŞARISIZ
+//   status:'engellendi' (409)     → Klip Kapı: hiçbir klip geçmedi  → BAŞARISIZ (engel)
+//   video-parcala, kapısız JSON   → kol erken bitti (çoğunlukla Kapı engeli; yanıt kapı taşımıyor) → BELİRSİZ
 function fafSonuc(r){
   if (!r)               return { ok:false, belirsiz:false, mesaj:'yanıt alınamadı' };
   if (r.kilit)          return { ok:false, belirsiz:false, kilit:true, mesaj:KILIT_MESAJ };
+  if (r.kapali)         return { ok:false, belirsiz:false, kapali:true, mesaj:DIREKT_KAPALI_MESAJ };
   if (r.grupYok)        return { ok:false, belirsiz:false, grupYok:true, mesaj:GENEL_GRUP_YOK_MESAJ };
   if (r.invalidUrl)     return { ok:false, belirsiz:false, mesaj:'n8n URL geçersiz — Ayarlar\'dan düzelt' };
   if (r.corsOrNetwork)  return { ok:false, belirsiz:true,  mesaj:'ağ/CORS engeli — istek n8n\'e ulaşmış olabilir, Loglar\'dan doğrula' };
-  if (r.pending)        return { ok:true,  belirsiz:false, mesaj:'' };
+  if (r.pending)        return { ok:true,  belirsiz:false, pending:true, mesaj:'' };
+  if (r._govdeOkundu) {
+    const g = String(r._govde == null ? '' : r._govde).trim();
+    let j = null; try { j = g ? JSON.parse(g) : null; } catch(e){ j = null; }
+    if (!j || typeof j !== 'object' || Array.isArray(j)) j = null;
+    if (j && String(j.status) === 'engellendi')
+      return { ok:false, belirsiz:false, engel:true, mesaj:'Klip Kapı engelledi — hiçbir klip geçmedi (kopya ya da videonun klipleri başka kanalda). Yayın yapılmadı.' };
+    if (r.ok) {
+      if (!g) return { ok:false, belirsiz:false, bos:true, mesaj:FAF_BOS_GOVDE_MESAJ };
+      if (j && j.kapi === 'engellendi') return { ok:false, belirsiz:false, engel:true, mesaj:FAF_KAPI_ENGEL_MESAJ };
+      if (j && j.kapi === 'bilinmiyor') return { ok:false, belirsiz:false, mesaj:'n8n kapı sonucu "bilinmiyor" — Üretim Kapısı bu yürütmede çalışmadı, video üretime girmedi. n8n Executions\'ta bu yürütmeye bakın.' };
+      if (r._yol === 'video-parcala' && j && j.kapi === undefined)
+        return { ok:false, belirsiz:true, parcaErken:true, mesaj:'n8n parçayı hemen yanıtladı — bu çoğunlukla Üretim Kapısı\'nın videoyu engellediği anlamına gelir (daha önce işlenmiş ya da önceki üretimi açık). Yanıt kapı sonucunu taşımadığı için kesin değil: n8n Executions\'ta bu yürütmenin Üretim Kapısı çıktısına bakın.' };
+    }
+  }
   if (r.ok)             return { ok:true,  belirsiz:false, mesaj:'' };
   return { ok:false, belirsiz:false, mesaj:'HTTP '+(r.status||'?')+' — n8n workflow\'u aktif mi, webhook yolu doğru mu?' };
 }
@@ -4532,7 +4654,17 @@ function kilitSeridiCiz(){
   });
 }
 
+// YENİDEN GİRİŞ KİLİDİ (kilit açma, 10 Ara 2026): Tekli URL'de çift tık iki POST atıyordu;
+// Üretim Kapısı ikisini de geçirir (ilkinin satırı henüz yazılmadı) → iki ücretli OpusClip
+// projesi. Kilit fonksiyon düzeyinde (düğmesiz çağrıda da geçerli) + düğme devre dışı.
 async function sendSingle() {
+  if (sendSingle._k) { try { toast('Önceki gönderim sürüyor — sonucunu bekle', 'warn'); } catch(e){} return; }
+  sendSingle._k = true;
+  const kilit = btnKilitle('sv-send-btn');
+  try { await sendSingleIc(); }
+  finally { sendSingle._k = false; kilit.ac(); }
+}
+async function sendSingleIc() {
   const url = (document.getElementById('sv-url')||{}).value||'';
   if (!url.trim()) return showRes('sv-res','URL bos olamaz','err');
   const selCats = getSelCatList('sv-cats');
@@ -4548,6 +4680,18 @@ async function sendSingle() {
       + 'kategori dağıtımı yok. Tek kategori seç ya da Direkt modu kapat ('+selCats.join(', ')+' seçili).','err');
   const base = getN8N();
   if (!base) return showRes('sv-res','Ayarlar\'dan n8n URL girin','warn');
+  // Direkt kol n8n v16b'de KAPALI (N8N_KAPALI_YOL notu): istek atılmaz, kayıt yazılmaz.
+  // (Kilit taklidinde/yeniden kilitte mesaj faf'tan gelir — bu yüzden yalnız kilit açıkken burada durulur.)
+  if (direkt && !n8nKilitliMi(base + '/webhook/video-direkt')) return showRes('sv-res', '✕ ' + DIREKT_KAPALI_MESAJ, 'err');
+  // ELLE URL KAYNAK KAPISI: ENGEL (yayın hakkı sahibi) kaynak gönderilmez; KULÜP/UYARI elle onay.
+  { const kk = await urlKaynakKapisi(base + mcPath(selCats), [url]);
+    if (!kk.devam || kk.haric.size) return showRes('sv-res', kk.mesaj || 'İşlem vazgeçildi', (kk.engel || kk.bilinmeyen) ? 'err' : 'warn'); }
+  // Önceki ÜCRETLİ deneme başarısız bittiyse (klipler OpusClip'te hazır olabilir) açık onay.
+  if (!direkt) {
+    const uy = await ucretliBasarisizUyari(url);
+    if (uy && !confirm('⚠ ÜCRETLİ ÜRETİM UYARISI\n\n' + uy + '\n\nYine de yeniden gönderilsin mi? (İkinci ücretli OpusClip projesi açılır.)'))
+      return showRes('sv-res','İptal edildi — önceki üretimin klipleri OpusClip\'te hazır olabilir (rehber F: Galeri ya da yeniden gönderim, yalnız biri)','warn');
+  }
   const svAciklama = (document.getElementById('sv-aciklama')||{}).value||'';
   // Yol ÖNCE: genel grubu çözücüsü kilidi gerçek yolla denetler.
   const path = direkt ? '/webhook/video-direkt' : mcPath(selCats);
@@ -4560,8 +4704,8 @@ async function sendSingle() {
     svGrup = gc.harita.get('tek') || null;
   }
   // mcFields: tek kategoride {kategori}, çoklu kategoride {kategori, kategoriler}
-  // — n8n 'Clips Parse Et' kategoriler'i görünce KATEGORİ BAŞINA ayrı profil
-  // seçip klipleri her biri için ayrı yayınlıyor (video OpusClip'e bir kez gider).
+  // — n8n v16b 'Clips Parse Et' kategoriler'i görünce havuzları BİRLEŞTİRİR ve video için
+  // TEK profil seçer (video başına tek kanal; video OpusClip'e bir kez gider).
   const payload = {'Youtube linki': url, channelTitle: await ytKanalAdi(url), kaynak:(document.getElementById('sv-note')||{}).value||'panel', ...mcFields(selCats, svGrup), dil:getSelLang(), platformlar:getSelPlatforms('sv-cats'), aciklama_notu:svAciklama};
   const katAd = selCats.join(', ');
   if (direkt) {
@@ -4572,16 +4716,18 @@ async function sendSingle() {
   } else {
     // mcPath: her zaman /webhook/video-gonder (kategoriye özel uçlar kalktı;
     // kategori payload'daki 'kategori'/'kategoriler' alanıyla gider).
-    showRes('sv-res','⏳ Gonderiliyor... ['+katAd+']'
-      + (selCats.length>1 ? ' — '+selCats.length+' kategori, her biri için ayrı profil seçilecek' : ''),'info');
+    showRes('sv-res','⏳ Gönderiliyor... ['+katAd+']'
+      + (selCats.length>1 ? ' — '+selCats.length+' kategori: havuzlar birleşir, video TEK kanala gider' : '')
+      + ' — n8n\'in kapı ve rezervasyon sonucu bekleniyor (en çok ' + Math.round(FAF_URETIM_BEKLE_MS / 1000) + ' sn)','info');
     addLog('info','webhook','Video gonderiliyor ['+katAd+']: '+url.slice(0,60));
   }
   const s = fafSonuc(await faf(base + path, payload));
   if (!s.ok && !s.belirsiz){
     // KESİN hata: "gönderildi" deme, recordSend'e de yazma — yoksa hiç
     // gitmemiş video kalıcı olarak "gönderilmiş" sayılırdı.
-    showRes('sv-res','✕ Gönderilemedi — '+s.mesaj,'err');
-    addLog('err','webhook','Video gonderilemedi ['+katAd+']: '+s.mesaj);
+    // Kapı engeli bir HATA değil, sonuçtur (video zaten işlenmiş/işleniyor): uyarı rengiyle.
+    showRes('sv-res', s.engel ? '⛔ Gönderilmedi — '+s.mesaj : '✕ Gönderilemedi — '+s.mesaj, s.engel ? 'warn' : 'err');
+    addLog(s.engel ? 'warn' : 'err','webhook','Video gonderilemedi ['+katAd+']: '+s.mesaj);
     return;
   }
   // Hangi profil havuzlarına gideceğini SÖYLE: kullanıcı kategori değil
@@ -4592,7 +4738,8 @@ async function sendSingle() {
   }).join(' · ');
   showRes('sv-res', (s.belirsiz ? '⚠ ' : '✓ ')
     + (direkt ? 'Direkt yayın başlatıldı' : 'n8n\'e gönderildi') + ' ['+katAd+']'
-    + (selCats.length>1 ? ' — '+selCats.length+' kategori: '+havuzlar+' (her havuzdan planı en erken biten profil seçilir)' : '')
+    + (s.pending && !direkt ? ' — ' + Math.round(FAF_URETIM_BEKLE_MS / 1000) + ' sn içinde kapı reddi ya da hata gelmedi; n8n büyük olasılıkla üretiyor — kesin sonuç URL-Takip\'te' : '')
+    + (selCats.length>1 ? ' — '+selCats.length+' kategori: '+havuzlar+' — havuzlar birleşir, video TEK kanala gider (birleşik havuzda planı en erken biten profil)' : '')
     + (selCats.length===1 && svGrup ? ' — genel grubu '+genelGrupAd(svGrup.grup)+' ('+(svGrup.kaynak==='insan'?'senin seçimin':'içerikten otomatik')+') → '+genelGrupHavuz(svGrup.grup).join('/') : '')
     + (s.belirsiz ? ' — ama ' + s.mesaj : ''), s.belirsiz ? 'warn' : 'ok');
   recordSend(url, selCats.join(','), svGrup);
@@ -4600,7 +4747,15 @@ async function sendSingle() {
   await oncelikIsaretle('sv-cats', url.slice(0,60));
 }
 
+// Yeniden giriş koruması (kilit açma, 10 Ara 2026): düğme kilidi (btnKilitle) döngüden hemen önce alınıyor;
+// ondan önceki beklemelerde (kaynak kapısı ağ sorgusu, genel grubu) ikinci tık bütün listeyi ikinci kez
+// gönderen paralel bir döngü başlatabiliyordu.
 async function sendBulkURLs() {
+  if (sendBulkURLs._k) { try { toast('Önceki toplu gönderim sürüyor — bitmesini bekle', 'warn'); } catch(e){} return; }
+  sendBulkURLs._k = true;
+  try { return await sendBulkURLsIc(); } finally { sendBulkURLs._k = false; }
+}
+async function sendBulkURLsIc() {
   const raw   = (document.getElementById('bv-urls')||{}).value||'';
   const delay = parseInt((document.getElementById('bv-delay')||{}).value||1)*60*1000;
   if (!raw) return;
@@ -4633,6 +4788,11 @@ async function sendBulkURLs() {
     else if (choice==='all') dupes.forEach(u => bvZorlaSet.add(vidKey(u)));  // YALNIZ gosterilenler
   }
   if (!urls.length) return setEl('bv-st','Gönderilecek yeni video kalmadı');
+  // ELLE URL KAYNAK KAPISI (urlKaynakKapisi notu): ENGEL ve kanalı alınamayan URL'ler listeden çıkar, sayısı yazılır.
+  const bvKk = await urlKaynakKapisi(base + mcPath(selCats), urls);
+  if (!bvKk.devam) return setEl('bv-st', bvKk.mesaj || 'İşlem vazgeçildi');
+  if (bvKk.haric.size) { urls = urls.filter(u => !bvKk.haric.has(u)); addLog('warn','webhook','Toplu gönderim: ' + bvKk.mesaj); }
+  if (!urls.length) return setEl('bv-st', '✕ Hiçbir URL gönderilmedi — ' + (bvKk.mesaj || 'gönderilecek video kalmadı'));
   // GENEL GRUBU (6 Ara 2026): bütün URL'ler için TEK SEFERDE, döngüden ÖNCE — dakikalık
   // beklemelerin ortasında pencere açılmasın. Kilitliyken no-op.
   let bvGrup = new Map(), bvAtlanan = 0;
@@ -4654,7 +4814,7 @@ async function sendBulkURLs() {
     const u=urls[i];
     kilit.ilerleme(i+1, urls.length);
     // Çoklu kategoride bile TEK gönderim — OpusClip aynı videoyu bir kez işler,
-    // klipler her kategori için ayrı profille yayınlanır (kategoriler dizisi).
+    // n8n seçilen havuzları birleştirip video için TEK profil seçer (kategoriler dizisi).
     setEl('bv-st',(i+1)+'/'+urls.length+' ['+selCats.join(',')+']: '+u.slice(0,40));
     setStyle('bv-bar','width',((i+1)/urls.length*100)+'%');
     const bvAciklama = (document.getElementById('bv-aciklama')||{}).value||'';
@@ -4669,7 +4829,8 @@ async function sendBulkURLs() {
       // Kilit: kalanlar da aynı sonucu alır — dakikalarca beklemeden dur, hepsini başarısız say.
       if (s.kilit) { hata += urls.length - i - 1; break; }
     }
-    if (i<urls.length-1) await sleep(delay);
+    // Bekleme yalnız ÜRETİME GİREN videodan sonra: kapı engeli/hata alan öğe için dakikalar harcanmaz.
+    if (i<urls.length-1 && (s.ok || s.belirsiz)) await sleep(delay);
   }
   } finally { kilit.ac(); }
   // Özet GERÇEĞİ yazsın: eskiden hata olsa da "N URL × M kategori gonderildi"
@@ -4682,7 +4843,8 @@ async function sendBulkURLs() {
   const bvGd = genelGrupDagilim(bvGrup, bvGiden);
   if (bvGd) parca.push('genel grupları: '+bvGd);
   if (bvAtlanan) parca.push(bvAtlanan+' video gönderilmedi (genel grubu: "gönderme")');
-  setEl('bv-st', (hata ? '⚠ ' : '✓ ') + (parca.join(' · ') || 'gönderilecek bir şey yoktu')
+  if (bvKk.mesaj) parca.push(bvKk.mesaj);
+  setEl('bv-st', ((hata || bvKk.haric.size) ? '⚠ ' : '✓ ') + (parca.join(' · ') || 'gönderilecek bir şey yoktu')
     + (selCats.length>1 ? '  ['+selCats.join(', ')+']' : ''));
   addLog(hata?'warn':'ok','webhook','Toplu bitti ['+selCats.join(',')+']: '+sent+' ok, '+hata+' hata');
   if (sent) await oncelikIsaretle('bv-cats', sent+' video (toplu)');   // hiçbiri gitmediyse işaretleme yok
@@ -4959,7 +5121,13 @@ async function yarKanalTamamla(ids){
   return out;
 }
 // Secilen videolari n8n'e TEK TEK gonderir (/webhook/video-gonder)
+// Yeniden giriş koruması (kilit açma, 10 Ara 2026): eski kayıtların kanal sorgusu düğme kilidinden önce.
 async function yarSendSelected() {
+  if (yarSendSelected._k) { try { toast('Önceki gönderim sürüyor — bitmesini bekle', 'warn'); } catch(e){} return; }
+  yarSendSelected._k = true;
+  try { return await yarSendSelectedIc(); } finally { yarSendSelected._k = false; }
+}
+async function yarSendSelectedIc() {
   let sel = YAR.videos.filter(v => YAR.selected.has(v.id));
   if (!sel.length) return showRes('ya-res', 'Video seçin', 'warn');
   const cats = getSelCatList('ya-cats');
@@ -4993,7 +5161,9 @@ async function yarSendSelected() {
     if (c !== 'gonder') return showRes('ya-res', 'İşlem vazgeçildi — kategori ayrışması', 'warn');
   }
   const dupeSel = sel.filter(raw => findDupeSend('https://www.youtube.com/watch?v=' + yarNormalizeVideo(raw).id));
-  let yaZorla = false;
+  // "Kopyaları da gönder" onayı YALNIZ pencerede gösterilen videoları kapsar (kilit açma, 10 Ara
+  // 2026): tek global bayrak listelenmeyen videoları da _zorla ile Üretim Kapısı'ndan geçiriyordu.
+  const yaZorlaSet = new Set();
   if (dupeSel.length) {
     const choice = await dupeChoiceModal(dupeSel.length, sel.length-dupeSel.length,
       dupeSel.map(raw=>{ const v=yarNormalizeVideo(raw);
@@ -5001,7 +5171,7 @@ async function yarSendSelected() {
         return { ad:v.title||v.id, t:k.t, kaynak:k.kategori }; }));
     if (choice==='cancel') return showRes('ya-res','İşlem vazgeçildi','warn');
     if (choice==='skip') sel = sel.filter(raw => !findDupeSend('https://www.youtube.com/watch?v=' + yarNormalizeVideo(raw).id));
-    else if (choice==='all') yaZorla = true;   // kullanici bilerek onayladi
+    else if (choice==='all') dupeSel.forEach(raw => yaZorlaSet.add(vidKey('https://www.youtube.com/watch?v=' + yarNormalizeVideo(raw).id)));   // YALNIZ gösterilenler
   }
   if (!sel.length) return showRes('ya-res', 'Gönderilecek yeni video kalmadı', 'warn');
   const base = getN8N();
@@ -5028,9 +5198,9 @@ async function yarSendSelected() {
     showRes('ya-res', `⏳ ${i+1}/${sel.length} gönderiliyor: ${(v.title||'').slice(0,40)}...`, 'info');
     const url = 'https://www.youtube.com/watch?v=' + v.id;
     // Çoklu kategoride bile TEK gönderim — OpusClip aynı videoyu bir kez işler,
-    // klipler her kategori için ayrı profille yayınlanır (kategoriler dizisi).
+    // n8n seçilen havuzları birleştirip video için TEK profil seçer (kategoriler dizisi).
     const yaAciklama = (document.getElementById('ya-aciklama')||{}).value||'';
-    const s = fafSonuc(await faf(base + mcPath(cats), {'Youtube linki': url, kaynak: 'youtube-arama', _zorla: yaZorla, ...mcFields(cats, yaGrup.get(v.id)), dil: getSelLang(), platformlar: getSelPlatforms('ya-cats'), title: v.title, durationSec: ytkParseDur(v.duration), channelTitle: v.channelTitle||'', aciklama_notu: yaAciklama}));
+    const s = fafSonuc(await faf(base + mcPath(cats), {'Youtube linki': url, kaynak: 'youtube-arama', _zorla: yaZorlaSet.has(vidKey(url)), ...mcFields(cats, yaGrup.get(v.id)), dil: getSelLang(), platformlar: getSelPlatforms('ya-cats'), title: v.title, durationSec: ytkParseDur(v.duration), channelTitle: v.channelTitle||'', aciklama_notu: yaAciklama}));
     if (s.ok) {
       recordSend(url, cats.join(','), yaGrup.get(v.id));      // YALNIZ kesin başarıda
       sent++;
@@ -5229,7 +5399,7 @@ function getSelCatList(containerId) {
 // ── Çoklu kategoride TEK gönderim ─────────────────────────────────
 // Aynı video birden çok kategori seçilse bile OpusClip'e BİR KEZ gönderilir:
 // payload'a `kategoriler` dizisi eklenir; n8n'de Clips Parse Et üretilen
-// klipleri her kategori için ayrı profille yayınlar.
+// seçilen havuzları birleştirip video için TEK profil seçer.
 // Kategoriye özel uçlar (video-gonder-film …) ve onların eşleme tablosu KALDIRILDI
 // (24 Kas 2026): her gönderim /webhook/video-gonder'e gider, kategori payload'da.
 function mcPath(cats){ return '/webhook/video-gonder'; }
@@ -5258,12 +5428,19 @@ async function loadDriveSheet() {
   const catCol=(document.getElementById('dr-cat-col')||{}).value||'Kategori';
   showRes('dr-res','⏳ Taranıyor...','info');
   addLog('info','drive','Drive sheet taranıyor');
-  const vals = await sheetsGet(sid,'Sheet1!A:Z');
-  if (!vals) return showRes('dr-res','Tablo okunamadi — API Key ve Sheet ID kontrol edin ya da tabloyu herkese acik yapin','err');
+  sheetsHataSifirla();
+  const vals = await sheetsGet(sid,'Sheet1!A:Z', true);      // Drive tablosu: panel önbelleği DEĞİL (sheetsGet notu)
+  if (!vals) { showRes('dr-res','Tablo okunamadı — ' + (SHEETS_HATA || 'API Key ve Sheet ID kontrol edin.')
+    + ' Bu sayfa Drive tablosunu doğrudan Google Sheets API ile okur (n8n üzerinden değil): Sheets API anahtarı ve bağlantıya sahip herkesin görüntüleyebildiği bir tablo gerekir.','err'); return false; }
   const rows=parseSheet(vals);
   const drNotColV=(document.getElementById('dr-not-col')||{}).value||'Aciklama Notu';
-  const allU=rows.map(r=>({url:r[col],kategori:r[catCol]||'',aciklama_notu:r[drNotColV]||''})).filter(r=>r.url);
-  const newU=allU.filter(r=>!S.sentURLs.has(r.url));
+  // 'İşlendi' sütunu (kilit açma, 10 Ara 2026): n8n Drive Kontrol bu hücreye EVET / İŞLENİYOR - … / BEKLİYOR - sebep
+  // (satırı REDDETTİ: kategori/grup eksik, üretilmedi) yazar, operatör ATLANDI yazar. Hücresi DOLU satır panelden GÖNDERİLMEZ — panel yalnız kendi geçmişine bakıyor,
+  // n8n'in işlediği ya da operatörün atlattığı satırı "Yeni" sayıp uyarısız yeniden üretime sokuyordu.
+  const islCol = Object.keys(rows[0]||{}).find(k => String(k).trim().toLocaleLowerCase('tr-TR') === 'işlendi') || 'İşlendi';
+  // Adres KIRPILARAK saklanır: gönderim kaydı kırpılmış adresle tutulduğu için başında/sonunda boşluk olan satır hiç kapanmıyordu.
+  const allU=rows.map(r=>({url:String(r[col]==null?'':r[col]).trim(),kategori:r[catCol]||'',aciklama_notu:r[drNotColV]||'',islendi:String(r[islCol]==null?'':r[islCol]).trim()})).filter(r=>r.url);
+  const newU=allU.filter(r=>!S.sentURLs.has(r.url) && !r.islendi);
   S.driveURLs=allU;
   // (S.driveRows ataması kaldırıldı — dosyada okuyan tek bir yer yoktu)
   setEl('dr-sent-cnt',S.sentURLs.size);
@@ -5279,11 +5456,14 @@ async function loadDriveSheet() {
     return k ? '<span class="badge bi" style="margin-left:4px">'+esc0(katLabel(k))+'</span>'
              : '<span class="badge be" style="margin-left:4px" title="Bu kategori artık yok (yalnız galatasaray/fenerbahce/besiktas/trabzon/genel) — satır gönderilmez">⚠ '+esc0(ham)+'</span>';
   };
-  if(listEl)listEl.innerHTML=allU.map(r=>'<div class="url-item '+(S.sentURLs.has(r.url)?'done':'')+'"><span class="url-text" title="'+esc0(r.url)+'">'+esc0(r.url)+'</span>'+drKatRozet(r)+'<span class="badge '+(S.sentURLs.has(r.url)?'bgr':'bi')+'">'+(S.sentURLs.has(r.url)?'Islendi':'Yeni')+'</span></div>').join('')||'<div style="padding:10px;color:var(--mt);font-size:12px">URL bulunamadi</div>';
+  if(listEl)listEl.innerHTML=allU.map(r=>'<div class="url-item '+((S.sentURLs.has(r.url)||(r.islendi&&!drBekliyorMu(r)))?'done':'')+'"><span class="url-text" title="'+esc0(r.url)+'">'+esc0(r.url)+'</span>'+drKatRozet(r)+(S.sentURLs.has(r.url)?'<span class="badge bgr">Islendi</span>':drBekliyorMu(r)?'<span class="badge be" title="n8n bu satırı REDDETTİ, video üretilmedi — tabloda Kategori/Grup düzeltilip İşlendi hücresi boşaltılmalı; panel bu satırı göndermez">n8n: '+esc0(r.islendi.slice(0,30))+'</span>':r.islendi?'<span class="badge bgr" title="Drive tablosunda İşlendi hücresi dolu — panel bu satırı göndermez">n8n: '+esc0(r.islendi.slice(0,30))+'</span>':'<span class="badge bi">Yeni</span>')+'</div>').join('')||'<div style="padding:10px;color:var(--mt);font-size:12px">URL bulunamadi</div>';
   renderSentURLs();
   showRes('dr-res','✓ '+allU.length+' URL ('+newU.length+' yeni)','ok');
   addLog('ok','drive',allU.length+' URL, '+newU.length+' yeni');
+  return true;
 }
+// n8n'in REDDETTİĞİ satır: İşlendi hücresi 'BEKLİYOR - sebep' (üretilmedi; işlenmiş DEĞİL)
+function drBekliyorMu(r){ return !!(r && String(r.islendi||'').toLocaleUpperCase('tr-TR').indexOf('BEKLİYOR') === 0); }
 
 function renderSentURLs() {
   const el=document.getElementById('dr-sent-list');
@@ -5292,9 +5472,25 @@ function renderSentURLs() {
   el.innerHTML=arr.slice(0,50).map(u=>'<div class="url-item"><span class="url-text" title="'+esc0(u)+'">'+esc0(u)+'</span><span class="badge bgr">Islendi</span></div>').join('')||'<div style="padding:10px;color:var(--mt);font-size:12px">Islenmis URL yok</div>';
 }
 
+// Yeniden giriş koruması (kilit açma, 10 Ara 2026): düğme kapanmıyordu ve S.sentURLs ancak yanıttan
+// sonra (60 sn'ye kadar) güncelleniyordu → çift tık her satır için iki POST → iki ücretli proje.
 async function sendDriveURLs() {
-  const adaylar=(S.driveURLs||[]).filter(r=>!S.sentURLs.has(r.url||r));
-  if(!adaylar.length)return showRes('dr-res','Yeni URL yok','warn');
+  if (sendDriveURLs._k) { try { toast('Önceki Drive gönderimi sürüyor — bitmesini bekle', 'warn'); } catch(e){} return; }
+  sendDriveURLs._k = true;
+  const kilit = btnKilitle('dr-send-btn');
+  try { return await sendDriveURLsIc(); } finally { sendDriveURLs._k = false; kilit.ac(); }
+}
+async function sendDriveURLsIc() {
+  // Tablo göndermeden HEMEN ÖNCE yeniden okunur: tarama ile gönderim arasında n8n'in işlediği ya da operatörün
+  // ATLANDI yazdığı satır bayat listeden gönderilmesin. Okunamazsa gönderim yapılmaz (hata metni dr-res'te).
+  if ((await loadDriveSheet()) === false) return;
+  // İşlendi hücresi dolu satır aday DEĞİL (loadDriveSheet notu)
+  const drIsaretliS=(S.driveURLs||[]).filter(r=>r && r.islendi && !S.sentURLs.has(r.url));
+  const drBekliyor=drIsaretliS.filter(drBekliyorMu).length, drIsaretli=drIsaretliS.length-drBekliyor;
+  const adaylar=(S.driveURLs||[]).filter(r=>!S.sentURLs.has(r.url||r) && !(r && r.islendi));
+  if(!adaylar.length)return showRes('dr-res','Yeni URL yok'
+    +(drIsaretli?' — '+drIsaretli+' satır n8n\'de işlendi/işleniyor ya da ATLANDI; panel bunları göndermez':'')
+    +(drBekliyor?' — '+drBekliyor+' satır BEKLİYOR: n8n satırı reddetti, video ÜRETİLMEDİ (tabloda Kategori/Grup düzeltilip İşlendi hücresi boşaltılmalı; varsayılan kategori bu satırlara uygulanmaz)':''),'warn');
   // Varsayılan kategori (sheet sütunu boşsa kullanılır). Seçilmezse genel'e
   // DÜŞMEZ: o satırlar gönderilmez ve sayısı söylenir.
   const defCat = getSelCatList('dr-cats')[0] || '';
@@ -5302,7 +5498,12 @@ async function sendDriveURLs() {
   // Çözülemeyen (eski film/eglence/spor… ya da bilinmeyen) satır GÖNDERİLMEZ —
   // sessiz atlama yok: sayısı ve nedeni özete ve Loglar'a yazılır.
   const eskiKat=[], katsiz=[], newU=[];
+  // Aynı adres tabloda birden çok satırdaysa BİR kez gönderilir (ikinci satır aynı videoyu yeniden POST ediyordu).
+  const drGorulen = new Set(); let drYinelenen = 0;
   adaylar.forEach(r=>{
+    const adr = String((r && r.url) || r || '').trim();
+    if (drGorulen.has(adr)) { drYinelenen++; return; }
+    drGorulen.add(adr);
     const ham=String((r&&r.kategori)||'').trim();
     const kat=ham ? katNormPanel(ham) : defCat;
     if (kat) newU.push(Object.assign({}, typeof r==='string'?{url:r}:r, {kat}));
@@ -5318,6 +5519,14 @@ async function sendDriveURLs() {
   if(!newU.length) return showRes('dr-res','✕ Gönderilecek satır yok — '+atlaMetni()+(katsiz.length?'. '+KAT_SEC_MESAJ:''),'err');
   const base=getN8N();
   if(!base)return showRes('dr-res','n8n URL girin','warn');
+  // ELLE URL KAYNAK KAPISI (urlKaynakKapisi notu): ENGEL ve kanalı alınamayan satırlar çıkar, sayısı yazılır.
+  const drKk = await urlKaynakKapisi(base + mcPath([newU[0].kat]), newU.map(r => r.url));
+  if (!drKk.devam) return showRes('dr-res', drKk.mesaj || 'İşlem vazgeçildi', 'warn');
+  if (drKk.haric.size) {
+    for (let i = newU.length - 1; i >= 0; i--) if (drKk.haric.has(newU[i].url)) newU.splice(i, 1);
+    addLog('warn','drive','Drive: ' + drKk.mesaj);
+    if (!newU.length) return showRes('dr-res', '✕ Hiçbir satır gönderilmedi — ' + drKk.mesaj, 'err');
+  }
   // GENEL GRUBU (6 Ara 2026): yalnız genel satırları, döngüden ÖNCE tek seferde (satırlar
   // arası dakikalık bekleme var). Kilitliyken no-op. "gönderme" seçilen satır sayılır.
   let drGrup = new Map(), drAtlanan = 0;
@@ -5339,7 +5548,7 @@ async function sendDriveURLs() {
     : (mod === 'status' ? 3*60*1000 : 0);
   setStyle('dr-prog','display', newU.length>1 ? 'block' : 'none');
   const drGiden = new Set();
-  let ok=0, hata=0, belirsiz=0, ilkHata='';
+  let ok=0, hata=0, belirsiz=0, ilkHata='', kapiEngel=0, drSonradan=0, drOkunamadi=0;
   for(let i=0;i<newU.length;i++){
     const r = newU[i];
     const url=r.url;
@@ -5359,15 +5568,39 @@ async function sendDriveURLs() {
       recordSend(url, kat, drB);
       if (kat === 'genel') drGiden.add(url);
       addLog(s.belirsiz?'warn':'ok','drive','Drive ['+kat+']: '+url.slice(0,60)+(s.belirsiz?' (belirsiz)':''));
+    } else if (s.engel) {
+      // Üretim Kapısı: video n8n'de zaten işlenmiş/işleniyor (ör. n8n'in kendi Drive turu işledi).
+      // Satır KAPANIR — yoksa her Gönder'de yeniden POST edilip beklemeyi harcardı. Geçmişte ayrı görünür.
+      kapiEngel++;
+      // Videonun GERÇEK gönderim kaydı varsa (başka URL biçimiyle / başka sayfadan) EZİLMEZ; yalnız bu satır kapanır.
+      // Kayıt DİSKTEN taze okunur (başka sekme yazmış olabilir; boş alanla oku-birleştir-yaz kaydı değiştirmez).
+      S.sentLog = lsNesneYaz('op_sent_log', {});
+      if (S.sentLog[vidKey(url)]) { S.sentURLs.add(String(url).trim()); saveSent(); }
+      else recordSend(url, kat + ' (kapı: zaten işlenmiş)', drB);
+      addLog('warn','drive','Drive ['+kat+']: Üretim Kapısı engelledi (zaten işlenmiş/işleniyor), satır kapatıldı — '+url.slice(0,60));
     } else {
       hata++; if (!ilkHata) ilkHata = s.mesaj;
       addLog('err','drive','Drive gonderilemedi ['+kat+']: '+url.slice(0,50)+' — '+s.mesaj);
       // Kilit: kalan satırlar da kilitli — bekleme süresini boşuna harcamadan dur.
       if (s.kilit) { hata += newU.length - i - 1; break; }
     }
-    if (bekleme && i < newU.length-1){
+    // Bekleme yalnız ÜRETİME GİREN satırdan sonra (kapı engeli/hata için 3–30 dk harcanmaz)
+    if (bekleme && i < newU.length-1 && (s.ok || s.belirsiz)){
       setEl('dr-cur',(i+1)+'/'+newU.length+' gönderildi — '+Math.round(bekleme/60000)+' dk bekleniyor…');
       await sleep(bekleme);
+      // Dakikalarca beklendi: tablo YENİDEN okunur; bu arada İşlendi hücresi dolan ya da tablodan çıkan satır gönderilmez.
+      if ((await loadDriveSheet()) === false) { drOkunamadi = newU.length - i - 1; break; }
+      // Tablodan çıkan, İşlendi hücresi dolan ya da Kategori/Açıklama Notu DEĞİŞEN satır gönderilmez: kaynak kapısı ve
+      // genel grubu eski değerle hesaplandı, liste ise yeni değeri gösteriyor (yeniden çözülmez, fail-closed düşer).
+      const drTaze = new Map((S.driveURLs||[]).map(x => [x.url, x]));
+      for (let z = newU.length - 1; z > i; z--) {
+        const t = drTaze.get(newU[z].url);
+        let dus = !t || !!t.islendi;
+        if (!dus) { const th = String(t.kategori||'').trim(); dus = (th ? katNormPanel(th) : defCat) !== newU[z].kat || String(t.aciklama_notu||'') !== String(newU[z].aciklama_notu||''); }
+        if (dus) { newU.splice(z, 1); drSonradan++; }
+      }
+      // loadDriveSheet sonuç kutusuna '✓ N URL' yazdı; gönderim SÜRÜYOR
+      showRes('dr-res','⏳ '+(newU.length-i-1)+' URL kaldı — gönderiliyor…','info');
     }
   }
   setEl('dr-cur', ok ? '✓ Tamamlandı' : '✕ Gönderilemedi');
@@ -5378,11 +5611,16 @@ async function sendDriveURLs() {
   if (ok) par.push(ok+' URL gönderildi');
   if (belirsiz) par.push(belirsiz+' belirsiz (ağ/CORS)');
   if (hata) par.push(hata+' başarısız — '+ilkHata);
+  if (kapiEngel) par.push(kapiEngel+' satır n8n\'de zaten işlenmiş/işleniyor (Üretim Kapısı) — kapatıldı');
+  if (drSonradan) par.push(drSonradan+' satır bekleme sırasında tabloda işaretlendi, çıkarıldı ya da değiştirildi — gönderilmedi');
+  if (drYinelenen) par.push(drYinelenen+' yinelenen satır (aynı adres) bir kez gönderildi');
+  if (drOkunamadi) par.push(drOkunamadi+' satır gönderilmedi — bekleme sonrası tablo yeniden okunamadı');
+  if (drKk.mesaj) par.push(drKk.mesaj);
   if (eskiKat.length || katsiz.length) par.push(atlaMetni());
   const drGd = genelGrupDagilim(drGrup, drGiden);
   if (drGd) par.push('genel grupları: '+drGd);
   if (drAtlanan) par.push(drAtlanan+' genel satırı gönderilmedi (grup: "gönderme")');
-  const atlanan = eskiKat.length + katsiz.length + drAtlanan;
+  const atlanan = eskiKat.length + katsiz.length + drAtlanan + drKk.haric.size + drSonradan + drOkunamadi;
   const ozetTip = (hata && !ok) ? 'err' : ((hata || atlanan) ? 'warn' : 'ok');
   const ozet = (ozetTip==='err' ? '✕ ' : ozetTip==='warn' ? '⚠ ' : '✓ ')+(par.join(' · ')||'gönderilecek bir şey yoktu');
   showRes('dr-res', ozet, ozetTip);
@@ -5452,6 +5690,7 @@ function urlVideoAnahtar(u){
     .replace(/[?#].*$/, '').replace(/\/+$/, '');
 }
 function urlMukerrerBul(urls){
+  const rzB = rzBasarisizKume(urls);   // REZERVASYON KİMLİĞİ KURALLARI
   const al = (r, ks) => { for (const k of ks){ if (r && r[k] != null && String(r[k]).trim() !== '') return String(r[k]).trim(); } return ''; };
   const g = new Map();
   for (const r of (urls || [])){
@@ -5459,7 +5698,15 @@ function urlMukerrerBul(urls){
     if (!u) continue;
     const k = urlVideoAnahtar(u);
     if (!k) continue;
-    if (!g.has(k)) g.set(k, { url: u, tarihler: [] });
+    // Aynı denemenin kopya satırları TEK deneme (REZERVASYON KİMLİĞİ KURALLARI): 'rz-N-kK'
+    // hiç sayılmaz, aynı 'rz-N' birden çok satırda ise bir kez sayılır.
+    const pid = urlTakipPid(r);
+    if (RZ_KOPYA_RE.test(pid)) continue;
+    // 'başarısız' + 'rz-N' = proje AÇILMADI (ne proje ne klip ne yayın var): mükerrer işlenme değil.
+    // 'rezerve' ikizi de aynı kökle düşer.
+    if (RZ_KOK_RE.test(pid) && rzB.has(pid)) continue;
+    if (!g.has(k)) g.set(k, { url: u, tarihler: [], rz: new Set() });
+    if (RZ_KOK_RE.test(pid)) { if (g.get(k).rz.has(pid)) continue; g.get(k).rz.add(pid); }
     g.get(k).tarihler.push(al(r, ['istek-tarihi','tarih','created-at','Tarih','olusturma-tarihi','date']) || '(tarihsiz)');
   }
   return [...g.values()]
@@ -16127,7 +16374,7 @@ function updateSVWHDisplay() {
           const p=KATEGORI_PROFIL_POOL[k]||[];
           return '<b>'+esc0(katLabel(k))+'</b> → '+esc0(p.join(' / ')||'?');
         }).join(' &nbsp;·&nbsp; ')
-        + (cats.length>1 ? ' <span style="color:var(--ok)">— '+cats.length+' kategori seçili, her biri için ayrı profil</span>' : '');
+        + (cats.length>1 ? ' <span style="color:var(--ok)">— '+cats.length+' kategori seçili: havuzlar birleşir, video TEK kanala gider</span>' : '');
   }
 }
 
@@ -16149,6 +16396,7 @@ function sirlariSil(){
   if (!confirm('Bu tarayıcıdaki TÜM API anahtarları silinecek:\n\n'
              + '• Google Sheets / YouTube · Upload-Post · OpusClip (2 takım)\n'
              + '• Cobalt · Twitch · n8n webhook anahtarı · GitHub token\n'
+             + '• Oto Yakala: Instagram token, doğrulama token\'ı, YouTube sunucu anahtarı (n8n\'de kayıtlı ayar silinmez; periyodik gönderim durur)\n'
              + '• Ham arşiv Worker anahtarı (HAM_KEY)\n'
              + '  (verilmiş ham klip linkleri süresi dolana kadar çalışır; hemen öldürmek için Worker\'da HAM_KEY\'i değiştir)\n\n'
              + 'Sheet ID\'leri, limitler ve loglar KALIR.\n'
@@ -16158,6 +16406,14 @@ function sirlariSil(){
   localStorage.setItem('op_cfg', JSON.stringify(S.cfg));
   try { CER.ghPat = ''; if (typeof cerYaz === 'function') cerYaz(); } catch(e){ console.warn('[SIR] cerceve:', e.message); }
   hamAnahtarSil();
+  // Oto Yakala anahtarları (IG token, IG doğrulama, YouTube sunucu anahtarı) + periyodik gönderim damgası:
+  // silinmezse otoPeriyodik bunları her saat n8n'e göndermeyi sürdürürdü. Oku-değiştir-yaz.
+  try {
+    otoSyncSil();
+    const oy = JSON.parse(localStorage.getItem('op_oto_ayarlar') || 'null');
+    if (oy && typeof oy === 'object' && !Array.isArray(oy)) { oy.IG_TOKEN = ''; oy.IG_VERIFY_TOKEN = ''; oy.YT_API_KEY = ''; localStorage.setItem('op_oto_ayarlar', JSON.stringify(oy)); }
+    ['oy-ig-token','oy-ig-verify','oy-yt-key'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+  } catch(e){ console.warn('[SIR] oto yakala:', e.message); }
   SIR_ALANLARI.forEach(id => { const e=document.getElementById(id); if(e){ e.value=''; e.type='password'; } });
   addLog('ok','sistem','Tüm API anahtarları tarayıcıdan silindi');
   toast('Anahtarlar silindi — sağlayıcı tarafında da iptal et','ok',6000);
@@ -16452,7 +16708,7 @@ const YEDEK_BIRLESTIR = ['op_sent', 'op_sent_log'];
 function yedekTopla(){
   const veri = {};
   for (const k of Object.keys(localStorage)){
-    if (k === SEKME_NABIZ_ANAHTAR || HAM_YEDEK_DISI.includes(k)) continue;   // anlık gözlem: başka zamana/makineye taşınırsa yanlış duraklatır
+    if (k === SEKME_NABIZ_ANAHTAR || k === OPC_SYNC_BEKLEYEN || HAM_YEDEK_DISI.includes(k)) continue;   // anlık durum: başka zamana/makineye taşınmaz (bekleyen işaret eşitlemeleri eski yedekten n8n'e yeniden gönderilmesin)
     if (k.startsWith('op_') || k === 'opus_cerceve') veri[k] = localStorage.getItem(k);
   }
   return veri;
@@ -16512,7 +16768,7 @@ function yedekYukle(input){
 
     let yazilan=0, birlestirilen=0, hata=[];
     for (const k of anahtarlar){
-      if (k === SEKME_NABIZ_ANAHTAR || HAM_YEDEK_DISI.includes(k)) continue;   // eski dosyada varsa diske yazılmasın (yanlış duraklatma)
+      if (k === SEKME_NABIZ_ANAHTAR || k === OPC_SYNC_BEKLEYEN || HAM_YEDEK_DISI.includes(k)) continue;   // eski dosyada varsa diske yazılmasın (yanlış duraklatma / bayat işaret eşitlemesi)
       try {
         if (YEDEK_BIRLESTIR.includes(k)) { yedekBirlestirYaz(k, y.veri[k]); birlestirilen++; }
         else if (k === FUTBOL_GOC_T) {
@@ -16576,11 +16832,13 @@ async function yedekN8nBildir(){
       addLog('warn','webhook',msj);
       try { toast('Oto Yakala kategorisini seçip Kaydet — geri yüklenen ayar n8n\'e gönderilmedi ('+katEksik.join(', ')+')','warn',10000); } catch(e){}
     } else if (oy){
-      const r = await faf(base+'/webhook/oto-yakala-ayarlar', oy);
+      // N8N_BASE panelin ŞU ANKİ adresi (otoPeriyodik ile aynı kural): yedekteki eski kök gitmesin
+      const r = await faf(base+'/webhook/oto-yakala-ayarlar', Object.assign({}, oy, { N8N_BASE: base }));
       // Kilit: istek hiç atılmadı — "ulaşmadı" değil, bilerek GÖNDERİLMEDİ.
       if (r && r.kilit) { hata++; addLog('warn','webhook','Geri yükleme: Oto Yakala ayarları n8n\'e gönderilmedi — '+KILIT_MESAJ); }
       // pending = 8 sn'de yanıt yok: teyit DEĞİL (uç yazım bitince yanıtlıyor)
-      else if (r && r.ok && !r.pending) ok++;
+      else if (fafBosGovde(r)) { hata++; addLog('warn','webhook','Geri yükleme: Oto Yakala ayarları n8n tarafından REDDEDİLDİ (boş yanıt) — Oto Yakala sayfasında Kaydet\'e basıp hatayı gör'); }
+      else if (r && r.ok && !r.pending) { ok++; otoSyncYaz(oy); }
       else if (r && r.pending) { hata++; addLog('warn','webhook','Geri yükleme: Oto Yakala ayarları iletildi ama n8n yanıtlamadı — yazım teyit edilmedi (Executions\'a bak)'); }
       else { hata++; addLog('warn','webhook','Geri yükleme: Oto Yakala ayarları n8n\'e ulaşmadı'+(r && r.status ? ' (HTTP '+r.status+')' : '')); }
     }
@@ -17284,7 +17542,13 @@ function ytkSelectAll() {
 function ytkClearAll()  { YTK.selected.clear(); renderYTKVideos(); }
 
 // Seçilen videoları n8n'e TEK TEK gönderir (her video ayrı webhook çağrısı)
+// Yeniden giriş koruması (kilit açma, 10 Ara 2026) — YouTube Ara ile aynı kalıp.
 async function ytkSendSelected() {
+  if (ytkSendSelected._k) { try { toast('Önceki gönderim sürüyor — bitmesini bekle', 'warn'); } catch(e){} return; }
+  ytkSendSelected._k = true;
+  try { return await ytkSendSelectedIc(); } finally { ytkSendSelected._k = false; }
+}
+async function ytkSendSelectedIc() {
   let sel = YTK.videos.filter(v => YTK.selected.has(v.id));
   if (!sel.length) return showRes('ytk-res', 'Video seçin', 'warn');
   const cats = getSelCatList('ytk-cats');
@@ -17296,14 +17560,15 @@ async function ytkSendSelected() {
   if (kapi.haric.size) sel = sel.filter(v => !kapi.haric.has(v.id));
   if (!sel.length) return showRes('ytk-res', 'Gönderilecek video kalmadı', 'warn');
   const dupeSel = sel.filter(v => findDupeSend('https://www.youtube.com/watch?v=' + v.id));
-  let ytkZorla = false;
+  // Onay YALNIZ gösterilen kopyaları kapsar (yaZorlaSet notu).
+  const ytkZorlaSet = new Set();
   if (dupeSel.length) {
     const choice = await dupeChoiceModal(dupeSel.length, sel.length-dupeSel.length,
       dupeSel.map(v=>{ const k=findDupeSend('https://www.youtube.com/watch?v='+v.id)||{};
         return { ad:(v.snippet&&v.snippet.title)||v.id, t:k.t, kaynak:k.kategori }; }));
     if (choice==='cancel') return showRes('ytk-res','İşlem vazgeçildi','warn');
     if (choice==='skip') sel = sel.filter(v => !findDupeSend('https://www.youtube.com/watch?v=' + v.id));
-    else if (choice==='all') ytkZorla = true;   // kullanici bilerek onayladi
+    else if (choice==='all') dupeSel.forEach(v => ytkZorlaSet.add(vidKey('https://www.youtube.com/watch?v=' + v.id)));   // YALNIZ gösterilenler
   }
   if (!sel.length) return showRes('ytk-res', 'Gönderilecek yeni video kalmadı', 'warn');
   const base = getN8N();
@@ -17331,7 +17596,7 @@ async function ytkSendSelected() {
     const url = 'https://www.youtube.com/watch?v=' + v.id;
     // Çoklu kategoride bile TEK gönderim — OpusClip aynı videoyu bir kez işler.
     const ytkAciklama = (document.getElementById('ytk-aciklama')||{}).value||'';
-    const s = fafSonuc(await faf(base + mcPath(cats), {'Youtube linki': url, kaynak: 'ytkanal', _zorla: ytkZorla, ...mcFields(cats, ytkGrup.get(v.id)), dil: getSelLang(), platformlar: getSelPlatforms('ytk-cats'), title: v.snippet.title, durationSec: ytkParseDur(v.contentDetails.duration), channelTitle: YTK.channelInfo?.channelTitle || '', aciklama_notu: ytkAciklama}));
+    const s = fafSonuc(await faf(base + mcPath(cats), {'Youtube linki': url, kaynak: 'ytkanal', _zorla: ytkZorlaSet.has(vidKey(url)), ...mcFields(cats, ytkGrup.get(v.id)), dil: getSelLang(), platformlar: getSelPlatforms('ytk-cats'), title: v.snippet.title, durationSec: ytkParseDur(v.contentDetails.duration), channelTitle: YTK.channelInfo?.channelTitle || '', aciklama_notu: ytkAciklama}));
     if (s.ok) {
       recordSend(url, cats.join(','), ytkGrup.get(v.id));      // YALNIZ kesin başarıda
       sent++;
@@ -17622,6 +17887,10 @@ async function strSendVod(i){
   const base=getN8N();
   if(!base) return showRes('str-res','Ayarlar\'dan n8n URL girin','warn');
   const note=(document.getElementById('str-aciklama')||{}).value||'';
+  // n8n v16b 'Video Gönder Formatla' YALNIZ YouTube URL'si kabul ediyor: Twitch/Kick VOD'u her seferinde
+  // boş yanıtla düşerdi (kilit açma, 10 Ara 2026). İstek atılmaz, neden açık yazılır. Kilitliyken faf yanıtlar.
+  if (!/^https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)\//i.test(String(v.url || '')) && !n8nKilitliMi(base + mcPath(cats)))
+    return showRes('str-res','✕ Gönderilmedi — n8n futbol iş akışı yalnız YouTube bağlantısı işliyor; Twitch/Kick VOD\'u şu an gönderilemez.','err');
   // GENEL GRUBU (6 Ara 2026): Twitch/Kick — YouTube sorgusu yok, VOD başlığı + kanal adıyla. Kilitliyken no-op.
   let strGrup = null;
   if (cats.indexOf('genel') >= 0) {
@@ -17632,7 +17901,7 @@ async function strSendVod(i){
   }
   showRes('str-res','⏳ Gönderiliyor: '+v.title.slice(0,40)+'…','info');
   // Çoklu kategoride bile TEK gönderim — OpusClip aynı VOD'u bir kez işler,
-  // klipler her kategori için ayrı profille yayınlanır (kategoriler dizisi).
+  // n8n seçilen havuzları birleştirip video için TEK profil seçer (kategoriler dizisi).
   // SONUÇ OKUNUR: eskiden dönüş atılıyor, "✓ gönderildi" + recordSend koşulsuzdu
   // (n8n Twitch/Kick VOD'u reddettiğinde ve kilitte bile).
   const s = fafSonuc(await faf(base+mcPath(cats),{'Youtube linki':v.url, kaynak:STR.platform, ...mcFields(cats, strGrup), dil:getSelLang(), platformlar:getSelPlatforms('str-cats'), title:v.title, durationSec:v.sec, channelTitle:(STR.ch&&STR.ch.name)||'', aciklama_notu:note}));
@@ -17738,20 +18007,15 @@ function vpComputeSegments() {
   // Sayı sınırını HESAPLAMADA söyle (gönderimde değil): operatör çözümü baştan görsün
   if (VP.segments.length > VP_PARCA_SAYI_TAVAN) showRes('vp-res', vpParcaSayiMesaj(), 'warn');
 }
-// n8n 'Video Parcala Formatla' SEGMENT_MAX ile aynı olmalı
-const VP_PARCA_SAYI_TAVAN = 24;
-// Uygulanabilir öneri: parça zaten tavandaysa "artır" demek imkânsız bir eylem —
-// bu ayarla Parçala'nın kapsayabileceği en uzun süreyi söyle.
+// n8n v16b 'Video Parcala Formatla' YALNIZ TEK parça işler, 2+ parçalı isteği reddeder (8 Ara 2026):
+// çok parçalı istekte yalnız 1. parça yoklanıp yayınlanıyor, öteki parçalar OpusClip kredisi
+// harcıyordu. n8n tarafı değişmeden bu sayı ARTIRILMAZ.
+const VP_PARCA_SAYI_TAVAN = 1;
 function vpParcaSayiMesaj(){
   const n = VP.segments.length;
-  const segLen = parseInt((document.getElementById('vp-seglen')||{}).value) || 120;
-  const ov = Math.max(0, Math.min(parseInt((document.getElementById('vp-overlap')||{}).value) || 0, VP_PARCA_TAVAN - 5));
-  const enFazlaDk = Math.floor((VP_PARCA_SAYI_TAVAN * (VP_PARCA_TAVAN - ov) + ov) / 60);
-  return n + ' parça — n8n en fazla ' + VP_PARCA_SAYI_TAVAN + ' parça kabul ediyor. '
-    + (segLen < VP_PARCA_TAVAN
-        ? 'Parça Uzunluğu\'nu artırıp (en fazla ' + VP_PARCA_TAVAN + ' sn) yeniden hesapla.'
-        : 'Parça Uzunluğu zaten tavanda: Parçala bu videonun en fazla ~' + enFazlaDk + ' dakikasını işleyebilir. '
-          + 'Videoyu Video Gönder ile tek parça gönder (OpusClip en iyi anları kendisi seçer).');
+  return n + ' parça — n8n şu an yalnız TEK parça işleyebiliyor (çok parçalı istekte yalnız ilk parça yayınlanıyor, '
+    + 'öteki parçalar kredi harcıyordu). Videoyu Video Gönder ile tek parça gönder (OpusClip en iyi anları kendisi seçer); '
+    + 'Parçala yalnız en fazla ' + VP_PARCA_TAVAN + ' sn\'lik videoda kullanılabilir.';
 }
 
 function vpRenderSegments() {
@@ -17765,20 +18029,33 @@ function vpRenderSegments() {
   </div>`).join('');
 }
 
+// Yeniden giriş koruması (kilit açma, 10 Ara 2026): düğme kilidi faf'tan hemen önce alınıyordu; ondan
+// önceki beklemelerde (kaynak kapısı, ücretli uyarı, genel grubu) ikinci tık ikinci POST'u atabiliyordu.
 async function vpSend() {
+  if (vpSend._k) { try { toast('Önceki parça gönderimi sürüyor — sonucunu bekle', 'warn'); } catch(e){} return; }
+  vpSend._k = true;
+  try { return await vpSendIc(); } finally { vpSend._k = false; }
+}
+async function vpSendIc() {
   const url = (document.getElementById('vp-url')||{}).value||'';
   if (!url.trim()) return showRes('vp-res','YouTube linki girin','err');
   if (!VP.segments.length) return showRes('vp-res','Önce Parçaları Hesapla\'ya bas','warn');
   // Hesaplamadan sonra VP.segments dışarıdan değişmiş olabilir — gönderimden önce yeniden sına
   const _uzun = VP.segments.filter(s => (s.end - s.start) > VP_PARCA_TAVAN).length;
   if (_uzun) return showRes('vp-res', _uzun+' parça '+VP_PARCA_TAVAN+' sn\'den uzun — Parça Uzunluğu\'nu düşürüp yeniden hesapla','err');
-  // n8n 'Video Parcala Formatla' SEGMENT_MAX=24 üstünü hata ile reddediyor
+  // n8n v16b 'Video Parcala Formatla' 2+ parçayı hata ile reddediyor (VP_PARCA_SAYI_TAVAN notu)
   if (VP.segments.length > VP_PARCA_SAYI_TAVAN) return showRes('vp-res', vpParcaSayiMesaj(),'err');
   const cats = getSelCatList('vp-cats');
   if (!cats.length) return showRes('vp-res', KAT_SEC_MESAJ, 'warn');
   if (!confirmDupeSend(url)) return showRes('vp-res','İptal edildi — video zaten gönderilmişti','warn');
   const base = getN8N();
   if (!base) return showRes('vp-res','Ayarlar\'dan n8n URL girin','warn');
+  // ELLE URL KAYNAK KAPISI + ÜCRETLİ BAŞARISIZ UYARISI — Tekli URL ile aynı iki kapı (kilit açma, 10 Ara 2026)
+  { const kk = await urlKaynakKapisi(base + '/webhook/video-parcala', [url.trim()]);
+    if (!kk.devam || kk.haric.size) return showRes('vp-res', kk.mesaj || 'İşlem vazgeçildi', (kk.engel || kk.bilinmeyen) ? 'err' : 'warn'); }
+  { const uy = await ucretliBasarisizUyari(url.trim());
+    if (uy && !confirm('⚠ ÜCRETLİ ÜRETİM UYARISI\n\n' + uy + '\n\nYine de yeniden gönderilsin mi? (İkinci ücretli OpusClip projesi açılır.)'))
+      return showRes('vp-res','İptal edildi — önceki üretimin klipleri OpusClip\'te hazır olabilir (rehber F: Galeri ya da yeniden gönderim, yalnız biri)','warn'); }
   const dil = getSelLang();
   const platformlar = getSelPlatforms('vp-cats');
   const aciklama_notu = (document.getElementById('vp-aciklama')||{}).value||'';
@@ -17798,7 +18075,7 @@ async function vpSend() {
   let r;
   try {
   // Çoklu kategoride bile TEK gönderim — her parça OpusClip'te bir kez işlenir,
-  // klipler her kategori için ayrı profille yayınlanır (kategoriler dizisi).
+  // n8n seçilen havuzları birleştirip video için TEK profil seçer (kategoriler dizisi).
   r = await faf(base+'/webhook/video-parcala', {
     'Youtube linki': url.trim(),
     ...mcFields(cats, vpGrup), dil, platformlar, aciklama_notu,
@@ -17817,12 +18094,23 @@ async function vpSend() {
   // yanlış kayıt sonraki gerçek gönderimde 'zaten gönderildi' uyarısı çıkarır.
   // Ağ/CORS belirsizliğinde kayıt YAZILIR (istek büyük olasılıkla ulaştı; ücretli
   // OpusClip projesinin kazara ikinci kez açılmasına karşı temkinli taraf).
-  if (r && r.ok) {
+  // ÜRETİM YANITI (kilit açma, 10 Ara 2026): ham r.ok yerine fafSonuc — boş gövde (n8n hata verdi)
+  // ve erken yanıt (çoğunlukla Kapı engeli) artık "✓ gönderildi" sayılmaz.
+  const vs = fafSonuc(r);
+  if (vs.ok) {
     showRes('vp-res','✓ '+VP.segments.length+' parça n8n\'e gönderildi ['+cats.join(', ')+']'
       + (vpGrup ? ' · genel grubu '+genelGrupAd(vpGrup.grup) : '')
-      + (r.pending ? ' — istek iletildi, n8n işliyor' : ''),'ok');
+      + (r.pending ? ' — ' + Math.round(FAF_URETIM_BEKLE_MS / 1000) + ' sn içinde kapı reddi ya da hata gelmedi; n8n büyük olasılıkla üretiyor — kesin sonuç URL-Takip\'te' : ''),'ok');
     recordSend(url, cats.join(',')+' (parçalı)', vpGrup);
     addLog('ok','webhook','Video Parçala: '+VP.segments.length+' parça gönderildi — '+url.slice(0,50));
+  } else if (vs.bos || (!vs.belirsiz && !vs.kilit && !(r && r.status && !r.ok) && !(r && r.invalidUrl))) {
+    // Kesin sonuç ama gönderilmedi: boş gövde (n8n hata verdi) ya da kapı sonucu bilinmiyor
+    showRes('vp-res','✕ Parça gönderilmedi — '+vs.mesaj,'err');
+    addLog('err','webhook','Video Parçala: '+vs.mesaj.slice(0,140)+' — '+url.slice(0,50));
+  } else if (vs.parcaErken) {
+    showRes('vp-res','⚠ '+vs.mesaj,'warn');
+    recordSend(url, cats.join(',')+' (parçalı, teyitsiz)', vpGrup);
+    addLog('warn','webhook','Video Parçala: n8n hemen yanıtladı (büyük olasılıkla Kapı engeli) — '+url.slice(0,50));
   } else if (r && r.kilit) {
     // Kilit: istek HİÇ atılmadı → kesin başarısız; aşağıdaki "belirsiz" koluna
     // düşseydi "(parçalı, teyitsiz)" kaydı yazılıp video gönderilmiş sayılırdı.
@@ -18057,7 +18345,7 @@ function trRenderPending() {
         ${trDilSatiri(ds)}
         ${trUyariSatiri(v)}
         <div style="display:flex;gap:6px;margin-bottom:6px;align-items:flex-start">
-          <div class="tr-cats cat-chips" style="flex:1;display:flex;flex-wrap:wrap;gap:3px" title="Birden fazla kategori seçebilirsin — her kategori için ayrı gönderim yapılır">${trChip(ktSel)}</div>
+          <div class="tr-cats cat-chips" style="flex:1;display:flex;flex-wrap:wrap;gap:3px" title="Birden fazla kategori seçersen havuzlar birleşir — video tek kanala gider">${trChip(ktSel)}</div>
         </div>
         <input class="tr-desc" type="text" placeholder="Açıklama / not (isteğe bağlı)" style="width:100%;font-size:12px;margin-bottom:8px"/>
         <div class="tr-actions" style="display:flex;gap:6px">
@@ -18302,7 +18590,15 @@ function trOneriOzetLogla(){
 // Trend Onay kartının kanal kimliği (üstveriden de)
 function trKanalId(v){ return (v && (v.channelId || (v._yt || {}).channelId)) || ''; }
 function trEngelKs(vid){ const v = TR.pending.find(x => x.videoId === vid); const ks = kaynakSinif(trKanalId(v)); return ks.sinif === 'ENGEL' ? faYhKs(ks, v && v.channelTitle) : null; }
+// Yeniden giriş koruması (kilit açma, 10 Ara 2026): Enter kısayolu ve kimlik tamamlama beklemesi
+// sırasında aynı kart ikinci kez onaylanabiliyordu → iki POST → iki ücretli proje.
+const TR_UCUSTA = new Set();
 async function trApprove(videoId) {
+  if (TR_UCUSTA.has(videoId)) return;
+  TR_UCUSTA.add(videoId);
+  try { return await trApproveIc(videoId); } finally { TR_UCUSTA.delete(videoId); }
+}
+async function trApproveIc(videoId) {
   const v = TR.pending.find(x=>x.videoId===videoId);
   if (!v) return;
   // Çift güvence: kimliği BİLİNEN yayın hakkı sahibi kartı burada durur (kart düğmesi zaten devre dışı;
@@ -18312,7 +18608,7 @@ async function trApprove(videoId) {
   if (!base) return showRes('tr-status','Ayarlar\'dan n8n URL girin','warn');
   const card = document.querySelector('[data-trvid="'+videoId+'"]');
   if (!card) return;
-  // Çoklu kategori: seçilen HER kategori için ayrı profil (tek gönderim, kategoriler dizisi).
+  // Çoklu kategori: n8n seçilen havuzları birleştirip video için TEK profil seçer (tek gönderim, kategoriler dizisi).
   // Seçim yoksa DUR — eskiden sessizce 'genel' ekleniyordu.
   const kats = [...card.querySelectorAll('.tr-cats .cat-chip.sel')].map(c=>katNormPanel(c.dataset.cat)).filter(Boolean);
   if (!kats.length) return showRes('tr-status', KAT_SEC_MESAJ+': '+(v.title||videoId).slice(0,40), 'warn');
@@ -18347,7 +18643,7 @@ async function trApprove(videoId) {
   const aciklama = (card.querySelector('.tr-desc')||{}).value || '';
   const actions = card.querySelector('.tr-actions');
   // Çoklu kategoride bile TEK gönderim — OpusClip aynı videoyu bir kez işler,
-  // klipler her kategori için ayrı profille yayınlanır (kategoriler dizisi).
+  // n8n seçilen havuzları birleştirip video için TEK profil seçer (kategoriler dizisi).
   if (actions) actions.innerHTML = '<span style="color:var(--mt);font-size:12px">⏳ ['+esc0(kats.join(', '))+'] gönderiliyor...</span>';
   const payload = {'Youtube linki': v.youtubeLink, channelTitle: v.channelTitle||'', kaynak:'kworb-onay', ...mcFields(kats, trGrup), dil, platformlar:plats, aciklama_notu:aciklama};
   const s = fafSonuc(await faf(base + mcPath(kats), payload));
@@ -18366,7 +18662,10 @@ async function trApprove(videoId) {
     addLog('ok','webhook','Trend onay ['+kats.join(',')+']: '+(v.title||videoId).slice(0,40));
   } else {
     if (actions) actions.innerHTML = '<button class="btn bp bsm" style="flex:1" onclick="trApprove(\''+jsStr(videoId)+'\')">✓ Onayla ve Gönder</button><button class="btn bg bsm" onclick="trReject(\''+jsStr(videoId)+'\')">✗ Reddet</button>';
-    showRes('tr-status','✕ Gönderilemedi — '+s.mesaj+(s.kilit ? '' : ' — tekrar dene'), s.belirsiz ? 'warn' : 'err');
+    // Boş yanıt ve Kapı engelinde "tekrar dene" DENMEZ: ilki önce Executions'taki hatayı okutur, ikincisi
+    // video zaten işlenmiş/işleniyor demektir (kart ✗ Reddet ile listeden çıkarılır).
+    showRes('tr-status', (s.engel ? '⛔ Gönderilmedi — ' : '✕ Gönderilemedi — ') + s.mesaj
+      + (s.engel ? ' Kartı ✗ Reddet ile listeden çıkarabilirsiniz.' : (s.kilit || s.bos) ? '' : ' — tekrar dene'), (s.belirsiz || s.engel) ? 'warn' : 'err');
   }
 }
 
@@ -18502,7 +18801,14 @@ function trOneriliSec(){
   toast(uygun.length+' kart seçildi — kendi önerdikleri kategoriyle gidecek','ok',4000);
 }
 
+// Yeniden giriş koruması (kilit açma, 10 Ara 2026): toplu onay düğmesi kapanmıyordu; ikinci tık aynı
+// seçimi ikinci kez kuyruğa koyuyordu.
 async function trBulkApprove() {
+  if (trBulkApprove._k) { try { toast('Önceki toplu onay sürüyor — bitmesini bekle', 'warn'); } catch(e){} return; }
+  trBulkApprove._k = true;
+  try { return await trBulkApproveIc(); } finally { trBulkApprove._k = false; }
+}
+async function trBulkApproveIc() {
   if(!TR.selected.size) return toast('Önce video seç','warn');
   const base=getN8N(); if(!base) return toast('Ayarlar\'dan n8n URL girin','warn');
   // KİLİT ÖN DENETİMİ: sqRunBatch'i hiç başlatma — her görev kilitle döner ama
@@ -18598,12 +18904,18 @@ async function trBulkApprove() {
   // Öğrenme ARTIK burada değil: send() başarısında (aşağıda) — araç çubuğuyla 20 videoyu tek
   // kategoriye ezmek "bu kanal bu kategoridir" demek DEĞİL; iptal edilen/ulaşmayan onay da öğretmesin.
 
+  let trbIlkHata = '';
   const tasks=isler.map(({v,kats,dil,aciklama,insan})=>{
     const grup = kats.indexOf('genel') >= 0 ? (trbGrup.get(v.videoId) || null) : null;
     return {
     label:(v.title||v.videoId).slice(0,42), badge:kats.join(','), send: async()=>{
+    // Tekli onay (trApprove) ile aynı kart aynı anda işlenmesin; tekli onay/ret ile listeden çıkmış kart atlanır.
+    if (TR_UCUSTA.has(v.videoId) || !TR.pending.some(x => x.videoId === v.videoId)) { if (!trbIlkHata) trbIlkHata = 'kart tekli onay/ret ile zaten işlendi — atlandı'; return false; }
+    TR_UCUSTA.add(v.videoId);
+    try { return await trbGonder(); } finally { TR_UCUSTA.delete(v.videoId); }
+    async function trbGonder(){
     // Çoklu kategoride bile TEK gönderim — OpusClip video başına bir kez çalışır,
-    // klipler her kategori için ayrı profille yayınlanır (kategoriler dizisi).
+    // n8n seçilen havuzları birleştirip video için TEK profil seçer (kategoriler dizisi).
     // platformlar: tekli onaydaki gibi BOŞ bırakıldı. Ölçüldü — n8n'in beş
     // kapısı da (!Array.isArray(p)||p.length===0) ? true : p.includes(..)
     // yaptığı için boş dizi ile ['ig','yt','tt','fb','x'] AYNI sonucu veriyor.
@@ -18613,7 +18925,11 @@ async function trBulkApprove() {
       // edilen ya da n8n'e ulaşmayan onay kanal hafızasını kirletmesin) ve yalnız İNSAN çipe dokunduysa.
       if(insan){ try{ katOgren(v.channelId, v.channelTitle, kats[0]); }catch(e){} }
       recordSend(v.youtubeLink,kats.join(','),grup); if (grup) trbGiden.add(v.videoId); await faf(base+'/webhook/kworb-pending-sil',{videoId:v.videoId,durum:'onaylandı'}); TR.pending=TR.pending.filter(x=>x.videoId!==v.videoId); TR.selected.delete(v.videoId); return true; }
+    // Neden görünür olsun (eskiden yalnız ✕ sayısı vardı): boş yanıt / Kapı engeli Loglar'a ve özete yazılır.
+    if (!trbIlkHata) trbIlkHata = s.mesaj;
+    try { addLog(s.engel ? 'warn' : 'err', 'webhook', 'Trend onay gönderilemedi: ' + (v.title || v.videoId).slice(0, 40) + ' — ' + s.mesaj); } catch(e) {}
     return false;
+    }
   }};});
 
   const tumKat=[...new Set(isler.flatMap(i=>i.kats))];
@@ -18621,7 +18937,7 @@ async function trBulkApprove() {
   trbGrupMetin = genelGrupDagilim(trbGrup, trbGiden);
   trRenderPending();
   if(!res.cancel) showRes('tr-status',
-    `✓ ${res.ok} onaylandı${res.err?` · ✕ ${res.err}`:''} [${ezme?ustKats.join(', '):tumKat.join(', ')}]`
+    `✓ ${res.ok} onaylandı${res.err?` · ✕ ${res.err}${trbIlkHata ? ' — ' + trbIlkHata.slice(0, 200) : ''}`:''} [${ezme?ustKats.join(', '):tumKat.join(', ')}]`
     + (ezme?'':' · kartların kendi kategorisiyle')
     + (trbGrupMetin ? ` · genel grupları: ${trbGrupMetin}` : '')
     + (katsiz ? ` · ⚠ ${katsiz} video kategori seçilmediği için gönderilmedi` : '')
@@ -18668,6 +18984,10 @@ function initOtoYakala() {
     const el = document.getElementById(id);
     if (el) el.innerHTML = catOpts;
   });
+  // Genel grubu (kilit açma, 10 Ara 2026): n8n v16b Oto Yakala'da grubu AYARDAN okur, içerikten seçmez.
+  const grupOpts = '<option value="">— genel grubu (yalnız Genel) —</option>'
+    + GENEL_GRUP_SIRA.map(g => '<option value="'+esc0(g)+'">'+esc0(genelGrupAd(g))+'</option>').join('');
+  OY_GRUP_ALAN.forEach(([, id]) => { const el = document.getElementById(id); if (el) el.innerHTML = grupOpts; });
 
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('op_oto_ayarlar')||'{}') || {}; } catch(e){ saved = {}; }
@@ -18695,22 +19015,137 @@ function initOtoYakala() {
   setVal('oy-ig-verify', saved.IG_VERIFY_TOKEN);
   setVal('oy-ig-tetik', Array.isArray(saved.TETIK_KELIMELER) ? saved.TETIK_KELIMELER.join(', ') : saved.TETIK_KELIMELER);
   setVal('oy-ig-kat', oyKat('IG_KATEGORI','Instagram'));
+  OY_GRUP_ALAN.forEach(([alan, id]) => setVal(id, genelGrupGecerli(saved[alan]) ? saved[alan] : ''));
   if (eskiOy.length) showRes('oy-res','⚠ Oto Yakala kategorisini yeniden seçin — kayıtlı kategori artık yok: '+eskiOy.join(', ')+'. Seçip Kaydet\'e bas.','warn');
 
   const base = getN8N();
   setEl('oy-webhook-display', base ? base+'/webhook/oto-yakala-ayarlar' : '/webhook/oto-yakala-ayarlar');
+  otoDurumCiz();
 }
 // Oto Yakala IG dil çipleri ve okuyucusu KALDIRILDI (24 Kas 2026): IG_DIL her zaman 'tr'.
 
 // Oto Yakala ayarında DOLU bölümün kategorisi boş/eski mi? (oySave ve yedekN8nBildir ortak kuralı)
 // n8n boş kategoriyi KATEGORI_PROFIL_POOL[''] || ['genel'] ile genel havuzuna düşürür → gönderilmez.
 // Kategori katNormPanel'den geçer: futbolGoc'un boşalttığı ('') ya da eski (film…) değer eksik sayılır.
+// Genel seçili DOLU bölümde geçerli grup da zorunlu: n8n v16b 'Ayarlar Kaydet' grupsuz genel'i REDDEDER.
 function oyKatEksik(ayar){
   const a = ayar || {}, eksik = [];
+  const grupsuz = (kat, grup) => katNormPanel(kat) === 'genel' && !genelGrupGecerli(grup);
   if (a.PLAYLIST_SHORT && !katNormPanel(a.SHORT_KATEGORI)) eksik.push('ShortAl Kategorisi');
+  else if (a.PLAYLIST_SHORT && grupsuz(a.SHORT_KATEGORI, a.SHORT_GRUP)) eksik.push('ShortAl Genel Grubu');
   if (a.PLAYLIST_VIDEO && !katNormPanel(a.VIDEO_KATEGORI)) eksik.push('VideoAl Kategorisi');
+  else if (a.PLAYLIST_VIDEO && grupsuz(a.VIDEO_KATEGORI, a.VIDEO_GRUP)) eksik.push('VideoAl Genel Grubu');
   if (a.IG_USER_ID && !katNormPanel(a.IG_KATEGORI)) eksik.push('Instagram Kategori');
+  else if (a.IG_USER_ID && grupsuz(a.IG_KATEGORI, a.IG_GRUP)) eksik.push('Instagram Genel Grubu');
   return eksik;
+}
+// [ayar alanı, form id'si, kategori alanı]
+const OY_GRUP_ALAN = [['SHORT_GRUP','oy-grup-short','SHORT_KATEGORI'], ['VIDEO_GRUP','oy-grup-video','VIDEO_KATEGORI'], ['IG_GRUP','oy-ig-grup','IG_KATEGORI']];
+// Grup yalnız kategori genel ise gönderilir (kulüp kategorisinde boş): n8n kulüpte grubu yok sayar ama ayar temiz kalsın.
+function oyGrupOku(id, kat){
+  if (kat !== 'genel') return '';
+  const v = String((document.getElementById(id) || {}).value || '').trim();
+  return genelGrupGecerli(v) ? v : '';
+}
+
+// ── OTO YAKALA AYARI YENİDEN GÖNDERİMİ (kilit açma, 10 Ara 2026) ──────────────────────
+// n8n staticData yarışı: uzun bir yürütme bitince staticData'yı BAŞLANGIÇ görüntüsüyle ezer
+// (n8n 1.123.102), import belleği siler → Oto Yakala ayarı sessizce kaybolur, playlist ve IG
+// Mention durur. Çerçeve ayarı gibi panel açıkken yeniden gönderilir. Koşullar:
+//  • ayar n8n'e en az bir kez BAŞARIYLA kaydedilmiş olmalı (OTO_SYNC_ANAHTAR) — hiç senkron
+//    olmamışsa karışma; kaynağı ya da kategorisi/grubu eksik ayar gönderilmez (oySave kuralı);
+//  • Oto turlarından (her 15 dk, en çok ~4 dk sürer) UZAK pencerede: dakika % 15 ∈ [9, 12] —
+//    kısa 'Ayarlar Kaydet' yürütmesi turun staticData yazımıyla çakışmasın;
+//  • sekmeler arası tek gönderim (OTO_PERIYODIK_SON); bayat sekme göndermez;
+//  • saatlik gönderim :54–:57 penceresine oturur (Drive Kontrol her saat :07'de başlar; ondan ÖNCE onarılsın);
+//    iletilemeyen deneme sonraki 15 dk penceresinde yeniden denenir.
+//  • YALNIZ n8n'in "kaydedildi" dediği içerik gönderilir (OTO_SYNC_OZET): Kaydet n8n'e ulaşmadıysa
+//    ("KAYDEDİLMEDİ / BİLİNMİYOR") tarayıcıdaki yeni ayar kendiliğinden n8n'e yazılmaz;
+//  • saatte bir (OTO_PERIYODIK_ARA_MS): her gönderim n8n'de bir yürütmedir.
+// SINIR: eşgüdüm yalnız bu tarayıcıda. Oto Yakala ayarı iki ayrı tarayıcıdan yönetilirse eski
+// tarayıcı açık kaldıkça kendi kopyasını geri yazar — ayarı tek tarayıcıdan yönetin.
+const OTO_SYNC_ANAHTAR = 'op_oto_sync', OTO_SYNC_OZET = 'op_oto_sync_ozet', OTO_PERIYODIK_SON = 'op_oto_periyodik_son', OTO_PERIYODIK_OK = 'op_oto_periyodik_ok';
+const OTO_PERIYODIK_ARA_MS = 57 * 60000;
+// Ayarın içerik özeti (N8N_BASE hariç: periyodik gönderim onu panelin şu anki adresiyle yazar).
+// Geri döndürülemez kısa sayı — anahtar değerleri özetten okunamaz.
+function oyOzet(ayar){
+  try {
+    const a = Object.assign({}, ayar || {}); delete a.N8N_BASE;
+    const s = JSON.stringify(Object.keys(a).sort().map(k => [k, a[k]]));
+    let h1 = 5381, h2 = 52711;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = (((h1 << 5) + h1) + c) | 0; h2 = (((h2 << 5) + h2) ^ c) | 0; }
+    return s.length + ':' + (h1 >>> 0).toString(36) + '.' + (h2 >>> 0).toString(36);
+  } catch(e){ return ''; }
+}
+// n8n ayarı ONAYLADI → damga + içerik özeti. Durdurma/anahtar silme → ikisi de silinir.
+function otoSyncYaz(ayar){
+  try { localStorage.setItem(OTO_SYNC_ANAHTAR, String(Date.now())); localStorage.setItem(OTO_SYNC_OZET, oyOzet(ayar)); } catch(e){}
+  try { otoDurumCiz(); } catch(e){}
+}
+function otoSyncSil(){
+  try { localStorage.removeItem(OTO_SYNC_ANAHTAR); localStorage.removeItem(OTO_SYNC_OZET); } catch(e){}
+  try { otoDurumCiz(); } catch(e){}
+}
+function otoDurumCiz(){
+  const el = document.getElementById('oy-periyodik-durum'); if (!el) return;
+  let m = '';
+  try {
+    if (!(Number(localStorage.getItem(OTO_SYNC_ANAHTAR)) > 0)) m = 'Periyodik yeniden gönderim: kapalı (n8n\'e başarılı bir Kaydet\'ten sonra açılır).';
+    else {
+      let oy = null; try { oy = JSON.parse(localStorage.getItem('op_oto_ayarlar') || 'null'); } catch(e){ oy = null; }
+      const son = Number(localStorage.getItem(OTO_PERIYODIK_OK)) || 0;      // son BAŞARILI periyodik gönderim
+      m = (oy && localStorage.getItem(OTO_SYNC_OZET) === oyOzet(oy))
+        ? 'Periyodik yeniden gönderim: açık — n8n\'in onayladığı ayar panel açıkken saatte bir yeniden gönderilir' + (son ? ' (son: ' + new Date(son).toLocaleString('tr') + ')' : '') + '.'
+        : 'Periyodik yeniden gönderim: BEKLİYOR — tarayıcıdaki ayar n8n\'in son onayladığından farklı; Kaydet\'e basın.';
+    }
+  } catch(e){ m = ''; }
+  el.textContent = m;
+}
+// Periyodik gönderimi durdurur (n8n'deki ayara DOKUNMAZ). import / deaktif-aktif ile yapılan sıfırlamanın
+// panel açıkken geri yazılmaması için; yeniden başlatmak = Kaydet.
+function otoPeriyodikDurdur(){
+  otoSyncSil();
+  showRes('oy-res','⏸ Periyodik yeniden gönderim durduruldu — n8n\'deki kayıtlı ayar DEĞİŞMEDİ. Yeniden başlatmak için Kaydet\'e basın. '
+    + 'Oto Yakala\'yı n8n\'de durdurmak için iş akışında "Zamanlayici 15dk" düğümünü devre dışı bırakıp kaydedin.','info');
+  addLog('info','sistem','Oto Yakala periyodik yeniden gönderimi durduruldu (kullanıcı)');
+}
+async function otoPeriyodik(simdi){
+  try {
+    const now = simdi || Date.now();
+    if (!N8N_FUTBOL_HAZIR) return 'kilit';
+    const dkSaat = new Date(now).getMinutes(), dk = dkSaat % 15;
+    if (dk < 9 || dk > 12) return 'pencere';
+    if (bayatDongu()) return 'bayat';
+    const base = getN8N(); if (!base) return 'n8n-yok';
+    if (!(Number(localStorage.getItem(OTO_SYNC_ANAHTAR)) > 0)) return 'senkron-yok';
+    const son = Number(localStorage.getItem(OTO_PERIYODIK_SON)) || 0;
+    // :54–:57 penceresinde eşik 13 dk: saatlik gönderim bu pencereye OTURUR — Drive Kontrol (her saat :07) ve
+    // :00 Oto turu onarılmış ayarla başlar. Öteki pencerelerde 57 dk (ilk gönderim hangi pencereye düşerse).
+    const esik = dkSaat >= 54 ? 13 * 60000 : OTO_PERIYODIK_ARA_MS;
+    if (son && now - son < esik && now >= son) return 'yakin';
+    // İletilemeyen deneme (aşağıda) damgayı geri alır; bu sekme AYNI pencerede yeniden denemesin
+    if (otoPeriyodik._hataT && now >= otoPeriyodik._hataT && now - otoPeriyodik._hataT < 13 * 60000) return 'yakin';
+    let oy = null; try { oy = JSON.parse(localStorage.getItem('op_oto_ayarlar') || 'null'); } catch(e){ oy = null; }
+    if (!oy || typeof oy !== 'object' || Array.isArray(oy)) return 'ayar-yok';
+    if (!String(oy.PLAYLIST_SHORT || '').trim() && !String(oy.PLAYLIST_VIDEO || '').trim() && !String(oy.IG_USER_ID || '').trim()) return 'kaynak-yok';
+    if (oyKatEksik(oy).length) return 'kategori-eksik';
+    // Yalnız n8n'in ONAYLADIĞI içerik: son Kaydet ulaşmadıysa/reddedildiyse tarayıcıdaki ayar gönderilmez
+    if (localStorage.getItem(OTO_SYNC_OZET) !== oyOzet(oy)) return 'onaysiz';
+    // Önce damga: öteki sekme aynı pencerede ikinci kez göndermesin
+    try { localStorage.setItem(OTO_PERIYODIK_SON, String(now)); } catch(e){}
+    // N8N_BASE panelin ŞU ANKİ adresi: n8n adresi değiştiyse kayıttaki eski kök Islemeye Gonder'i yanlış yere yollamasın
+    const r = await faf(base + '/webhook/oto-yakala-ayarlar', Object.assign({}, oy, { N8N_BASE: base }));
+    if (fafBosGovde(r)) { addLog('warn','webhook','Oto Yakala ayarı periyodik gönderim: n8n ayarı REDDETTİ (boş yanıt) — Oto Yakala sayfasında Kaydet\'e basıp hatayı gör'); return 'red'; }
+    if (r && r.ok && !r.pending) { addLog('info','webhook','Oto Yakala ayarı n8n\'e yeniden gönderildi (periyodik)'); try { localStorage.setItem(OTO_PERIYODIK_OK, String(now)); } catch(e){} try { otoDurumCiz(); } catch(e){} return 'gonderildi'; }
+    // İletilemedi (ağ/CORS/HTTP hata): damga geri alınır → sonraki 15 dk penceresinde yeniden denenir. n8n'in
+    // REDDETTİĞİ ayar (yukarıda) ve yanıtsızlık (n8n'e ulaşmış olabilir) HARİÇ: onlar saatlik tempoda kalır.
+    if (!(r && r.pending)) {
+      otoPeriyodik._hataT = now;
+      try { if (localStorage.getItem(OTO_PERIYODIK_SON) === String(now)) { if (son) localStorage.setItem(OTO_PERIYODIK_SON, String(son)); else localStorage.removeItem(OTO_PERIYODIK_SON); } } catch(e){}
+    }
+    addLog('warn','webhook','Oto Yakala ayarı periyodik gönderim: ' + (r && r.kilit ? 'kilitli' : r && r.status ? 'HTTP ' + r.status : r && r.pending ? 'yanıt gelmedi' : 'n8n\'e ulaşılamadı'));
+    return 'hata';
+  } catch(e){ return 'istisna'; }
 }
 
 async function oySave() {
@@ -18728,7 +19163,9 @@ async function oySave() {
     N8N_BASE: base,
     // Kategori seçilmemişse '' kalır (genel'e düşmez) — aşağıda doldurulan bölüm için zorunlu.
     SHORT_KATEGORI: katNormPanel((document.getElementById('oy-kat-short')||{}).value),
+    SHORT_GRUP: oyGrupOku('oy-grup-short', katNormPanel((document.getElementById('oy-kat-short')||{}).value)),
     VIDEO_KATEGORI: katNormPanel((document.getElementById('oy-kat-video')||{}).value),
+    VIDEO_GRUP: oyGrupOku('oy-grup-video', katNormPanel((document.getElementById('oy-kat-video')||{}).value)),
     ACIKLAMA_NOTU: (document.getElementById('oy-not')||{}).value||'oto-yakala',
     IG_USER_ID: (document.getElementById('oy-ig-uid')||{}).value||'',
     IG_TOKEN: (document.getElementById('oy-ig-token')||{}).value||'',
@@ -18736,6 +19173,7 @@ async function oySave() {
     IG_VERIFY_TOKEN: (document.getElementById('oy-ig-verify')||{}).value||'',
     TETIK_KELIMELER: ((document.getElementById('oy-ig-tetik')||{}).value||'').split(',').map(s=>s.trim()).filter(Boolean),
     IG_KATEGORI: katNormPanel((document.getElementById('oy-ig-kat')||{}).value),
+    IG_GRUP: oyGrupOku('oy-ig-grup', katNormPanel((document.getElementById('oy-ig-kat')||{}).value)),
     IG_DIL: getSelLang(),          // dil seçici kalktı — her zaman 'tr'
   };
 
@@ -18761,6 +19199,8 @@ async function oySave() {
   try { localStorage.setItem('op_oto_ayarlar', JSON.stringify(ayar)); }
   catch(e){ showRes('oy-res','✕ Tarayıcıya kaydedilemedi: '+e.message,'err'); return; }
   addLog('ok','sistem','Oto Yakala ayarları tarayıcıya kaydedildi');
+  // Durum satırı: tarayıcıdaki ayar artık n8n'in onayladığından farklı olabilir (başarıda otoSyncYaz yeniden çizer)
+  try { otoDurumCiz(); } catch(e){}
 
   if (!base){
     showRes('oy-res','✓ Tarayıcıya kaydedildi — n8n\'e göndermek için Ayarlar\'dan n8n URL gir','warn');
@@ -18777,11 +19217,18 @@ async function oySave() {
     // 'responseNode' ile yanıtlıyor (yazım BİTİNCE 200) — yanıtsızlık yazımın
     // teyidi DEĞİL. Eskiden burası da '✓ kaydedildi' diyordu.
     showRes('oy-res','⏳ İstek n8n\'e iletildi ama 8 sn içinde yanıt gelmedi — kaydedilip kaydedilmediği BİLİNMİYOR. '
-      + 'n8n Executions\'ta "Ayarlar Kaydet" koşusuna bak; yoksa tekrar Kaydet.','warn');
+      + 'Panel bu kaydı onaylı SAYMADI; periyodik yeniden gönderim yalnız n8n\'in daha önce onayladığı içerik için sürer (üstteki durum satırı). n8n Executions\'ta "Ayarlar Kaydet" koşusu yeşil olsa bile "✓ kaydedildi" yanıtını görene kadar yeniden Kaydet\'e basın (aynı ayarı yeniden kaydetmek zararsız).','warn');
     addLog('warn','webhook','Oto Yakala ayarları — n8n yanıtı gecikti, yazım teyit edilmedi');
+  } else if (fafBosGovde(r)) {
+    // n8n v16b 'Ayarlar Kaydet' ayarı reddedince (geçersiz kategori/grup, N8N_BASE) yürütme
+    // Yanıt'a varmadan düşer → 200 + BOŞ gövde. Eskiden burası "✓ kaydedildi" diyordu.
+    showRes('oy-res','✕ n8n ayarı REDDETTİ (yürütme hata verdi, boş yanıt) — ayarlar n8n\'e KAYDEDİLMEDİ; n8n\'deki önceki ayar (varsa) değişmedi. '
+      + 'n8n Executions\'ta "Ayarlar Kaydet" düğümünün hatasını okuyun (kategori/grup ya da N8N_BASE).','err');
+    addLog('err','webhook','Oto Yakala ayarları n8n tarafından REDDEDİLDİ (boş yanıt — Ayarlar Kaydet hata verdi)');
   } else if (r && r.ok) {
     showRes('oy-res','✓ n8n yanıt verdi (HTTP '+(r.status||200)+') — ayarlar n8n\'e kaydedildi','ok');
     addLog('ok','webhook','Oto Yakala ayarları güncellendi');
+    otoSyncYaz(ayar);
   } else if (r && (r.status === 401 || r.status === 403)) {
     // Webhook'lar Header Auth'a alındıktan sonra bu HATA, "muhtemelen işlendi"
     // değil KESİN BAŞARISIZ demek. Eski metin ("genelde yine de işlenmiş olur")
@@ -18798,7 +19245,7 @@ async function oySave() {
     addLog('err','webhook','Oto Yakala ayarları n8n\'e yazılamadı (HTTP '+r.status+')');
   } else {
     showRes('oy-res','⚠ Tarayıcıda kaydedildi ama n8n\'e ulaşılıp ulaşılmadığı BİLİNMİYOR (ağ/CORS engeli). '
-      + 'n8n Executions\'ta "Ayarlar Kaydet" koşusu yoksa ayar gitmedi — tekrar Kaydet.','warn');
+      + 'Panel bu kaydı onaylı saymadı; periyodik yeniden gönderim yalnız daha önce onaylanmış içerik için sürer (üstteki durum satırı) — "✓ kaydedildi" yanıtını görene kadar yeniden Kaydet\'e basın.','warn');
     addLog('warn','webhook','Oto Yakala ayarları — n8n yanıtı alınamadı (ağ/CORS), yazım teyit edilmedi');
   }
 }
@@ -18844,9 +19291,68 @@ function opcUnmarkProcessed(clipId) {
   opcSyncProcessed(clipId, 'kaldirildi');
 }
 // #5 KALICI CLIP TAKİBİ — n8n/Sheets'e best-effort senkron (localStorage birincil kalır)
+// SIRAYLA (kilit açma, 10 Ara 2026): Galeri bir projenin kliplerini tek yanıtta işaretliyor; eşitleme
+// istekleri aynı anda giderse n8n'de N eşzamanlı yürütme oluşur → Sheets ekleme çakışması (satır kaybı)
+// ve aynı dakikada çalışan yayın yürütmesinin Google kotasını yeme riski. İstekler tek tek, aralarında
+// OPC_SYNC_ARA_MS (eski gönderim temposu) ile gider; çağıran BEKLEMEZ, yerel işaret anında kalır.
+const OPC_SYNC_ARA_MS = 10000;
+let opcSyncKuyruk = Promise.resolve();
+// Bekleyen eşitlemeler KALICI tutulur (op_opc_sync_bekleyen = { clipId: durum }, son yazan geçerli): sekme kapanır ya
+// da yenilenirse kalanlar sonraki Galeri açılışında yeniden kuyruğa girer (n8n clipId ile eşleştirdiği için yineleme
+// zararsız). Bekleyen 'kaldirildi' kaydı, uzak listeden gelen eski 'islendi'nin işareti geri getirmesini de önler.
+const OPC_SYNC_BEKLEYEN = 'op_opc_sync_bekleyen';
+function opcSyncBekleyenOku(){
+  try { const o = JSON.parse(localStorage.getItem(OPC_SYNC_BEKLEYEN) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch(e){ return {}; }
+}
+const opcSyncNo = {};   // clipId → bu sekmede kuyruğa giren SON isteğin sıra numarası
+function opcSyncKuyrugaEkle(base, clipId, durum){
+  const no = (opcSyncNo[clipId] = (opcSyncNo[clipId] || 0) + 1);
+  opcSyncKuyruk = opcSyncKuyruk
+    .then(() => faf(base + '/webhook/opus-islenen-yaz', { clipId, durum }))
+    .then(async r => {
+      if (!(r && r.ok && !r.pending)) return;
+      // n8n 'Opus Yaz' başarıda { status:'ok' } döndürür; 200 + BOŞ gövde = yürütme Yanıt düğümüne varmadan düştü → YAZILMADI, kayıt kalır.
+      let yazildi = false;
+      try { const j = JSON.parse(await r.text()); yazildi = !!(j && j.status === 'ok'); } catch(e){}
+      if (!yazildi) return;
+      // Aynı klip için daha yeni bir istek kuyruktaysa kayıt KALIR (işaretle → kaldır → işaretle dizisinde erken düşmesin).
+      if (opcSyncNo[clipId] !== no) return;
+      // n8n yazdı: kayıt hâlâ AYNI durumdaysa düş. Taze oku-sil-yaz.
+      try { const o = opcSyncBekleyenOku(); if (o[clipId] === durum) { delete o[clipId]; localStorage.setItem(OPC_SYNC_BEKLEYEN, JSON.stringify(o)); } } catch(e){}
+      // Kaldırma n8n'e yazıldı: önbellekteki eski "işlenenler" listesi (90 sn) işareti geri getirmesin.
+      if (durum === 'kaldirildi') { try { n8nCacheClear('/webhook/opus-islenen'); } catch(e){} }
+    })
+    .catch(() => {})
+    .then(() => sleep(OPC_SYNC_ARA_MS));
+}
 function opcSyncProcessed(clipId, durum) {
   const base = getN8N(); if (!base || !clipId) return;
-  try { faf(base + '/webhook/opus-islenen-yaz', { clipId, durum }); } catch(e) {}
+  try { lsNesneYaz(OPC_SYNC_BEKLEYEN, { [clipId]: durum }); } catch(e){}
+  opcSyncKuyrugaEkle(base, clipId, durum);
+}
+// Önceki oturumdan kalan eşitlemeleri kuyruğa geri yükler (sayfa yüklemesi başına BİR kez; en çok 100 kayıt).
+function opcSyncBekleyenYukle(){
+  if (opcSyncBekleyenYukle._bir) return; opcSyncBekleyenYukle._bir = true;
+  const base = getN8N(); if (!base) return;
+  const o = opcSyncBekleyenOku();
+  Object.keys(o).slice(0, 100).forEach(id => { if (o[id] === 'islendi' || o[id] === 'kaldirildi') opcSyncKuyrugaEkle(base, id, o[id]); });
+}
+// Galeri gönderim geçmişi (op_opc_hist): diskten taze oku, bellektekiyle birleştir, yaz. Fırlatmaz —
+// depolama doluysa gönderim özeti yine yazılır.
+function opcHistYaz(){
+  try {
+    let disk = [];
+    try { const h = JSON.parse(localStorage.getItem('op_opc_hist') || '[]'); if (Array.isArray(h)) disk = h; } catch(e){}
+    const anahtar = h => h && (h.id + '|' + h.kat + '|' + h.t);
+    // Bu sekmenin YENİ kayıtları (OPC.histYeni) başa, diskteki güncel liste arkasına: başka sekmenin yeni kayıtları
+    // korunur ve sıra "en yeni başta" kalır. (Bellekteki bayat listeyi başa koymak, öteki sekmenin kayıtlarını
+    // 50 sınırında kesiyordu.)
+    const yeni = Array.isArray(OPC.histYeni) ? OPC.histYeni : [];
+    const ys = new Set(yeni.map(anahtar));
+    OPC.hist = yeni.concat(disk.filter(h => h && h.id && !ys.has(anahtar(h)))).slice(0, 50);
+    localStorage.setItem('op_opc_hist', JSON.stringify(OPC.hist));
+    OPC.histYeni = [];
+  } catch(e) { try { addLog('err','sistem','Depolama yazılamadı (op_opc_hist): ' + (e.message || e.name)); } catch(_){} }
 }
 async function opcLoadProcessedRemote() {
   const base = getN8N(); if (!base) return;
@@ -18854,7 +19360,9 @@ async function opcLoadProcessedRemote() {
     const d = await n8nGetCached('/webhook/opus-islenen');
     const ids = d && (d.ids || d.list || (Array.isArray(d)?d:[]));
     if (Array.isArray(ids) && ids.length) {
-      OPC.processed = lsKumeYaz('op_opc_processed', ids.map(String));
+      // İşareti KALDIRILMIŞ ama eşitlemesi henüz n8n'e yazılmamış klip, uzak listedeki eski 'islendi' ile geri gelmesin
+      const bek = opcSyncBekleyenOku();
+      OPC.processed = lsKumeYaz('op_opc_processed', ids.map(String).filter(id => bek[id] !== 'kaldirildi'));
     }
   } catch(e) {}
 }
@@ -18895,6 +19403,7 @@ function opusTakimlar() {
 
 function initOpusClip() {
   renderOPCHist();
+  opcSyncBekleyenYukle();    // önceki oturumdan kalan işaret eşitlemelerini kuyruğa geri al
   opcLoadProcessedRemote();  // #5 kalıcı işlendi takibini n8n/Sheets'ten çek (best-effort)
   const wh = document.getElementById('opc-wh-display');
   if (wh) wh.textContent = getN8N() ? getN8N() + '/webhook/opus-clip-direkt' : '/webhook/opus-clip-direkt';
@@ -19513,7 +20022,16 @@ function opcBackToProjects() {
   else { if (empty) empty.style.display = 'block'; }
 }
 
+const OPC_KLIP_MAX = 40;            // n8n 'OpusClip Direkt Formatla' KLIP_MAX ile aynı
+const OPC_ISTEK_ARA_MS = 15000;     // aynı projenin iki isteği arasında en az bekleme (Sheet1 yazımı)
+// Yeniden giriş koruması (kilit açma, 10 Ara 2026): düğme ancak kopya denetiminden SONRA kapanıyordu;
+// o arada (Sheet1 okuması, genel grubu penceresi) ikinci tık ikinci gönderimi başlatabiliyordu.
 async function opcSendSelected() {
+  if (opcSendSelected._k) { try { toast('Önceki Galeri gönderimi sürüyor — bitmesini bekle', 'warn'); } catch(e){} return; }
+  opcSendSelected._k = true;
+  try { return await opcSendSelectedIc(); } finally { opcSendSelected._k = false; }
+}
+async function opcSendSelectedIc() {
   if (!OPC.selectedClips.size) return showRes('opc-send-res', 'Clip seçin', 'err');
   const base = getN8N();
   if (!base) return showRes('opc-send-res', 'Ayarlardan n8n URL girin', 'warn');
@@ -19530,12 +20048,52 @@ async function opcSendSelected() {
   const ids = [...OPC.selectedClips];
   let selectedClipData = OPC.clips.filter(c => ids.includes(c.id || c.clipId || ''));
 
+  // GALERİ KAYNAK KAPISI (kilit açma, 10 Ara 2026): klipler zaten üretilmiş projeden gelir. Kaynak videonun
+  // adresi URL-Takip'teki proje satırından bulunur ve elle URL yollarıyla AYNI kapıdan geçer (ENGEL kaynak
+  // gönderilmez, kulüp kaynağı onay ister). Proje URL-Takip'te yoksa (OpusClip'te elle açılmış, satıra kimlik
+  // yazılamamış) denetim YAPILAMAZ → sessizce geçilmez, açık onay istenir.
+  // Kapı ağa çıkar (panel-data + YouTube): bu sürede kullanıcı başka projeye geçebilir → açık proje ÖNCE yakalanır,
+  // kapıdan sonra değiştiyse gönderim durur (genel grubu yanlış projenin başlığından çözülmesin).
+  const acikPid = OPC.currentProjectId;
+  showRes('opc-send-res', '⏳ Kaynak kanalı denetleniyor…', 'info');
+  {
+    const pidler = new Set(ids.map(i => { const s = String(i), k = s.indexOf('.'); return k > 0 ? s.slice(0, k) : ''; })
+      .concat(String(OPC.currentProjectId || '')).filter(Boolean));
+    let kaynakUrller = [], okundu = false;
+    try {
+      const d = await n8nGetCached('/webhook/panel-data', 0);
+      // BOŞ dizi "okunamadı" sayılır: n8n, URL-Takip okuması düştüğünde de 200 + urls:[] döndürür (üretimde tablo boş olmaz).
+      if (d && !d._bos && Array.isArray(d.urls) && d.urls.length) {
+        okundu = true;
+        kaynakUrller = [...new Set(d.urls.filter(r => r && typeof r === 'object' && pidler.has(urlTakipPid(r)))
+          .map(r => String(r['youtube-url'] || r['youtube_url'] || r['url'] || '').trim()).filter(Boolean))];
+      }
+    } catch(e){}
+    // URL-Takip OKUNAMADI (ya da boş döndü): yeniden denenebilir bir durum — onaya düşmez, gönderim durur.
+    if (!okundu) return showRes('opc-send-res', '⛔ URL-Takip okunamadı — kaynak kanalı denetlenemedi, hiçbir klip gönderilmedi. Birkaç dakika sonra yeniden deneyin.', 'err');
+    if (kaynakUrller.length) {
+      const kk = await urlKaynakKapisi(base + '/webhook/opus-clip-direkt', kaynakUrller);
+      if (!kk.devam || kk.haric.size) {
+        // Galeri'ye özgü metin: yapıştırılacak adres yok; kaynak videonun kanalı alınamadıysa adresi gösterilir.
+        const anh = !!(S.cfg.ytApiKey || S.cfg.shkey);
+        if (kk.bilinmeyen && !kk.engel) return showRes('opc-send-res', '⛔ Kaynak videonun kanalı alınamadı: ' + [...kk.haric].join(', ')
+          + (anh ? ' (YouTube sorgusu düştü ya da video silinmiş/gizli)' : ' (YouTube API anahtarı yok: Ayarlar → YouTube API Key)')
+          + ' — yayın hakkı (ENGEL) denetimi yapılamadı, bu projenin klipleri gönderilmedi.' + (anh ? ' Sorgu hatasıysa yeniden deneyin.' : ''), 'err');
+        return showRes('opc-send-res', (kk.mesaj || 'İşlem vazgeçildi') + ' — bu projenin klipleri gönderilmedi', (kk.engel || kk.bilinmeyen) ? 'err' : 'warn');
+      }
+    } else if (!confirm('⚠ KAYNAK DENETLENEMEDİ\n\nBu projenin kaynak videosu URL-Takip\'te bulunamadı'
+        + ' — yayın hakkı (ENGEL) denetimi YAPILAMADI.\n\nKaynak, yayın hakkı sahibi bir kanalın (maç yayıncısı) videosu DEĞİLSE devam edin.\n\nKlipler gönderilsin mi?')) {
+      return showRes('opc-send-res', 'İptal edildi — kaynak kanalı denetlenemedi, hiçbir klip gönderilmedi', 'warn');
+    }
+  }
+  if (OPC.currentProjectId !== acikPid) return showRes('opc-send-res', 'Proje değişti — hiçbir klip gönderilmedi; klipleri yeniden seçip gönderin', 'warn');
+
   // GENEL GRUBU (6 Ara 2026): klipler AÇIK projeye ait (proje açılınca seçim sıfırlanır) →
   // grup proje başına BİR kez, kaynak videonun başlığından. Kopya denetimi bundan SONRA, grubun havuzuyla.
   let opcGrup = null;
   if (cats.indexOf('genel') >= 0) {
-    const pid = String(OPC.currentProjectId || 'opc');
-    const pr = (OPC.projects || []).find(p => (p.id || p.projectId) === OPC.currentProjectId) || {};
+    const pid = String(acikPid || 'opc');
+    const pr = (OPC.projects || []).find(p => (p.id || p.projectId) === acikPid) || {};
     const pBaslik = String(pr.title || pr.name || pr.videoTitle || pr.sourceVideoTitle || '');
     const kBasliklar = selectedClipData.map(c => String(c.title || c.headline || '')).filter(Boolean);
     const gc = await genelGrupCoz(base + '/webhook/opus-clip-direkt', [{ id: pid, ad: pBaslik || kBasliklar[0] || 'OpusClip projesi ' + pid,
@@ -19554,7 +20112,9 @@ async function opcSendSelected() {
   // durumunun klip kolundaki eşi.
   // Ölçüt n8n tarafıyla BİREBİR aynı olmalı (aynı anahtarlar, aynı URL
   // sadeleştirmesi), yoksa iki ekran aynı olgu için farklı hüküm verir.
-  let opcZorla = false;
+  // Klip Kapısı onayı YALNIZ pencerede gösterilen kopya klipleri kapsar (kilit açma, 10 Ara 2026):
+  // tek global bayrak, kopya olmayan klipleri de _zorla ile Klip Kapı'dan geçiriyordu.
+  const opcZorlaSet = new Set();   // klip nesneleri (selectedClipData öğeleri)
   let opcBaskaProfil = 0;   // baska profillerde yayinlanmis ama hedef havuzla cakismayan
   try {
     await ydEnsureShorts();
@@ -19596,7 +20156,7 @@ async function opcSendSelected() {
         selectedClipData = selectedClipData.filter(c => !cakisan(vuran(c)));
         if (!selectedClipData.length) return showRes('opc-send-res', 'Yeni klip kalmadı — seçilenlerin hepsi hedef havuzda zaten yayınlanmış', 'warn');
       } else {
-        opcZorla = true;   // Klip Kapısı yalnız AÇIK insan onayıyla aşılır
+        kopya.forEach(c => opcZorlaSet.add(c));   // Klip Kapısı yalnız AÇIK insan onayıyla, yalnız gösterilen kliplerde aşılır
       }
     } else if (baskaProfil) {
       showRes('opc-send-res', 'ℹ '+baskaProfil+' klip başka profillerde yayınlanmış ama hedef havuzla ('
@@ -19609,94 +20169,145 @@ async function opcSendSelected() {
     console.warn('[OPC] kopya denetimi atlanamadı, _zorla gönderilmiyor:', e.message);
   }
 
-  const totalSend = selectedClipData.length * cats.length;
-  // Büyük batch koruması: çok sayıda gönderim n8n Cloud + Upload-Post'u boğar (524/404)
-  if (totalSend > 15) {
-    const ok = confirm(`${selectedClipData.length} clip × ${cats.length} kategori = ${totalSend} gönderim yapılacak.\n\nHer gönderim ayrı bir OpusClip→Upload-Post işlemi başlatır. Tek seferde çok fazla gönderim n8n Cloud ve Upload-Post'u zorlayıp 524 (zaman aşımı) / 404 hatalarına yol açar.\n\nÖneri: tek seferde ~10-15 gönderimi aşma (daha az clip veya kategori seç).\n\nYine de devam edilsin mi?`);
-    if (!ok) return showRes('opc-send-res','İptal edildi — daha az clip/kategori seçip tekrar dene','warn');
-    if (delay < 20000) delay = 20000;  // büyük batch'te aralığı en az 20sn'ye çıkar (n8n'e nefes aldır)
+  // ── PROJE BAŞINA TEK İSTEK (kilit açma, 10 Ara 2026) ───────────────────────
+  // Eskiden klip × kategori başına AYRI istek gidiyordu: n8n her istekte profili yeniden
+  // seçiyor, "video başına tek kanal" yalnız önceki isteğin Sheet1 satırı yazılmışsa (zamanlama)
+  // tutuyordu; çoklu kategoride aynı klip ikinci kategorinin kanalına da gidebiliyordu.
+  // n8n v16b 'OpusClip Direkt Formatla' TOPLU biçimi kabul ediyor: { clips:[…], kategori(ler) } →
+  // tek yürütme, birleşik havuzdan TEK profil; 'Klip Kapı' klip başına karar verir ve yanıt
+  // { gecen:[klip kimlikleri], engellenen:[nedenler], profil } taşır. Kurallar:
+  //  • İstek = proje × (onaylı kopyalar | kalanlar). _zorla istek düzeyinde olduğu için onaylanan
+  //    kopyalar AYRI istekte ve ÖNCE gider (Klip Kapı onları kendi kayıtlı kanalına sabitler);
+  //    ardından en az OPC_ISTEK_ARA_MS beklenir ki o isteğin Sheet1 satırları yazılsın.
+  //  • Tek istekte en çok OPC_KLIP_MAX klip (n8n KLIP_MAX). Fazlası BÖLÜNMEZ: ikinci parça ilk
+  //    parçanın Sheet1 satırları yazılmadan giderse n8n başka kanal seçebilirdi → kullanıcı durdurulur.
+  //  • Klip YALNIZ yanıttaki `gecen` listesindeyse "işlendi" işaretlenir. 409, boş gövde, HTTP
+  //    hatası, yanıtsızlık ve ağ belirsizliğinde hiçbir klip işaretlenmez (yeniden gönderilirse
+  //    Klip Kapı aynı klibi aynı kanala ikinci kez geçirmez — onaylı kopya (_zorla) isteği HARİÇ:
+  //    o istek yeniden gönderilirse aynı kanala yeniden yayınlanır; bu yüzden belirsiz sonuç ayrı sayılır).
+  const klipKimlik = c => String((c && (c.id || c.clipId)) || '');
+  const projeOf = cid => { const i = cid.indexOf('.'); return i > 0 ? cid.slice(0, i) : ''; };
+  const gruplar = new Map();     // proje → { kopya:[], yeni:[] }
+  selectedClipData.forEach(c => {
+    const p = projeOf(klipKimlik(c));
+    if (!gruplar.has(p)) gruplar.set(p, { kopya:[], yeni:[] });
+    gruplar.get(p)[opcZorlaSet.has(c) ? 'kopya' : 'yeni'].push(c);
+  });
+  const istekler = [];           // { klipler, zorla }
+  for (const g of gruplar.values()) {
+    if (g.kopya.length) istekler.push({ klipler:g.kopya, zorla:true });
+    if (g.yeni.length)  istekler.push({ klipler:g.yeni,  zorla:false });
   }
-  showRes('opc-send-res', `⏳ ${selectedClipData.length} clip × ${cats.length} kategori = ${totalSend} gönderim (aralık ${Math.round(delay/1000)}sn)...`, 'info');
+  const fazla = istekler.find(x => x.klipler.length > OPC_KLIP_MAX);
+  if (fazla) return showRes('opc-send-res', '✕ Tek seferde en çok ' + OPC_KLIP_MAX + ' klip gönderilebilir (seçili: ' + fazla.klipler.length + '). '
+    + 'Bir videonun klipleri tek istekte gider ki hepsi AYNI kanala düşsün; seçimi azaltın, kalanları bu gönderim Short Listesi\'nde göründükten sonra gönderin.', 'err');
+  if (selectedClipData.length > 15) {
+    const ok = confirm(selectedClipData.length + ' klip gönderilecek.\n\nBir videonun klipleri TEK kanala gider (video başına tek kanal): n8n seçilen kategori havuzundan tek profil seçer ve klipleri o kanalın planına sırayla ekler.\n\nDevam edilsin mi?');
+    if (!ok) return showRes('opc-send-res','İptal edildi — daha az klip seçip tekrar dene','warn');
+  }
+  const araMs = Math.max(delay || 0, OPC_ISTEK_ARA_MS);
+  showRes('opc-send-res', '⏳ ' + selectedClipData.length + ' klip ' + (istekler.length > 1 ? istekler.length + ' istekte' : 'tek istekte') + ' gönderiliyor [' + cats.join(', ') + ']…', 'info');
   const btn = document.getElementById('opc-send-btn');
   if (btn) btn.disabled = true;
-  let sent = 0, done = 0, failCount = 0, lastErr = '', kilitli = false;
+  let done = 0, failCount = 0, belirsiz = 0, lastErr = '', sonProfil = '';
+  const hatalar = [];
   try {
-    for (let i = 0; i < selectedClipData.length && !kilitli; i++) {
-      const c = selectedClipData[i];
-      const cid = c.id || c.clipId || '';
-      let clipOk = false;      // bu clip en az bir kategoriye başarıyla gitti mi
-      for (let k = 0; k < cats.length; k++) {
-        const kat = cats[k];
-        let res;
-        try {
-          res = await faf(base + '/webhook/opus-clip-direkt', {
-            clip_id: cid,
+    for (let q = 0; q < istekler.length; q++) {
+      const ist = istekler[q], n = ist.klipler.length;
+      if (q > 0) {
+        showRes('opc-send-res', '⏳ ' + q + '/' + istekler.length + ' istek gönderildi — öncekinin kayıtları yazılsın diye ' + Math.round(araMs / 1000) + ' sn bekleniyor…', 'info');
+        await sleep(araMs);
+      }
+      let res;
+      try {
+        res = await faf(base + '/webhook/opus-clip-direkt', {
+          clips: ist.klipler.map(c => ({
+            clip_id: klipKimlik(c),
             videoUrl: c.uriForExport || c.exportUrl || c.url || c.uriForPreview || '',
             title: c.title || c.headline || '',
             description: c.description || c.summary || c.caption || '',
             hashtags: c.hashtags || c.keywords || c.tags || '',
             thumbnailUrl: c.uriForThumbnail || c.thumbnailUrl || '',
             score: c.score || c.viralScore || 0,
-            durationMs: c.durationMs || 0,
-            kategori: kat,
-            ...(kat === 'genel' ? genelGrupAlanlari(opcGrup) : {}),
-            dil: getSelLang(),
-            platformlar: getSelPlatforms('opc-cats'),
-            aciklama_notu: aciklama,
-            // Klip Kapısı bunu bekliyor; yalnız kullanıcı "Kopyaları da
-            // gönder" dediyse true olur. Sistem kendiliğinden ASLA göndermez.
-            _zorla: opcZorla
-          });
-        } catch(err) {
-          res = {ok:false, thrown:true, message:err.message||String(err)};
-        }
-        // faf throw etmez; başarı için dönüş değerini kontrol et (Response.ok === true)
-        if (res && res.ok === true) {
-          clipOk = true;
-          OPC.hist.unshift({id: cid, kat, t: new Date().toLocaleString('tr')});
-        } else if (res && res.kilit) {
-          // Kilit: istek atılmadı; kalan TÜM gönderimler de kilitli — bekleme
-          // aralıklarını boşuna harcamadan dur, kalanları başarısız say.
-          kilitli = true; lastErr = KILIT_MESAJ;
-          failCount += totalSend - sent;
-          break;
-        } else if (res && res.grupYok) {
-          // Genel alt grubu yok: istek ATILMADI (faf koruması). "HTTP ?" diye yanıltmasın.
-          failCount++;
-          lastErr = GENEL_GRUP_YOK_MESAJ;
-          addLog('err', 'webhook', `OpusClip Galeri [${cid} · ${kat}]: ${lastErr}`);
-        } else {
-          // Tek bir gönderim hatası tüm akışı durdurmasın — atla, devam et
-          failCount++;
-          lastErr = (res && (res.message || (res.timeout?'zaman aşımı':res.corsOrNetwork?'CORS/ağ engeli':res.invalidUrl?'geçersiz URL':('HTTP '+(res.status||'?'))))) || 'bilinmeyen hata';
-          addLog('err', 'webhook', `OpusClip Galeri gönderim hatası [${cid} · ${kat}]: ${lastErr}`);
-        }
-        sent++;
-        if (sent < totalSend) {
-          showRes('opc-send-res', `⏳ ${sent}/${totalSend} gönderildi${failCount?` · ${failCount} hata`:''}...`, 'info');
-          await sleep(delay);
-        }
+            durationMs: c.durationMs || 0
+          })),
+          ...mcFields(cats, opcGrup),
+          dil: getSelLang(),
+          platformlar: getSelPlatforms('opc-cats'),
+          aciklama_notu: aciklama,
+          // Klip Kapısı bunu bekliyor; YALNIZ kullanıcının pencerede gördüğü kopyaların isteğinde true.
+          // Sistem kendiliğinden ASLA göndermez.
+          _zorla: ist.zorla
+        });
+      } catch(err) {
+        res = {ok:false, thrown:true, message:err.message||String(err)};
       }
-      if (clipOk) { opcMarkProcessed(cid); done++; }
+      // faf throw etmez. ÜRETİM YANITI: 200 + boş gövde (n8n hata verdi) ve 409 (Klip Kapı: hiçbir
+      // klip geçmedi) başarı DEĞİL — fafSonuc ayırt eder; geçenler yanıt gövdesinden okunur.
+      const os = fafSonuc(res);
+      let gecenIdler = null, engelNeden = '';
+      if (res && res._govdeOkundu) {
+        try {
+          const j = JSON.parse(String(res._govde == null ? '' : res._govde));
+          if (j && typeof j === 'object' && !Array.isArray(j)) {
+            if (Array.isArray(j.gecen)) gecenIdler = j.gecen.map(String);
+            if (Array.isArray(j.engellenen) && j.engellenen.length) engelNeden = String(j.engellenen[0]).slice(0, 180);
+            if (j.profil) sonProfil = String(j.profil).slice(0, 60);
+          }
+        } catch(e) {}
+      }
+      let hataMetni = '';
+      if (res && res.kilit) {
+        // Kilit: istek atılmadı; kalan TÜM istekler de kilitli — beklemeden dur.
+        lastErr = KILIT_MESAJ; if (hatalar.indexOf(KILIT_MESAJ) < 0) hatalar.push(KILIT_MESAJ);
+        for (let z = q; z < istekler.length; z++) failCount += istekler[z].klipler.length;
+        break;
+      } else if (res && res.grupYok) {
+        // Genel alt grubu yok: istek ATILMADI (faf koruması).
+        failCount += n; hataMetni = GENEL_GRUP_YOK_MESAJ;
+      } else if (res && res.ok === true && !res.pending && os.ok && gecenIdler) {
+        const gs = new Set(gecenIdler);
+        ist.klipler.forEach(c => {
+          const cid = klipKimlik(c);
+          if (gs.has(cid)) { const hk = {id: cid, kat: cats.join(','), t: new Date().toLocaleString('tr')}; OPC.hist.unshift(hk); (OPC.histYeni = OPC.histYeni || []).unshift(hk); opcMarkProcessed(cid); done++; }
+          else { failCount++; hataMetni = 'Klip Kapı engelledi' + (engelNeden ? ' — ' + engelNeden : ''); }
+        });
+      } else if (res && res.pending) {
+        belirsiz += n;            // n8n'e ulaşmış olabilir: "gönderilmedi" DEĞİL
+        hataMetni = 'n8n ' + Math.round(FAF_URETIM_BEKLE_MS / 1000) + ' sn içinde yanıt vermedi — kliplerin geçip geçmediği BİLİNMİYOR, n8n Executions\'a bakın';
+      } else if (os.engel || os.bos) {
+        failCount += n; hataMetni = os.mesaj + (engelNeden ? ' — ' + engelNeden : '');
+      } else if (res && res.ok === true && os.ok) {
+        failCount += n; hataMetni = 'n8n yanıtında geçen klip listesi yok — klipler işaretlenmedi, n8n Executions\'a bakın';
+      } else {
+        if (res && res.corsOrNetwork) belirsiz += n; else failCount += n;
+        hataMetni = (res && (res.message || (res.corsOrNetwork ? 'ağ/CORS engeli — n8n\'e ulaşmış olabilir, Executions\'a bakın' : res.invalidUrl ? 'geçersiz URL' : ('HTTP ' + (res.status || '?'))))) || 'bilinmeyen hata';
+      }
+      if (hataMetni) { lastErr = hataMetni; if (hatalar.indexOf(hataMetni) < 0) hatalar.push(hataMetni); addLog((os.engel || /Klip Kapı engelledi/.test(hataMetni)) ? 'warn' : 'err', 'webhook', 'OpusClip Galeri [' + n + ' klip · ' + cats.join(',') + (ist.zorla ? ' · kopya onaylı' : '') + ']: ' + hataMetni); }
     }
-    localStorage.setItem('op_opc_hist', JSON.stringify(OPC.hist.slice(0,50)));
+    opcHistYaz();
     renderOPCHist();
     opcRenderClips();  // işlenen clip'lere tik göster
-    if (failCount) {
-      showRes('opc-send-res', `⚠ ${done}/${selectedClipData.length} clip işlendi · ${failCount} gönderim başarısız (son: ${lastErr}). Başarısız clipler işaretlenmedi — tekrar deneyebilir veya elle işaretleyebilirsin.`, 'warn');
-      if(typeof toast==='function') toast(`OpusClip: ${done} clip işlendi · ${failCount} başarısız`,'warn');
+    if (failCount || belirsiz) {
+      showRes('opc-send-res', `⚠ ${done}/${selectedClipData.length} klip gönderildi`
+        + (failCount ? ` · ${failCount} klip gönderilmedi` : '')
+        + (belirsiz ? ` · ${belirsiz} klip BELİRSİZ (n8n'e ulaşmış olabilir): yeniden göndermeden ÖNCE n8n Executions ve Short Listesi'ne bakın — "Kopyaları da gönder" ile yeniden gönderim aynı kanala ikinci kez yayınlar` : '')
+        + ` (${hatalar.join(' | ')}). Gönderilmeyen ve belirsiz klipler işaretlenmedi.`, 'warn');
+      if(typeof toast==='function') toast(`OpusClip: ${done} klip gönderildi · ${failCount} gönderilmedi` + (belirsiz ? ` · ${belirsiz} belirsiz` : ''),'warn');
     } else {
       // Kopya denetiminin ÇALIŞTIĞI son mesajda da görünsün: sessiz geçmek
       // "acaba kontrol etti mi?" sorusunu bırakıyordu.
-      showRes('opc-send-res', `✓ ${done} clip × ${cats.length} kategori gönderildi [${cats.join(', ')}]`
+      showRes('opc-send-res', `✓ ${done} klip Klip Kapı'dan geçti, n8n yayın sırasına aldı [${cats.join(', ')}]` + (sonProfil ? ` → kanal: ${sonProfil}` : '')
+        + ' · yayın sonucu Short Listesi / n8n Executions\'ta'
+        + (cats.length > 1 ? ' · seçilen havuzlar birleşti, klipler TEK kanala gitti' : '')
         + (opcGrup ? ` · genel grubu ${genelGrupAd(opcGrup.grup)} (${genelGrupHavuz(opcGrup.grup).join(', ')})` : '')
         + (opcBaskaProfil ?` · ${opcBaskaProfil} klip başka profillerde yayınlanmıştı, hedef havuzla çakışmadığı için kopya sayılmadı` : ''), 'ok');
-      if(typeof toast==='function') toast(`OpusClip: ${done} clip gönderildi [${cats.join(', ')}]`,'ok');
+      if(typeof toast==='function') toast(`OpusClip: ${done} klip gönderildi [${cats.join(', ')}]`,'ok');
     }
-    addLog(failCount?'warn':'ok', 'webhook', `OpusClip Galeri: ${done}/${selectedClipData.length} clip işlendi, ${failCount} hata [${cats.join(',')}]`);
+    addLog((failCount||belirsiz)?'warn':'ok', 'webhook', `OpusClip Galeri: ${done}/${selectedClipData.length} klip gönderildi, ${failCount} gönderilmedi, ${belirsiz} belirsiz [${cats.join(',')}]`);
   } catch(e) {
     // Beklenmeyen (döngü dışı) hata — yine de işaretlenenleri kaydet
-    localStorage.setItem('op_opc_hist', JSON.stringify(OPC.hist.slice(0,50)));
+    opcHistYaz();
     renderOPCHist();
     opcRenderClips();
     showRes('opc-send-res', '✕ Hata: ' + e.message, 'err');
@@ -19925,6 +20536,8 @@ document.addEventListener('DOMContentLoaded', function() {
     };
     setTimeout(cerPeriyodik, 45000);
     setInterval(cerPeriyodik, 600000);
+    // Oto Yakala ayarı: dakikada bir ucuz denetim, gönderim yalnız Oto turları arasındaki pencerede
+    setInterval(() => { otoPeriyodik(); }, 60000);
     // Kuyruk Derinliği biraz geriden: profil listesini kullanıyor ve açılışta
     // üç isteği aynı anda atmak Upload-Post'un hız sınırını zorluyordu.
     setTimeout(()=>{ try{ kuyrukDerinlik(); }catch(e){ console.warn('[boot] kuyrukDerinlik:', e.message); } }, 900);
@@ -19972,7 +20585,7 @@ document.addEventListener('DOMContentLoaded', function() {
       platOpenModal,platCloseModal,platCopyLink,platLoadAnalytics,platLoadExtra,upFetch,
       initYayin,strSetPlatform,strTwTest,strSearch,strPickChannel,strRenderVods,strSendVod,
       initParcala,vpFetchDuration,vpComputeSegments,vpRenderSegments,vpSend,
-      initOtoYakala,oySave,
+      initOtoYakala,oySave,otoPeriyodikDurdur,
       getSelLang,katNormPanel,futbolGoc,kilitSeridiCiz,n8nKilitliMi,
       renderPlatToggle,platChipToggle,getSelPlatforms,
       toggleTheme,applyTheme,
@@ -23803,7 +24416,7 @@ async function notifCheck(derin){
       if(n>0) notifEkle('trend-pending','🔥',n+' trend videosu onay bekliyor','Onaylayıp kategori belirle','trendonay'); else notifSil('trend-pending'); }catch(e){} }
     try{ let urls=(S._panelCache&&S._panelCache.urls)||(S.sheetData&&S.sheetData.urls)||[];
       if(!urls.length&&getN8N()){ const d=await n8nGetCached('/webhook/panel-data'); if(d&&!d._bos) urls=d.urls||[]; }
-      const st=urls.filter(acIsStuck).length;
+      const _rzB=rzBasarisizKume(urls); const st=urls.filter(r=>acIsStuck(r,_rzB)).length;
       if(st>0) notifEkle('stuck','⏳',st+' video takılı kalmış (>6 saat)','OpusClip\'ten short dönmedi','urltakip'); else notifSil('stuck');
       // BAŞARISIZ ÜRETİM ayrı bildirim: acIsStuck bunları terminal sayıp
       // eliyor, yani 'takılı' sayısına hiç girmiyorlar. Ayrı sayılmazsa
@@ -23846,7 +24459,7 @@ async function notifCheck(derin){
             try{ localStorage.setItem('op_notif_seen',JSON.stringify([...NOTIF.seen].slice(-200))); }catch(e){}
           }
         }
-        if(bsz.length) notifEkle('uretim-basarisiz','✖',bsz.length+' video üretilemedi (son 72 sa)',`OpusClip klip döndürmedi — URL-Takip'te kontrol et, sonra yeniden gönder`,'urltakip');
+        if(bsz.length) notifEkle('uretim-basarisiz','✖',bsz.length+' video üretilemedi (son 72 sa)',`Üretim başarısız bitti — yeniden göndermeden ÖNCE n8n Executions'taki hatayı oku: klipler OpusClip'te hazır olabilir, yeniden gönderim ikinci ücretli proje açar (rehber F, Kurtarma kuralı)`,'urltakip');
         else notifSil('uretim-basarisiz');
       } }catch(e){}
     // Hesap değişimi: tespit loadPlatforms'ta yapılır, burada yalnız
@@ -23940,7 +24553,7 @@ function sqRender() {
   body.innerHTML = SQ.items.slice(-60).map(it=>{
     const icon={wait:'•',run:'⋯',ok:'✓',err:'✕'}[it.status]||'•';
     const retry = it.status==='err' && it.sender ? `<span class="sq-retry" onclick="sqRetryOne(${it.id})">↻</span>` : '';
-    return `<div class="sq-item"><span class="sq-st ${it.status}">${icon}</span><span class="sq-tx" title="${(it.label||'').replace(/"/g,'&quot;')}">${it.label||''}</span>${it.badge?`<span class="sq-badge">${it.badge}</span>`:''}${retry}</div>`;
+    return `<div class="sq-item"><span class="sq-st ${it.status}">${icon}</span><span class="sq-tx" title="${esc0(it.label||'')}">${esc0(it.label||'')}</span>${it.badge?`<span class="sq-badge">${esc0(it.badge)}</span>`:''}${retry}</div>`;
   }).join('');
   const ok=SQ.items.filter(x=>x.status==='ok').length, err=SQ.items.filter(x=>x.status==='err').length, pend=SQ.items.filter(x=>x.status==='wait'||x.status==='run').length;
   const sum=document.getElementById('sq-summary'); if(sum) sum.textContent=`✓ ${ok} · ✕ ${err} · ⋯ ${pend}`;
@@ -24065,7 +24678,14 @@ function futbolGecisTs(){
   return Math.max(FUTBOL_GECIS_TS, t || Date.now());
 }
 function gcEskiGenel(k, ts, sinir){ return k === 'genel' && !(Number(ts) >= (sinir || futbolGecisTs())); }
+// Yeniden giriş koruması (kilit açma, 10 Ara 2026): '↻ Tekrar' düğmesi kapanmıyordu; çift tık iki
+// POST → Üretim Kapısı ikisini de geçirebilir (insan gönderimi) → iki ücretli proje.
 async function gcResend(encUrl, kat, ts) {
+  if (gcResend._k) { try { toast('Önceki tekrar gönderim sürüyor — sonucunu bekle', 'warn'); } catch(e){} return; }
+  gcResend._k = true;
+  try { return await gcResendIc(encUrl, kat, ts); } finally { gcResend._k = false; }
+}
+async function gcResendIc(encUrl, kat, ts) {
   const url=decodeURIComponent(encUrl); const base=getN8N();
   if(!base) return toast('Ayarlar\'dan n8n URL girin','warn');
   // Geçmişteki kategori katNormPanel ile çözülür. Eski (film/spor…) ya da boşsa
@@ -24074,6 +24694,9 @@ async function gcResend(encUrl, kat, ts) {
   const k = katNormPanel(kat);
   const eskiGenel = ts !== undefined && gcEskiGenel(k, ts);
   if (!k || eskiGenel) return toast('Gönderilmedi: kayıttaki kategori ('+(kat||'boş')+(eskiGenel ? ', futbol geçişi öncesi — o tarihte futbol dışı içerikti' : '')+') artık yok — Video Gönder\'den 5 kategoriden biriyle gönder','err',8000);
+  // ELLE URL KAYNAK KAPISI: ENGEL (yayın hakkı sahibi) kaynak gönderilmez; KULÜP/UYARI elle onay.
+  { const kk = await urlKaynakKapisi(base + mcPath([k]), [url]);
+    if (!kk.devam || kk.haric.size) return toast(kk.mesaj || 'Tekrar gönderim vazgeçildi', (kk.engel || kk.bilinmeyen) ? 'err' : 'warn', 9000); }
   // 'genel' tek tıkla 10 profillik futbol genel havuzuna gider; bayat eski sekmenin yazdığı futbol
   // dışı kayıt da kesimi geçebilir → kaydın tarihini göstererek ONAY iste.
   let gcGrup = null;
@@ -24113,6 +24736,10 @@ async function gcResend(encUrl, kat, ts) {
     });
     if (c !== 'gonder') return toast('Tekrar gönderim vazgeçildi','warn');
   }
+  // Önceki ÜCRETLİ deneme başarısız bittiyse açık onay (ucretliBasarisizUyari notu)
+  const uy = await ucretliBasarisizUyari(url);
+  if (uy && !confirm('⚠ ÜCRETLİ ÜRETİM UYARISI\n\n' + uy + '\n\nYine de yeniden gönderilsin mi? (İkinci ücretli OpusClip projesi açılır.)'))
+    return toast('Tekrar gönderim vazgeçildi — önceki üretimin klipleri OpusClip\'te hazır olabilir (rehber F)','warn',8000);
   const id=sqAdd('Tekrar: '+url.slice(0,40), k, null); sqSet(id,'run');
   const s=fafSonuc(await faf(base+mcPath([k]),{'Youtube linki':url, kaynak:'gecmis-tekrar', kategori:k, ...genelGrupAlanlari(gcGrup), dil:getSelLang(), platformlar:['ig','yt','tt','fb','x'], aciklama_notu:''}));
   sqSet(id, s.ok?'ok':'err');
@@ -25537,6 +26164,55 @@ function durBasarisizMi(d){
 }
 function satirDurumu(r){ return r['durum']||r['status']||r['Durum']||r['yayin-durumu']||''; }
 
+// ── REZERVASYON KİMLİĞİ KURALLARI (n8n v16b; kilit açma, 10 Ara 2026) ─────────────────────
+// 'Üretim Rezerve' her denemede satıra proje-id = 'rz-N' (N = yürütme no) yazar; OpusClip projesi
+// açılınca 'Üretim Defteri Aç' asıl satıra gerçek proje kimliğini yazar. İki kalıp n8n'in Üretim
+// Kapısı ve Clips Parse Et kurallarıyla AYNI okunur:
+//  • Aynı 'rz-N' birden çok satırdaysa (Rezerve eklemesi Google'da yazılıp yeniden denendi) ve
+//    biri 'başarısız' ise öteki ('rezerve') de AYNI denemenin kopyasıdır → başarısız sayılır.
+//  • 'rz-N-kK' satırları Defter'in 'başarısız' işaretlediği kopyalardır: ayrı bir deneme DEĞİL
+//    (asıl satır gerçek proje kimliğini aldı) → hiçbir sayımda yer almaz.
+const RZ_KOK_RE = /^rz-\d+$/i, RZ_KOPYA_RE = /^rz-\d+-k\d+$/i;
+function urlTakipPid(r){ return String(r == null || r['proje-id'] == null ? '' : r['proje-id']).replace(/^'/, '').trim(); }
+function rzBasarisizKume(urls){
+  const s = new Set();
+  for (const r of (urls || [])){
+    if (!r || typeof r !== 'object') continue;
+    const p = urlTakipPid(r);
+    if (RZ_KOK_RE.test(p) && durBasarisizMi(satirDurumu(r))) s.add(p);
+  }
+  return s;
+}
+// ÜCRETLİ BAŞARISIZ UYARISI (kilit açma, 10 Ara 2026): Üretim Kapısı yalnız 'başarısız' satırları
+// olan videoyu insan gönderiminde geçirir. Başarısız satırın proje-id'si gerçek OpusClip kimliğiyse
+// o deneme ücretli proje AÇMIŞTI; klipler OpusClip'te hazır olabilir (tur bütçesi doldu, klip
+// ALINAMADI, Clips Parse Et durdu…) ve yeniden gönderim İKİNCİ ücretli proje açar. Rehber F:
+// iki yoldan yalnız biri (Galeri ya da yeniden gönderim). Veri panel-data'dan TAZE okunur (ttl 0:
+// 90 sn'lik önbellek, operatör satırı Sheet'te az önce 'başarısız' yaptıysa uyarıyı kaçırırdı;
+// eşzamanlı istek birleştirme korunur). Okunamazsa '' döner: bu YALNIZ ek uyarıdır — Üretim Kapısı
+// insan gönderiminde ücretli başarısız satırı ENGELLEMEZ. Dönüş: uyarı metni ya da ''.
+async function ucretliBasarisizUyari(url){
+  try {
+    const k = urlVideoAnahtar(url);
+    if (!k || !getN8N()) return '';
+    const d = await n8nGetCached('/webhook/panel-data', 0);
+    const urls = (d && !d._bos && Array.isArray(d.urls)) ? d.urls : [];
+    if (!urls.length) return '';
+    const rzB = rzBasarisizKume(urls);
+    const satirlar = urls.filter(r => r && typeof r === 'object'
+      && urlVideoAnahtar(String(r['youtube-url'] || r['youtube_url'] || r['url'] || '').trim()) === k
+      && !RZ_KOPYA_RE.test(urlTakipPid(r)));
+    if (!satirlar.length) return '';
+    // Süren ya da tamamlanmış deneme varsa Kapı zaten engeller (panel "engellendi" gösterir)
+    if (satirlar.some(r => !durBasarisizMi(satirDurumu(r)) && !rzB.has(urlTakipPid(r)))) return '';
+    const ucretli = satirlar.map(urlTakipPid).filter(p => p && !/^rz-/i.test(p));
+    if (!ucretli.length) return '';
+    return ucretli.length + ' önceki üretim denemesi OpusClip projesi AÇMIŞTI ve başarısız bitti (proje-id: '
+      + ucretli.slice(0, 3).join(', ') + (ucretli.length > 3 ? '…' : '') + '). Klipler OpusClip\'te hazır olabilir; '
+      + 'yeniden gönderim İKİNCİ ücretli proje açar. Önce n8n Executions\'taki hatayı okuyun (rehber F: Galeri ya da yeniden gönderim — yalnız biri).';
+  } catch(e){ return ''; }
+}
+
 // ── ÜRETİLEMEDİ SAYIMI (Aksiyon Merkezi + zil ORTAK) ──────────────────
 // Satır değil VİDEO, yalnız son 72 saat. URL-Takip semantiği (n8n JSON + n8n kaynağı):
 //  • 'Üretim Rezerve' her denemede YENİ satır ekler (durum 'rezerve') — OpusClip projesi
@@ -25572,17 +26248,21 @@ function urlTakipZaman(v, simdi){
 function uretimBasarisizlar(urls, simdi){
   const now = simdi || Date.now(), sinir = now - URETIM_BASARISIZ_PENCERE_MS;
   const g = new Map();
+  const rzB = rzBasarisizKume(urls);   // REZERVASYON KİMLİĞİ KURALLARI (yukarıda)
   for (const r of (urls || [])){
     if (!r || typeof r !== 'object') continue;
     const u = String(r['youtube-url'] || r['youtube_url'] || r['url'] || '').trim();
     const k = u ? urlVideoAnahtar(u) : '';
     if (!k) continue;
+    const pid = urlTakipPid(r);
+    if (RZ_KOPYA_RE.test(pid)) continue;          // Defter kopyası: ayrı deneme değil
     let x = g.get(k);
     if (!x){ x = { anahtar:k, url:u, basarisiz:false, suren:false, t:0 }; g.set(k, x); }
     const d = satirDurumu(r);
     const t = urlTakipZaman(r['istek-tarihi'] || r['tarih'] || r['created-at'] || r['date'] || '', now);
     if (t > x.t) x.t = t;
-    if (durBasarisizMi(d)) x.basarisiz = true;
+    // 'rezerve' ikizinin 'rz-N'si başarısız: aynı denemenin kopyası, 'süren' sayılmaz
+    if (durBasarisizMi(d) || rzB.has(pid)) x.basarisiz = true;
     else if (durSurenVeyaBittiMi(d)) x.suren = true;
     else if (/rezerve/i.test(String(d)) && t && now - t < URETIM_REZERVE_SUREN_MS) x.suren = true;
   }
@@ -25604,9 +26284,12 @@ function uretimBilinenOku(){
 
 // ── #4 AKSİYON MERKEZİ ─────────────────────────────────────
 // URL-Takip: OpusClip'e gidip belli sürede (>6s) short dönmeyen takılı video
-function acIsStuck(r){
+// rzB: rzBasarisizKume(urls) — verilirse aynı 'rz-N'si başarısız olan 'rezerve' ikiz takılı sayılmaz
+// (o deneme düştü; Üretilemedi sayımında görünür). filter(acIsStuck) DEĞİL: dizin rzB sanılırdı.
+function acIsStuck(r, rzB){
   const durum = String(r['durum']||r['status']||r['Durum']||r['yayin-durumu']||'').toLowerCase();
   if (/tamam|işlen|islen|bitti|hata|başar|basar|iptal|yayın|yayin/.test(durum)) return false; // terminal
+  if (rzB && typeof rzB.has === 'function' && rzB.has(urlTakipPid(r))) return false;
   const shortsN = parseInt(r['uretilen-short-sayisi']||r['short-sayisi']||r['shorts']||'0',10) || 0;
   if (shortsN>0) return false;
   const t = r['istek-tarihi']||r['tarih']||r['created-at']||r['date']||'';
@@ -25663,7 +26346,7 @@ function acEkOlc(){
   const say = f => { try { const v = f(); return (typeof v === 'number' && isFinite(v)) ? v : null; } catch(e){ return null; } };
   const urls = acUrlListesi(true);
   return [
-    { n: say(() => urls.length ? uretimBasarisizlar(urls).length : null), zil:'uretim-basarisiz', target:'uretim', icon:'✖', label:'Üretilemedi (son 72 sa)', hint:'OpusClip klip döndürmedi', sev:'var(--er)' },
+    { n: say(() => urls.length ? uretimBasarisizlar(urls).length : null), zil:'uretim-basarisiz', target:'uretim', icon:'✖', label:'Üretilemedi (son 72 sa)', hint:'önce n8n hatasını oku — klipler OpusClip\'te hazır olabilir', sev:'var(--er)' },
     { n: say(() => hdBekleyenler().length), zil:'hesap-degisim', target:'hesap', icon:'🔁', label:'Hesap değişimi bekliyor', hint:(() => { try { return hamHdIpucu(hamHdOzet(hdBekleyenler())); } catch(e){ return `Platformlar'da incele`; } })(), sev:'var(--wn)' },
     { n: say(() => cerEngelSayisi()), zil:'', target:'cerceve', icon:'🖼', label:'Çerçeve engeli', hint:'Çerçeve sayfasındaki kırmızı kutu', sev:'var(--er)' },
     hamAcKutu()
@@ -25750,7 +26433,9 @@ async function loadActionCenter(){
       let urls = acUrlListesi(false);             // AC_URLS yedeği YOK: Tümünü Yenile taze çeksin
       if (!urls.length){ const base=getN8N(); if(base){ const d=await n8nGetCached('/webhook/panel-data'); if(d&&!d._bos) urls=d.urls||[]; } }
       if (urls.length) AC_URLS = urls;           // acCiz ağsız yeniden çizimde Üretilemedi için kullanır
-      return urls.length ? urls.filter(acIsStuck).length : null;
+      if (!urls.length) return null;
+      const rzB = rzBasarisizKume(urls);
+      return urls.filter(r => acIsStuck(r, rzB)).length;
     } catch(e){ return null; } })();
     const pTrend = (async()=>{ try { const base=getN8N(); if(!base) return null; const d=await n8nGetCached('/webhook/kworb-bekleyenler'); return (d&&!d._bos)?(d.count!=null?d.count:(d.pending?d.pending.length:0)):null; } catch(e){ return null; } })();
     sonuc = await Promise.all([pFail,pHealth,pStuck,pTrend]);
@@ -26726,7 +27411,13 @@ function rdOpenChannel(name){
   setTimeout(()=>{ const q=document.getElementById('ytk-channel'); if(q){ q.value=name; try{ searchYTChannel(); }catch(e){} } },250);
 }
 
+// Yeniden giriş koruması (kilit açma, 10 Ara 2026): kimliksiz öğede kanal sorgusu düğme kilidinden önce.
 async function rdSendSelected(){
+  if (rdSendSelected._k) { try { toast('Önceki gönderim sürüyor — bitmesini bekle', 'warn'); } catch(e){} return; }
+  rdSendSelected._k = true;
+  try { return await rdSendSelectedIc(); } finally { rdSendSelected._k = false; }
+}
+async function rdSendSelectedIc(){
   // RD.data olmasa da (radar yüklenemedi) Kaynak Akışı ve Hafta seçimleri gönderilebilsin
   const d=RD.data||{};
   // SIRA ÖNEMLİ (ilk görülen kazanır): Kaynak Akışı ve kova öğeleri kategori bilgisini taşır.
@@ -26759,13 +27450,14 @@ async function rdSendSelected(){
   if(!kapi.devam) return showRes('rd-res', kapi.mesaj, kapi.engel ? 'err' : 'warn');
   if(kapi.haric.size) sel=sel.filter(x=>!kapi.haric.has(x.id));
   const dupes=sel.filter(x=>findDupeSend(x.url));
-  let rdZorla=false;
+  // Onay YALNIZ gösterilen kopyaları kapsar (yaZorlaSet notu).
+  const rdZorlaSet=new Set();
   if(dupes.length){
     const choice=await dupeChoiceModal(dupes.length, sel.length-dupes.length,
       dupes.map(x=>{ const k=findDupeSend(x.url)||{}; return { ad:x.title||x.url, t:k.t, kaynak:k.kategori }; }));
     if(choice==='cancel') return showRes('rd-res','İşlem vazgeçildi','warn');
     if(choice==='skip') sel=sel.filter(x=>!findDupeSend(x.url));
-    else if(choice==='all') rdZorla=true;   // kullanici bilerek onayladi
+    else if(choice==='all') dupes.forEach(x=>rdZorlaSet.add(vidKey(x.url)));   // YALNIZ gösterilenler
   }
   if(!sel.length) return showRes('rd-res','Gönderilecek yeni video kalmadı','warn');
   const genelCats=getSelCatList('rd-cats');
@@ -26829,7 +27521,7 @@ async function rdSendSelected(){
     sonCats=cats; cats.forEach(k=>gidenKat.add(k));
     showRes('rd-res','⏳ '+(i+1)+'/'+sel.length+' gönderiliyor: '+(x.title||'').slice(0,40)+'…','info');
     const rdG = cats.indexOf('genel') >= 0 ? (rdGrup.get(x.id) || null) : null;
-    const res=await faf(base+mcPath(cats), Object.assign({'Youtube linki':x.url, kaynak:x.kaynakAkisi?'kaynak-akisi':'trend-radar', _zorla:rdZorla, dil:getSelLang(), platformlar:getSelPlatforms('rd-cats'), title:x.title, channelTitle:x.channel, durationSec:x.durSec||0}, mcFields(cats, rdG)));
+    const res=await faf(base+mcPath(cats), Object.assign({'Youtube linki':x.url, kaynak:x.kaynakAkisi?'kaynak-akisi':'trend-radar', _zorla:rdZorlaSet.has(vidKey(x.url)), dil:getSelLang(), platformlar:getSelPlatforms('rd-cats'), title:x.title, channelTitle:x.channel, durationSec:x.durSec||0}, mcFields(cats, rdG)));
     const s=fafSonuc(res);
     if(s.ok){
       sent++; if(res && res.pending) bekleyen++;
