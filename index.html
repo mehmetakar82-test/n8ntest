@@ -7,7 +7,7 @@
      artir (git revert bu satiri da geri alir, damga ASLA kuculmez). Bicim yYYYY.AA.GG-N, N genel sayac.
      Nitelik sirasini ve bicimi DEGISTIRME: acik kalan eski sekmeler sayfanin yalniz ilk 4 KB'ini
      okuyup bu satiri duzenli ifadeyle ariyor. -->
-<meta name="opus-yapi" content="y2026.12.14-112">
+<meta name="opus-yapi" content="y2026.12.16-113">
 <!-- Sayfanin adresi ucuncu taraflara (Google Fonts, YouTube, ytimg) sizmasin.
      API anahtarlarini sizdirmiyordu - anahtar giden istegin URL'sinde, Referer'da
      degil - ama IP + tam adres yine de gereksiz yere paylasiliyordu. -->
@@ -2500,7 +2500,7 @@ function recordSend(url, kategori, ek) {
   const kayit = { url: String(url).trim(), t: new Date().toLocaleString('tr'), ts: Date.now(), kategori: kategori||'' };
   // Genel grubu AYRI alanda (6 Ara 2026): kategori metnine eklenseydi katNormPanel onu ''
   // yapar, Geçmiş'ten tekrar gönderim "eski kategori" diye kilitlenirdi. Yalnız geçerliyse yazılır.
-  if (ek && genelGrupGecerli(ek.grup)) kayit.grup = ek.grup;
+  if (ek && genelGrupGecerli(ek.grup)) kayit.grup = ek.grup;   // çok grupta 'gsfb,bjkts'
   S.sentLog[key] = kayit;
   // Yalniz BU kaydi taze diskin uzerine ekle — tum nesneyi yazmak baska
   // sekmenin bu arada ekledigi gonderimleri siliyordu.
@@ -2674,8 +2674,12 @@ const KAT_SEC_MESAJ = 'Kategori seçin — kategori seçilmeden gönderim yapıl
 // genel'e eklenecek (kullanıcı kararı).
 // ── Genel kategorisinin 4 grubu (6 Ara 2026, kullanıcının tablosu) ──────
 // Genel seçilen video artık 10 profilin HEPSİNE değil, İÇERİĞİNE göre seçilen
-// TEK gruba gider (genelGrupSec; emin olunamazsa genelGrupModal sorar). Klipler
-// o grubun kanallarına paylaştırılır — her klip tek kanala (n8n, Faz 1A).
+// gruba gider (genelGrupSec; emin olunamazsa genelGrupModal sorar). Klipler
+// o grubun kanallarına paylaştırılır — her klip grupta tek kanala (n8n, Faz 1A).
+// ÇOK GRUP (16 Ara 2026, kullanıcı kararı "her grup hepsini alır"): pencerede birden
+// çok grup seçilebilir (ör. FB–TS maçı: GS-FB + BJK-TS). genel_grup 'gsfb,bjkts' gibi
+// virgüllü, SIRA'ya göre dizili metin olur; SEÇİLEN HER GRUP bütün klipleri alır ve
+// kendi profillerine paylaştırır (n8n v16e: dağıtım birimi = kulüp ya da genel grubu).
 // Herkese açık dosya: kanal MARKA adları yazılmaz, yalnız işlevsel konu etiketi
 // (Mimari karar 1). BJK tarih kanalı: Upload-Post profili YOK → yalnız
 // `bekleyen`; hiçbir gönderime girmez. Genel havuzu bu grupların birleşimidir
@@ -2696,9 +2700,29 @@ const GENEL_GRUPLAR = (() => {
   return don(g);
 })();
 const GENEL_KULUP_GRUP = Object.freeze({ galatasaray:'gsfb', fenerbahce:'gsfb', besiktas:'bjkts', trabzon:'bjkts' });
-function genelGrupGecerli(g){ return typeof g === 'string' && GENEL_GRUP_SIRA.indexOf(g) >= 0; }
-function genelGrupHavuz(g){ return genelGrupGecerli(g) ? GENEL_GRUPLAR[g].profiller.map(x => x.p) : []; }
-function genelGrupAd(g){ return genelGrupGecerli(g) ? GENEL_GRUPLAR[g].simge + ' ' + GENEL_GRUPLAR[g].ad : ''; }
+// genelGrupSec "kesin kulüp adı" denetimi: sözlükte ağırlık 2 olup OYUNCU OLMAYAN kulüp kimlikleri (kısa ad,
+// lakap, başkan). Yazım FUTBOL_SOZLUK.LEX'teki katlanmış terimle birebir; sözlük değişirse burası da güncellenir.
+const GENEL_KULUP_KIMLIK2 = new Set(['g saray','dursun ozbek','fener','f bahce','kanarya','aziz yildirim','siyah beyazli','serdal adali','bordo mavi','ertugrul dogan']);
+// Grup listesi: 'gsfb,bjkts' / ['bjkts','gsfb'] → ['gsfb','bjkts'] (SIRA'ya göre, tekrarsız).
+// Tek bir geçersiz parça varsa [] (yanlış gruba gitmektense hiç gitmesin — n8n genelGruplarNorm ile aynı).
+function genelGrupListe(g){
+  const ham = Array.isArray(g) ? g : String(g == null ? '' : g).split(/[\s,;+|]+/);
+  const out = [];
+  for (const x of ham) {
+    const s = String(x == null ? '' : x).trim();
+    if (!s) continue;
+    if (GENEL_GRUP_SIRA.indexOf(s) < 0) return [];
+    if (out.indexOf(s) < 0) out.push(s);
+  }
+  return out.sort((a, b) => GENEL_GRUP_SIRA.indexOf(a) - GENEL_GRUP_SIRA.indexOf(b));
+}
+function genelGrupMetin(g){ return genelGrupListe(g).join(','); }
+// Geçerli = boş olmayan, KANONİK metin (tek grup 'gsfb' ya da çok grup 'gsfb,bjkts'). Panel her yerde kanonik üretir.
+function genelGrupGecerli(g){ return typeof g === 'string' && g !== '' && genelGrupMetin(g) === g; }
+// Yalnız TEK grup (Oto Yakala ayarı: n8n'in yakaladığı video tek gruba gider).
+function genelGrupTek(g){ return typeof g === 'string' && GENEL_GRUP_SIRA.indexOf(g) >= 0; }
+function genelGrupHavuz(g){ return genelGrupListe(g).flatMap(x => GENEL_GRUPLAR[x].profiller.map(y => y.p)); }
+function genelGrupAd(g){ return genelGrupListe(g).map(x => GENEL_GRUPLAR[x].simge + ' ' + GENEL_GRUPLAR[x].ad).join(' + '); }
 function profilGenelGrup(u){
   const s = String(u || '').trim();
   return GENEL_GRUP_SIRA.find(g => GENEL_GRUPLAR[g].profiller.some(x => x.p === s)) || '';
@@ -2710,6 +2734,26 @@ const KATEGORI_PROFIL_POOL = {
   trabzon:     ['eglence-1-tr'],
   genel:       GENEL_GRUP_SIRA.flatMap(g => genelGrupHavuz(g)),
 };
+// DAĞITIM BİRİMİ (n8n v16e kanalDagit ile aynı kural): kulüp kategorisi; genel tek grupta 'genel',
+// çok grupta HER GRUP ayrı birim ('genel:bjkts'). Her birim videonun BÜTÜN kliplerini alır, aynı klip
+// aynı birimde ikinci kanala gitmez. Kopya ölçütü ve sonuç sayımı birim başınadır.
+function katBirimleri(cats, grup){
+  const gl = genelGrupListe(grup);
+  return (cats || []).flatMap(k => (k === 'genel' && gl.length > 1) ? gl.map(g => 'genel:' + g) : [k]);
+}
+function birimKat(b){ return String(b == null ? '' : b).split(':')[0]; }
+function birimGrup(b){ const s = String(b == null ? '' : b), i = s.indexOf(':'); return i >= 0 ? s.slice(i + 1) : ''; }
+function birimEtiket(b){ const g = birimGrup(b); return katLabel(birimKat(b)) + (g ? ' · ' + genelGrupAd(g) : ''); }
+// Birimde "aynı birim" sayılan profiller (kopya ölçütü): 'genel' (tek grup) = genel'in BÜTÜN profilleri
+// (n8n gibi: klip genel'in herhangi kanalındaysa o kategoride var), 'genel:g' = yalnız g grubununkiler.
+function birimProfiller(b){ const g = birimGrup(b); return g ? genelGrupHavuz(g) : (KATEGORI_PROFIL_POOL[birimKat(b)] || []).slice(); }
+// Yanıttaki kanal → birim (n8n yanıtında birim yoksa profilden).
+function profilBirim(p, birimler){
+  const k = profilKategori(p);
+  if (k !== 'genel') return k;
+  const b = 'genel:' + profilGenelGrup(p);
+  return (birimler || []).indexOf(b) >= 0 ? b : 'genel';
+}
 // Profil rozeti metni: genel profillerinde grup da yazılır ("Genel · 🔴 GS-FB").
 // Renk TEK BAŞINA kullanılmaz (OPC'de GS çipi de sarı) — grup adı her zaman yazılır.
 function katGrupEtiket(u){
@@ -3589,9 +3633,19 @@ function genelGrupSec(girdi){
     }
     const top = x => guclu.filter(k => grupOf(k) === x).reduce((a, k) => a + sk(k), 0);
     const a = gr[0], b = gr[1], ta = top(a), tb = top(b);
-    if (ta >= 2 * tb) return emin(a, ['baskın kulüp (' + guclu.join(' / ') + ')']);
-    if (tb >= 2 * ta) return emin(b, ['baskın kulüp (' + guclu.join(' / ') + ')']);
-    return sor(grupOf(fs.kategori) || (ta >= tb ? a : b), ['iki gruptan kulüp (' + guclu.join(' / ') + ')']);
+    // Baskın kulüp (2 kat puan). İki grupta da KESİN kulüp adı (ağırlık 3: kulüp, stat, teknik direktör)
+    // geçiyorsa bu iki kulübün maçıdır ("Fenerbahçe 3-1 Trabzonspor | Kerem ve Asensio'dan goller"): emin
+    // DEĞİL, iki grup önerilir (inceleme 16 Ara: golcü adları baskınlık yaratıp ikinci grubu sessizce
+    // düşürüyordu, pencere de açılmıyordu). Öteki grup yalnız oyuncu adıyla geçiyorsa baskın grup kalır.
+    // Ağırlık-2'de OYUNCU olmayan kulüp kimlikleri de kesin sayılır ("Beşiktaş 3-1 F.Bahçe | Orkun Kökçü'den
+    // iki gol"): kısa ad/lakap ve başkan adı (2. inceleme turu, 16 Ara). Ağırlık-1 kısaltmalar (fb, ts, gs) SAYILMAZ.
+    const kesinGrupta = x => (fs.terimler || []).some(t => (t.w >= 3 || GENEL_KULUP_KIMLIK2.has(t.t)) && grupOf(t.kat) === x);
+    const baskin = ta >= 2 * tb ? a : (tb >= 2 * ta ? b : '');
+    if (baskin && kesinGrupta(a) && kesinGrupta(b)) return sor(genelGrupMetin([a, b]), ['iki gruptan kulüp adı (' + guclu.join(' / ') + '), ' + genelGrupAd(baskin) + ' ağır basıyor — iki grup önerildi']);
+    if (baskin) return emin(baskin, ['baskın kulüp (' + guclu.join(' / ') + ')']);
+    // İki gruptan kulüp, baskın olan yok (FB–TS, GS–BJK): öneri İKİ GRUP — her grup bütün klipleri alır
+    // (kullanıcı kararı 16 Ara 2026). Pencerede kullanıcı onaylar ya da birini kaldırır.
+    return sor(genelGrupMetin([a, b]), ['iki gruptan kulüp (' + guclu.join(' / ') + ') — iki grup önerildi']);
   }
   if (zayif.length) return sor(zayifGrup.length === 1 ? zayifGrup[0] : '', ['yalnız zayıf kulüp işareti (' + zayif.join(', ') + ')']);
   if (sk('genel') >= 2) return yb.yabanci ? yabanciSor() : emin('turk', ['milli/lig/Anadolu kulübü (' + sk('genel') + ')']);
@@ -3604,6 +3658,7 @@ window.genelGrupSec = genelGrupSec;
 
 // Gönderime eklenen genel alanları — n8n Faz 1A okur: genel_grup havuzu belirler,
 // genel_havuz denetim içindir. bilgi: {grup, kaynak:'otomatik'|'insan'}
+// Çok grupta genel_grup 'gsfb,bjkts', genel_havuz iki grubun birleşimi (n8n her grubu ayrı denetler).
 function genelGrupAlanlari(bilgi){
   if (!bilgi || !genelGrupGecerli(bilgi.grup)) return {};
   return { genel_grup: bilgi.grup, genel_havuz: genelGrupHavuz(bilgi.grup),
@@ -3611,33 +3666,42 @@ function genelGrupAlanlari(bilgi){
 }
 
 // Grup seçim penceresi. Bütün genel videolar listelenir: otomatik olanlar dolu
-// (değiştirilebilir), emin olunmayanlar öneriyle dolu ya da boş. Boş satır
-// kaldıkça Gönder KAPALI. Metin esc0 ile, olaylar addEventListener ile (inline JS yok).
-// satirlar: [{id, ad, grup, oneri, emin, neden}] → Promise<Map(id → grup|'gonderme') | 'cancel'>
+// (değiştirilebilir), emin olunmayanlar öneriyle dolu ya da boş. Satır başına BİRDEN ÇOK
+// grup işaretlenebilir (16 Ara 2026: her işaretli grup bütün klipleri alır) ya da "gönderme".
+// Boş satır kaldıkça Gönder KAPALI. Metin esc0 ile, olaylar addEventListener ile (inline JS yok).
+// satirlar: [{id, ad, grup, oneri, emin, neden}] → Promise<Map(id → 'gsfb' | 'gsfb,bjkts' | 'gonderme') | 'cancel'>
 function genelGrupModal(satirlar){
   satirlar = (satirlar || []).filter(Boolean);
   return new Promise(resolve => {
     const old = document.getElementById('genel-grup-modal');
     if (old) { try { if (old._iptal) old._iptal(); } catch(e){} try { old.remove(); } catch(e){} }
-    const secenek = deger => ['<option value="">— grup seç —</option>']
-      .concat(GENEL_GRUP_SIRA.map(g => '<option value="' + g + '"' + (deger === g ? ' selected' : '') + '>' + esc0(genelGrupAd(g) + ' · ' + GENEL_GRUPLAR[g].konu) + '</option>'))
-      .concat(['<option value="gonderme"' + (deger === 'gonderme' ? ' selected' : '') + '>✕ Bu videoyu gönderme</option>']).join('');
+    const CHIP = 'display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid var(--brd);border-radius:6px;font-size:11.5px;cursor:pointer;white-space:nowrap;user-select:none';
+    // Bir satırın (ya da "hepsine" şeridinin) seçim kutuları: 4 grup + gönderme. deger: 'gsfb,bjkts' | 'gonderme' | ''
+    const kutular = deger => {
+      const gl = deger === 'gonderme' ? [] : genelGrupListe(deger);
+      return GENEL_GRUP_SIRA.map(g => '<label class="ggm-chip" style="' + CHIP + '" title="' + esc0(GENEL_GRUPLAR[g].konu + ' — ' + genelGrupHavuz(g).length + ' profil') + '">'
+          + '<input type="checkbox" class="ggm-cb" data-g="' + g + '"' + (gl.indexOf(g) >= 0 ? ' checked' : '') + ' style="margin:0">' + esc0(genelGrupAd(g)) + '</label>')
+        .concat(['<label class="ggm-chip" style="' + CHIP + '" title="Bu video hiçbir gruba gönderilmez">'
+          + '<input type="checkbox" class="ggm-cb" data-g="gonderme"' + (deger === 'gonderme' ? ' checked' : '') + ' style="margin:0">✕ gönderme</label>']).join('');
+    };
     const belirsizN = satirlar.filter(r => !r.emin).length;
     const div = document.createElement('div');
     div.id = 'genel-grup-modal';
     div.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:10000;display:flex;align-items:center;justify-content:center';
-    div.innerHTML = '<div style="background:var(--sur);border:1px solid var(--wn);border-radius:8px;padding:20px 24px;width:min(820px,92vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.4)">'
+    div.innerHTML = '<div style="background:var(--sur);border:1px solid var(--wn);border-radius:8px;padding:20px 24px;width:min(980px,94vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.4)">'
       + '<div style="font-family:var(--fh);font-weight:700;font-size:13px;color:var(--tx);margin-bottom:6px">Genel grubu seç</div>'
       + '<div style="font-size:12.5px;color:var(--mt);line-height:1.55;margin-bottom:10px">' + belirsizN + ' videoda grup içerikten kesin çıkarılamadı — bu satırlar için grubu seç. '
-      + 'Otomatik seçilenler dolu gelir, istersen değiştir. Genel\'in klipleri seçilen grubun profilleri arasında paylaştırılır; kulüp kategorisi de seçiliyse o kanal bütün klipleri ayrıca alır. Boş satır kaldıkça Gönder kapalı.</div>'
-      + (belirsizN > 1 ? '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:12px;color:var(--mt)">Emin olunmayanların hepsine: <select id="ggm-hepsi" style="width:auto">' + secenek('') + '</select></div>' : '')
+      + 'Otomatik seçilenler dolu gelir, istersen değiştir. <span style="color:var(--tx);font-weight:600">Birden çok grup seçebilirsin</span>: her seçilen grup bütün klipleri alır ve kendi profillerine paylaştırır (ör. Fenerbahçe–Trabzonspor maçı: 🔴 GS-FB + 🟡 BJK-TS). '
+      + 'Kulüp kategorisi de seçiliyse o kanal bütün klipleri ayrıca alır. Boş satır kaldıkça Gönder kapalı.</div>'
+      + (belirsizN > 1 ? '<div id="ggm-hepsi" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12px;color:var(--mt)">Emin olunmayanların hepsine: '
+          + kutular('') + '<button class="btn bg bsm" data-ggm="hepsi" type="button">Uygula</button></div>' : '')
       + '<div id="ggm-liste" style="overflow:auto;flex:1;border-top:1px solid var(--brd)">'
       + satirlar.map((r, i) => {
           const deger = r.emin ? (r.grup || '') : (r.oneri || '');
-          return '<div style="display:grid;grid-template-columns:1fr 300px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--brd)">'
+          return '<div class="ggm-satir" data-i="' + i + '" data-emin="' + (r.emin ? '1' : '0') + '" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--brd)">'
             + '<div style="min-width:0"><div style="color:var(--tx);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + esc0(r.ad || '') + '">' + esc0(String(r.ad || '(başlıksız)').slice(0, 140)) + '</div>'
             + '<div style="font-size:11px;color:' + (r.emin ? 'var(--ok)' : 'var(--wn)') + '">' + (r.emin ? '✓ otomatik' : '? emin değil' + (r.oneri ? ' — öneri dolu, kontrol et' : '')) + ' · ' + esc0(r.neden || '') + '</div></div>'
-            + '<select class="ggm-sel" data-i="' + i + '" data-emin="' + (r.emin ? '1' : '0') + '" style="width:100%">' + secenek(deger) + '</select></div>';
+            + '<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">' + kutular(deger) + '</div></div>';
         }).join('')
       + '</div>'
       + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">'
@@ -3647,21 +3711,46 @@ function genelGrupModal(satirlar){
     let bitti = false;
     const done = c => { if (bitti) return; bitti = true; try { div.remove(); } catch(e){} resolve(c); };
     div._iptal = () => done('cancel');
-    const seciciler = [...div.querySelectorAll('#ggm-liste select.ggm-sel')];
-    const btn = div.querySelector('[data-ggm="tamam"]');
-    const guncelle = () => { btn.disabled = seciciler.some(x => !x.value); };
-    seciciler.forEach(x => x.addEventListener('change', guncelle));
-    const hepsi = div.querySelector('#ggm-hepsi');
-    if (hepsi) hepsi.addEventListener('change', () => {
-      if (!hepsi.value) return;
-      seciciler.forEach(x => { if (x.dataset.emin !== '1') x.value = hepsi.value; });
-      guncelle();
+    // Kutu kümesinin değeri: 'gonderme' | kanonik grup metni | ''
+    const deger = kap => {
+      const cb = [...kap.querySelectorAll('input.ggm-cb')];
+      if (cb.some(x => x.dataset.g === 'gonderme' && x.checked)) return 'gonderme';
+      return genelGrupMetin(cb.filter(x => x.checked && x.dataset.g !== 'gonderme').map(x => x.dataset.g));
+    };
+    const kur = (kap, v) => {
+      const gl = v === 'gonderme' ? [] : genelGrupListe(v);
+      kap.querySelectorAll('input.ggm-cb').forEach(x => { x.checked = x.dataset.g === 'gonderme' ? v === 'gonderme' : gl.indexOf(x.dataset.g) >= 0; });
+    };
+    // Seçili kutu vurgulanır (renk tek başına bilgi taşımaz: işaret kutusu da görünür).
+    const boya = kap => kap.querySelectorAll('label.ggm-chip').forEach(l => {
+      const x = l.querySelector('input'); const on = !!(x && x.checked);
+      l.style.background = on ? (x.dataset.g === 'gonderme' ? 'rgba(239,68,68,.15)' : 'rgba(99,102,241,.18)') : '';
+      l.style.borderColor = on ? (x.dataset.g === 'gonderme' ? 'var(--er)' : 'var(--acc)') : 'var(--brd)';
     });
+    const satirlarEl = [...div.querySelectorAll('#ggm-liste .ggm-satir')];
+    const btn = div.querySelector('[data-ggm="tamam"]');
+    const guncelle = () => { btn.disabled = satirlarEl.some(s => !deger(s)); };
+    // "gönderme" grupları kaldırır; bir grup işaretlenince "gönderme" kalkar.
+    const bagla = kap => kap.querySelectorAll('input.ggm-cb').forEach(x => x.addEventListener('change', () => {
+      if (x.checked) kap.querySelectorAll('input.ggm-cb').forEach(y => { if (y !== x && (x.dataset.g === 'gonderme' || y.dataset.g === 'gonderme')) y.checked = false; });
+      boya(kap); guncelle();
+    }));
+    satirlarEl.forEach(s => { bagla(s); boya(s); });
+    const hepsi = div.querySelector('#ggm-hepsi');
+    if (hepsi) {
+      bagla(hepsi); boya(hepsi);
+      hepsi.querySelector('[data-ggm="hepsi"]').addEventListener('click', () => {
+        const v = deger(hepsi);
+        if (!v) return;
+        satirlarEl.forEach(s => { if (s.dataset.emin !== '1') { kur(s, v); boya(s); } });
+        guncelle();
+      });
+    }
     div.querySelector('[data-ggm="cancel"]').addEventListener('click', () => done('cancel'));
     btn.addEventListener('click', () => {
       if (btn.disabled) return;
       const m = new Map();
-      seciciler.forEach(x => m.set(satirlar[+x.dataset.i].id, x.value));
+      satirlarEl.forEach(s => m.set(satirlar[+s.dataset.i].id, deger(s)));
       done(m);
     });
     div.addEventListener('click', e => { if (e.target === div) done('cancel'); });
@@ -3716,11 +3805,12 @@ async function genelGrupCozKilitli(btnId, yol, ogeler){
 }
 // Gönderim özeti için: Map → "🔴 GS-FB 2 · 🟢 Türk futbolu 1". giden (Set) verilirse YALNIZ
 // gönderilen kimlikler sayılır (başarısız/kilitte kalan videolar "gitti" görünmesin).
+// Çok gruplu video her grubunda sayılır ("GS-FB + BJK-TS" seçilen video iki grupta da 1).
 function genelGrupDagilim(harita, giden){
   const say = {};
   (harita instanceof Map ? [...harita.entries()] : []).forEach(([id, b]) => {
     if (giden instanceof Set && !giden.has(id)) return;
-    if (b && genelGrupGecerli(b.grup)) say[b.grup] = (say[b.grup] || 0) + 1; });
+    if (b && genelGrupGecerli(b.grup)) genelGrupListe(b.grup).forEach(g => { say[g] = (say[g] || 0) + 1; }); });
   return GENEL_GRUP_SIRA.filter(g => say[g]).map(g => genelGrupAd(g) + ' ' + say[g]).join(' · ');
 }
 // NOT: katProfilUyum() buradaydı — Raporlar'daki "Kategori ↔ Profil
@@ -4804,16 +4894,19 @@ async function sendSingleIc() {
   }
   // Hangi profil havuzlarına gideceğini SÖYLE: kullanıcı kategori değil
   // profil düşünüyor ("General-1 ile General-3'ü birlikte al").
-  const havuzlar = selCats.map(k => {
-    const p = (k === 'genel' && svGrup) ? genelGrupHavuz(svGrup.grup) : (KATEGORI_PROFIL_POOL[k]||[]);
-    return katLabel(k)+(k === 'genel' && svGrup ? ' · '+genelGrupAd(svGrup.grup) : '')+' → '+(p.length ? p.join('/') : '?');
+  // Birim başına (16 Ara 2026): çok grupta her genel grubu ayrı satır — her biri bütün klipleri alır.
+  const svBirim = katBirimleri(selCats, svGrup && svGrup.grup);
+  const havuzlar = svBirim.map(b => {
+    const g = birimGrup(b) || (b === 'genel' && svGrup ? svGrup.grup : '');
+    const p = g ? genelGrupHavuz(g) : (KATEGORI_PROFIL_POOL[b]||[]);
+    return katLabel(birimKat(b))+(g ? ' · '+genelGrupAd(g) : '')+' → '+(p.length ? p.join('/') : '?');
   }).join(' · ');
   const svBagsiz = direkt ? '' : bagsizKatMetni(selCats, svGrup && svGrup.grup, payload.platformlar);
   showRes('sv-res', (s.belirsiz ? '⚠ ' : '✓ ')
     + (direkt ? 'Direkt yayın başlatıldı' : 'n8n\'e gönderildi') + ' ['+katAd+']'
     + (s.pending && !direkt ? ' — ' + Math.round(FAF_URETIM_BEKLE_MS / 1000) + ' sn içinde kapı reddi ya da hata gelmedi; n8n büyük olasılıkla üretiyor — kesin sonuç URL-Takip\'te' : '')
-    + (selCats.length>1 ? ' — '+selCats.length+' kategori: '+havuzlar+' — '+COKLU_KAT_METIN : '')
-    + (selCats.length===1 && svGrup ? ' — genel grubu '+genelGrupAd(svGrup.grup)+' ('+(svGrup.kaynak==='insan'?'senin seçimin':'içerikten otomatik')+') → '+genelGrupHavuz(svGrup.grup).join('/') : '')
+    + (svBirim.length>1 ? ' — '+svBirim.length+(selCats.length>1 ? ' kategori/grup: ' : ' genel grubu: ')+havuzlar+' — '+COKLU_KAT_METIN : '')
+    + (svBirim.length===1 && svGrup ? ' — genel grubu '+genelGrupAd(svGrup.grup)+' ('+(svGrup.kaynak==='insan'?'senin seçimin':'içerikten otomatik')+') → '+genelGrupHavuz(svGrup.grup).join('/') : '')
     + (svBagsiz ? ' — ⚠ ' + svBagsiz : '')
     + (s.belirsiz ? ' — ama ' + s.mesaj : ''), (s.belirsiz || svBagsiz) ? 'warn' : 'ok');
   recordSend(url, selCats.join(','), svGrup);
@@ -5369,8 +5462,8 @@ function renderCatChips(id) {
 // Kulüp kategorisinde klipler tek kanala, Genel'de seçilen grubun profilleri arasında paylaştırılarak
 // gider (n8n v16d KANAL DAĞITIM BLOĞU). Aynı klip AYNI kategoride iki kanala gitmez.
 // Bütün ekranlar bu iki metni kullanır.
-const GENEL_PAY_METIN = 'Genel\'de klipler seçilen grubun profilleri arasında paylaştırılır';
-const COKLU_KAT_METIN = 'bütün klipler seçilen HER kategoride yayınlanır; ' + GENEL_PAY_METIN;
+const GENEL_PAY_METIN = 'Genel\'de klipler seçilen grubun profilleri arasında paylaştırılır (birden çok grup seçildiyse HER grup bütün klipleri alır)';
+const COKLU_KAT_METIN = 'bütün klipler seçilen HER kategoride (ve her genel grubunda) yayınlanır; ' + GENEL_PAY_METIN;
 function catChipToggle(el, containerId) {
   el.classList.toggle('sel');
   // sv-cats çoklu seçim — hedef profil ipucu ve webhook yolu her tıklamada tazelenir.
@@ -15954,7 +16047,7 @@ function eslemeMetni(){
     gruplar.length + ' profil · ' + bagli + ' bağlı hesap · YouTube canlı ad: ' + (ytN ? ytN + ' kanal' : 'okunamadı (' + (YT_CANLI_DURUM || 'henüz denenmedi') + ')'),
     'Not: IG/TT/FB/X adları Upload-Post\'un BAĞLAMA ANINDAKİ kaydıdır; platformda ad sonradan değiştiyse burada eski görünür. "son yayında" = son başarılı yayının bağlantısındaki ad.',
     'Not: "Planlanan kategori (futbol)" panelin yeni futbol havuzudur; canlı n8n bu eşlemeyi futbol importuna kadar UYGULAMIYOR (o zamana dek kategori gönderimi kilitli).',
-    'Not: "Genel grubu" — genel 4 gruba ayrılır (' + GENEL_GRUP_SIRA.map(g => genelGrupAd(g) + ' ' + genelGrupHavuz(g).length).join(', ') + ' profil); genel seçilen video içeriğine göre TEK gruba gider, emin olunamazsa panel sorar. Bekleyen: '
+    'Not: "Genel grubu" — genel 4 gruba ayrılır (' + GENEL_GRUP_SIRA.map(g => genelGrupAd(g) + ' ' + genelGrupHavuz(g).length).join(', ') + ' profil); genel seçilen video içeriğine göre bir gruba gider, emin olunamazsa panel sorar; pencerede birden çok grup seçilebilir (her grup bütün klipleri alır). Bekleyen: '
       + (GENEL_GRUP_SIRA.flatMap(g => GENEL_GRUPLAR[g].bekleyen.map(b => genelGrupAd(g) + ' ' + b.konu)).join(', ') || 'yok') + '.',
     '',
     '| ' + bas.join(' | ') + ' |',
@@ -16482,8 +16575,8 @@ function updateSVWHDisplay() {
     ip.innerHTML = !cats.length
       ? '<span style="color:var(--wn)">Kategori seçilmedi — seçmeden gönderim yapılmaz (Genel\'e düşürülmez)</span>'
       : cats.map(k=>{
-          // Genel 4 gruba ayrılır (6 Ara 2026): video içeriğine göre TEK grubun kanallarına gider.
-          if (k === 'genel') return '<b>'+esc0(katLabel(k))+'</b> → içeriğe göre otomatik TEK grup, emin değilse sorulur: '
+          // Genel 4 gruba ayrılır (6 Ara 2026): video içeriğine göre seçilen grubun kanallarına gider; 16 Ara: birden çok grup seçilebilir.
+          if (k === 'genel') return '<b>'+esc0(katLabel(k))+'</b> → içeriğe göre otomatik grup, emin değilse sorulur (birden çok grup seçilebilir, her grup bütün klipleri alır): '
             + GENEL_GRUP_SIRA.map(g => esc0(genelGrupAd(g))+' ('+esc0(genelGrupHavuz(g).join(' / '))+')').join(' · ');
           const p=KATEGORI_PROFIL_POOL[k]||[];
           return '<b>'+esc0(katLabel(k))+'</b> → '+esc0(p.join(' / ')||'?');
@@ -18618,20 +18711,23 @@ function trBagliHarita(raw){
 // platformlarda bağlı hesabı yok → n8n o kategoriyi atlar, klipler orada yayınlanmaz. Ana zincirde bu ancak
 // üretim bitince belli olur ve n8n panele bildiremez → gönderirken söylenir. Listede olmayan profil "bağlı"
 // sayılır (n8n gibi). Hesap verisi yoksa null: "bilinmiyor", "sorun yok" değil.
+// BİRİM başına (16 Ara 2026): çok grupta her genel grubu ayrı ('genel:bjkts') — n8n o grubu atlar, öteki grup alır.
+// Dönüş birim anahtarlarıdır (tek grupta 'genel', kulüpte kategori — eskisiyle aynı).
 function bagsizKategoriler(cats, grup, platformlar, harita){
   let h = harita;
   // Önce Dashboard verisi: her yenilemede tazelenir. S.uploadPostAccounts oturum açılışından kalmış olabilir.
   if (h === undefined) { try { h = trBagliHarita(S._panelCache && S._panelCache.accounts) || trBagliHarita(S.uploadPostAccounts); } catch(e){ h = null; } }
   if (!h) return null;
   const ist = (Array.isArray(platformlar) && platformlar.length) ? platformlar : ['ig','yt','tt','fb','x'];
-  return (cats || []).filter(k => {
-    const pool = (k === 'genel' && grup) ? genelGrupHavuz(grup) : (KATEGORI_PROFIL_POOL[k] || []);
+  return katBirimleri(cats || [], grup).filter(b => {
+    const g = birimGrup(b) || (b === 'genel' ? grup : '');
+    const pool = (b === 'genel' && !g) ? (KATEGORI_PROFIL_POOL.genel || []) : g ? genelGrupHavuz(g) : (KATEGORI_PROFIL_POOL[b] || []);
     return pool.length > 0 && pool.every(p => Array.isArray(h[p]) && !h[p].some(x => ist.indexOf(x) >= 0));
   });
 }
 function bagsizKatMetni(cats, grup, platformlar, harita){
   const b = bagsizKategoriler(cats, grup, platformlar, harita);
-  return (b && b.length) ? b.map(katLabel).join(', ') + ' kategorisinde seçilen platformlara bağlı hesap görünmüyor: klipler orada yayınlanamaz (Platformlar sayfasından kontrol edin)' : '';
+  return (b && b.length) ? b.map(birimEtiket).join(', ') + ' kategorisinde seçilen platformlara bağlı hesap görünmüyor: klipler orada yayınlanamaz (Platformlar sayfasından kontrol edin)' : '';
 }
 
 const OPC_HESAP_YOK_METIN = ' · hesap bağlantıları okunamadı: kanalların bağlı olup olmadığı denetlenemedi (Platformlar sayfasından kontrol edin)';
@@ -19150,7 +19246,7 @@ function initOtoYakala() {
   setVal('oy-ig-verify', saved.IG_VERIFY_TOKEN);
   setVal('oy-ig-tetik', Array.isArray(saved.TETIK_KELIMELER) ? saved.TETIK_KELIMELER.join(', ') : saved.TETIK_KELIMELER);
   setVal('oy-ig-kat', oyKat('IG_KATEGORI','Instagram'));
-  OY_GRUP_ALAN.forEach(([alan, id]) => setVal(id, genelGrupGecerli(saved[alan]) ? saved[alan] : ''));
+  OY_GRUP_ALAN.forEach(([alan, id]) => setVal(id, genelGrupTek(saved[alan]) ? saved[alan] : ''));
   if (eskiOy.length) showRes('oy-res','⚠ Oto Yakala kategorisini yeniden seçin — kayıtlı kategori artık yok: '+eskiOy.join(', ')+'. Seçip Kaydet\'e bas.','warn');
 
   const base = getN8N();
@@ -19165,7 +19261,7 @@ function initOtoYakala() {
 // Genel seçili DOLU bölümde geçerli grup da zorunlu: n8n v16b 'Ayarlar Kaydet' grupsuz genel'i REDDEDER.
 function oyKatEksik(ayar){
   const a = ayar || {}, eksik = [];
-  const grupsuz = (kat, grup) => katNormPanel(kat) === 'genel' && !genelGrupGecerli(grup);
+  const grupsuz = (kat, grup) => katNormPanel(kat) === 'genel' && !genelGrupTek(grup);   // Oto Yakala: TEK grup
   if (a.PLAYLIST_SHORT && !katNormPanel(a.SHORT_KATEGORI)) eksik.push('ShortAl Kategorisi');
   else if (a.PLAYLIST_SHORT && grupsuz(a.SHORT_KATEGORI, a.SHORT_GRUP)) eksik.push('ShortAl Genel Grubu');
   if (a.PLAYLIST_VIDEO && !katNormPanel(a.VIDEO_KATEGORI)) eksik.push('VideoAl Kategorisi');
@@ -19180,7 +19276,7 @@ const OY_GRUP_ALAN = [['SHORT_GRUP','oy-grup-short','SHORT_KATEGORI'], ['VIDEO_G
 function oyGrupOku(id, kat){
   if (kat !== 'genel') return '';
   const v = String((document.getElementById(id) || {}).value || '').trim();
-  return genelGrupGecerli(v) ? v : '';
+  return genelGrupTek(v) ? v : '';
 }
 
 // ── OTO YAKALA AYARI YENİDEN GÖNDERİMİ (kilit açma, 10 Ara 2026) ──────────────────────
@@ -19481,7 +19577,7 @@ function opcHistYaz(){
   try {
     let disk = [];
     try { const h = JSON.parse(localStorage.getItem('op_opc_hist') || '[]'); if (Array.isArray(h)) disk = h; } catch(e){}
-    const anahtar = h => h && (h.id + '|' + h.kat + '|' + h.t);
+    const anahtar = h => h && (h.id + '|' + h.kat + (h.grup ? '|' + h.grup : '') + '|' + h.t);   // çok grupta aynı klip iki genel kaydı
     // Bu sekmenin YENİ kayıtları (OPC.histYeni) başa, diskteki güncel liste arkasına: başka sekmenin yeni kayıtları
     // korunur ve sıra "en yeni başta" kalır. (Bellekteki bayat listeyi başa koymak, öteki sekmenin kayıtlarını
     // 50 sınırında kesiyordu.)
@@ -20289,6 +20385,9 @@ async function opcSendSelectedIc() {
     if (gc.atlanan.length) return showRes('opc-send-res', 'Gönderilmedi — genel grubu için "gönderme" seçildi', 'warn');
     opcGrup = gc.harita.get(pid) || null;
   }
+  // DAĞITIM BİRİMLERİ (16 Ara 2026): kulüp kategorisi; genel tek grupta 'genel', çok grupta her grup
+  // ayrı ('genel:bjkts'). Kopya ölçütü, beklenen gönderim ve sonuç sayımı birim başına (n8n v16e ile aynı).
+  const birimler = katBirimleri(cats, opcGrup && opcGrup.grup);
 
 
   // ── KLİP KAPISI ile AYNI ÖLÇÜT ─────────────────────────────────────
@@ -20303,13 +20402,13 @@ async function opcSendSelectedIc() {
   // Klip Kapısı onayı YALNIZ pencerede gösterilen kopya klipleri kapsar (kilit açma, 10 Ara 2026):
   // tek global bayrak, kopya olmayan klipleri de _zorla ile Klip Kapı'dan geçiriyordu.
   const opcZorlaSet = new Set();   // klip nesneleri (selectedClipData öğeleri)
-  // Onaylı klip → pencerede KAYITLI gösterilen kategoriler (zorla_kat): "eksik" gösterilen kategori de kopyaysa
+  // Onaylı klip → pencerede KAYITLI gösterilen birimler (zorla_kat: 'galatasaray', 'genel', 'genel:bjkts'): "eksik" gösterilen birim de kopyaysa
   // (panel verisi bayat kaldıysa) n8n onu yine engeller, kullanıcı onu onaylamadı.
   const opcZorlaKat = new Map();
   let opcBaskaKat = 0;             // yalnız SEÇİLMEYEN kategorilerde kayıtlı klip sayısı
   // Klip → gönderilmesi BEKLENEN kategoriler. n8n yanıtı bununla karşılaştırılır: bir kategoride geçip ötekinde
   // engellenen klip "gitti" diye görünmesin. Kopya penceresinde "yalnız eksikleri" seçilirse daralır.
-  const opcBekle = new Map(selectedClipData.map(c => [c, cats.slice()]));
+  const opcBekle = new Map(selectedClipData.map(c => [c, birimler.slice()]));   // klip → beklenen BİRİMLER
   try {
     await ydEnsureShorts();
     // Kart rozetiyle AYNI yardımcı: ölçüt tek yerde tanımlı olmalı, yoksa
@@ -20321,43 +20420,45 @@ async function opcSendSelectedIc() {
     // eksik olandır. n8n 'Klip Kapı' da klip × kategori bakar. Genel = 10 profilin hepsi (seçilen grup değil):
     // aynı klip AYNI kategoride ikinci kanala gitmez. Kanalı yazılmamış ya da tanınmayan kayıt her kategoride
     // "var" sayılır (TEMKİNLİ: kopya yayın geri alınamaz, gereksiz uyarı alınabilir).
+    // Çok grupta (16 Ara 2026) birim = genel GRUBU: GS-FB'de yayınlanmış klip BJK-TS'de eksiktir.
     const varKat = c => {
       const y = vuran(c);
       if (!y) return [];
-      const yk = y.profiller.map(profilKategori);
-      return (y.profilsiz || !yk.length || yk.indexOf('') >= 0) ? cats.slice() : cats.filter(k => yk.indexOf(k) >= 0);
+      const pl = y.profiller;
+      if (y.profilsiz || !pl.length || pl.some(p => !profilKategori(p))) return birimler.slice();
+      return birimler.filter(b => { const bp = birimProfiller(b); return pl.some(p => bp.indexOf(p) >= 0); });
     };
     const vk = new Map(selectedClipData.map(c => [c, varKat(c)]));
     const kopya = selectedClipData.filter(c => vk.get(c).length);
-    const eksikCift = selectedClipData.reduce((t, c) => t + cats.length - vk.get(c).length, 0);
-    const kopyaCift = selectedClipData.length * cats.length - eksikCift;
+    const eksikCift = selectedClipData.reduce((t, c) => t + birimler.length - vk.get(c).length, 0);
+    const kopyaCift = selectedClipData.length * birimler.length - eksikCift;
     // Yalnız seçilmeyen kategorilerde yayınlanmış klipler — sessizce geçmek yerine
     // sayısını söyle, "kontrol ediliyor mu?" sorusu kalmasın.
     opcBaskaKat = selectedClipData.filter(c => vuran(c) && !vk.get(c).length).length;
     if (kopya.length) {
       const secim = await dupeChoiceModal(kopya.length, eksikCift,
-        kopya.map(c => { const y = vuran(c), v = vk.get(c), ek = cats.filter(k => v.indexOf(k) < 0); return {
+        kopya.map(c => { const y = vuran(c), v = vk.get(c), ek = birimler.filter(k => v.indexOf(k) < 0); return {
           ad: c.title || c.headline || '',
           t: y.t || '(tarihsiz)',
-          kaynak: 'var: ' + v.map(katLabel).join(', ') + ' (' + (y.profiller.join(', ') || 'kanal yazılmamış') + ')'
-            + (ek.length ? ' · eksik: ' + ek.map(katLabel).join(', ') : '') }; }),
-        { metin: kopya.length + ' klip ' + (cats.length > 1 ? 'seçilen kategorilerin en az birinde' : katLabel(cats[0]) + ' kategorisinde') + ' zaten kayıtlı. '
-            + (eksikCift ? 'Eksik olan: ' + eksikCift + ' gönderim' + (cats.length > 1 ? ' (klip × kategori).' : '.') : 'Eksik olan yok.'),
+          kaynak: 'var: ' + v.map(birimEtiket).join(', ') + ' (' + (y.profiller.join(', ') || 'kanal yazılmamış') + ')'
+            + (ek.length ? ' · eksik: ' + ek.map(birimEtiket).join(', ') : '') }; }),
+        { metin: kopya.length + ' klip ' + (birimler.length > 1 ? 'seçilen kategori/grupların en az birinde' : birimEtiket(birimler[0]) + ' kategorisinde') + ' zaten kayıtlı. '
+            + (eksikCift ? 'Eksik olan: ' + eksikCift + ' gönderim' + (birimler.length > 1 ? ' (klip × kategori/grup).' : '.') : 'Eksik olan yok.'),
           skip: 'Yalnız eksikleri gönder (' + eksikCift + ' gönderim)',
           hepsi: 'Kopyaları da gönder — ' + kopyaCift + ' gönderim aynı kanala İKİNCİ KEZ yayınlanır' });
       if (secim === 'cancel') return showRes('opc-send-res', 'İptal edildi — hiçbir şey gönderilmedi', 'warn');
       if (secim === 'skip') {
         // Klip YALNIZ seçilen HER kategoride varsa düşer. Kısmi klip bütün kategorilerle ama _zorla OLMADAN gider:
         // Klip Kapı var olan klip × kategori çiftini eler, eksik olanı geçirir.
-        selectedClipData.forEach(c => opcBekle.set(c, cats.filter(k => vk.get(c).indexOf(k) < 0)));
+        selectedClipData.forEach(c => opcBekle.set(c, birimler.filter(k => vk.get(c).indexOf(k) < 0)));
         selectedClipData = selectedClipData.filter(c => opcBekle.get(c).length);
-        if (!selectedClipData.length) return showRes('opc-send-res', 'Yeni klip kalmadı — seçilenlerin hepsi seçilen kategorilerde zaten kayıtlı', 'warn');
+        if (!selectedClipData.length) return showRes('opc-send-res', 'Yeni klip kalmadı — seçilenlerin hepsi seçilen kategori/gruplarda zaten kayıtlı', 'warn');
       } else {
         kopya.forEach(c => { opcZorlaSet.add(c); opcZorlaKat.set(c, vk.get(c).slice()); });   // Klip Kapısı yalnız AÇIK insan onayıyla, yalnız gösterilen kliplerde aşılır
       }
     } else if (opcBaskaKat) {
       showRes('opc-send-res', 'ℹ '+opcBaskaKat+' klip başka bir kategoride yayınlanmış; seçilen kategoride ('
-        + cats.map(katLabel).join(', ') + ') kaydı yok — kopya sayılmadı, gönderiliyor…', 'info');
+        + birimler.map(birimEtiket).join(', ') + ') kaydı yok — kopya sayılmadı, gönderiliyor…', 'info');
     }
   } catch(e) {
     // FAIL-SAFE: Sheet1 okunamazsa kopya olanı ayırt edemeyiz. `_zorla`
@@ -20390,33 +20491,42 @@ async function opcSendSelectedIc() {
     if (!gruplar.has(p)) gruplar.set(p, { kopya:[], yeni:[] });
     gruplar.get(p)[opcZorlaSet.has(c) ? 'kopya' : 'yeni'].push(c);
   });
-  // İsteğin kategorileri = kliplerinin beklediği kategorilerin birleşimi: 43 klip yalnız Genel'de eksikse istek
-  // yalnız Genel'le gider, Galatasaray payının elenmesi Klip Kapı'ya bırakılmaz. Onaylı kopyada seçimin tamamı.
-  const istKatlari = kl => cats.filter(k => kl.some(c => opcBekle.get(c).indexOf(k) >= 0));
+  // İsteğin kategorileri = kliplerinin beklediği birimlerin kategorilerinin birleşimi: 43 klip yalnız Genel'de eksikse
+  // istek yalnız Genel'le gider, Galatasaray payının elenmesi Klip Kapı'ya bırakılmaz. Onaylı kopyada seçimin tamamı.
+  // Genel ÇOK GRUPTA istek her zaman seçilen bütün grupları taşır (yalnız bir grupta eksik olsa da): tek grupla
+  // gitseydi n8n tek grup kuralına döner, öteki grupta yayınlanmış klibi "aynı kategoride başka kanal" diye
+  // ENGELLERDİ. Var olan grup payını Klip Kapı eler (kendi kanalına sabitler → kopya), yanıt birim başına sayılır.
+  const istKatlari = kl => cats.filter(k => kl.some(c => opcBekle.get(c).some(b => birimKat(b) === k)));
+  const istBirimSay = kats => katBirimleri(kats, opcGrup && opcGrup.grup).length;
   const istekler = [];           // { klipler, kats, zorla }
   for (const g of gruplar.values()) {
     if (g.kopya.length) istekler.push({ klipler:g.kopya, kats:istKatlari(g.kopya), zorla:true });
     if (g.yeni.length)  istekler.push({ klipler:g.yeni,  kats:istKatlari(g.yeni),  zorla:false });
   }
-  const fazla = istekler.find(x => x.klipler.length > OPC_KLIP_MAX || x.klipler.length * x.kats.length > OPC_OGE_MAX);
-  if (fazla) return showRes('opc-send-res', '✕ Tek seferde en çok ' + OPC_KLIP_MAX + ' klip ve ' + OPC_OGE_MAX + ' gönderim (klip × kategori) yapılabilir — seçili: '
-    + fazla.klipler.length + ' klip × ' + fazla.kats.length + ' kategori = ' + (fazla.klipler.length * fazla.kats.length) + '. '
-    + 'Seçimi azaltın' + (fazla.kats.length > 1 ? ' ya da kategorileri ayrı ayrı gönderin' : '') + '; kalanları bu gönderim Short Listesi\'nde göründükten sonra gönderin.', 'err');
+  const fazla = istekler.find(x => x.klipler.length > OPC_KLIP_MAX || x.klipler.length * istBirimSay(x.kats) > OPC_OGE_MAX);
+  if (fazla) return showRes('opc-send-res', '✕ Tek seferde en çok ' + OPC_KLIP_MAX + ' klip ve ' + OPC_OGE_MAX + ' gönderim (klip × kategori/grup) yapılabilir — seçili: '
+    + fazla.klipler.length + ' klip × ' + istBirimSay(fazla.kats) + ' kategori/grup = ' + (fazla.klipler.length * istBirimSay(fazla.kats)) + '. '
+    + 'Seçimi azaltın' + (fazla.kats.length > 1 ? ' ya da kategorileri ayrı ayrı gönderin' : '')
+    // Genel'in grupları AYRI gönderilemez: tek grup isteği "aynı birim = 10 genel profili" sayar, öteki grupta
+    // yayınlanmış klibi Klip Kapı İKİ KANAL YASAK ile durdurur (inceleme 16 Ara).
+    + (genelGrupListe(opcGrup && opcGrup.grup).length > 1 && fazla.kats.indexOf('genel') >= 0 ? ' (Genel\'in gruplarını ayırmayın: grupları her seferinde BİRLİKTE seçin, kalan klipler için "Yalnız eksikleri gönder"i kullanın)' : '')
+    + '; kalanları bu gönderim Short Listesi\'nde göründükten sonra gönderin.', 'err');
   // Bir İSTEĞİN kategorilerinin HİÇBİRİNDE bağlı hesap yoksa klipler yayınlanmadan o kanala kayıtlanır ve oraya kilitlenir
   // (bir kısmında yoksa n8n o kategoriyi atlar, sonuç satırı söyler). Seçime değil isteğe bakılır: "Yalnız eksikleri
   // gönder" isteği tek kategoriye indirebilir, n8n öteki kategorinin de seçili olduğunu bilmez.
   {
     const bagsiz = k => bagsizKategoriler(k, opcGrup && opcGrup.grup, getSelPlatforms('opc-cats'), opcHarita);
-    const hesapsiz = istekler.filter(x => { const b = bagsiz(x.kats); return b && b.length && b.length === x.kats.length; });
+    // bagsiz birim anahtarı döner (çok grupta 'genel:bjkts'): isteğin BÜTÜN birimleri hesapsızsa n8n atlayamaz.
+    const hesapsiz = istekler.filter(x => { const b = bagsiz(x.kats); return b && b.length && b.length === istBirimSay(x.kats); });
     const bk = cats.filter(k => hesapsiz.some(x => x.kats.indexOf(k) >= 0));
     if (bk.length && !confirm('⚠ BAĞLI HESAP YOK\n\n' + bagsizKatMetni(bk, opcGrup && opcGrup.grup, getSelPlatforms('opc-cats'), opcHarita)
         + '.\n\nGönderilirse yüklemeler hata verir ve klipler bu kanala kayıtlı kalır: sonra yeniden göndermek için "Kopyaları da gönder" gerekir.\n\nYine de gönderilsin mi?'))
-      return showRes('opc-send-res', 'İptal edildi — ' + bk.map(katLabel).join(', ') + ' kategorisinde bağlı hesap yok, hiçbir klip gönderilmedi', 'warn');
+      return showRes('opc-send-res', 'İptal edildi — ' + (bagsiz(bk) || []).map(birimEtiket).join(', ') + ' kategorisinde bağlı hesap yok, hiçbir klip gönderilmedi', 'warn');
   }
   const toplamGonderim = selectedClipData.reduce((t, c) => t + opcBekle.get(c).length, 0);
   if (selectedClipData.length > 15) {
-    const ok = confirm(selectedClipData.length + ' klip gönderilecek' + (toplamGonderim !== selectedClipData.length ? ' — toplam ' + toplamGonderim + ' gönderim (klip × kategori)' : '') + '.\n\n'
-      + (cats.length > 1 ? cats.map(katLabel).join(' + ') + ': ' + COKLU_KAT_METIN + '.'
+    const ok = confirm(selectedClipData.length + ' klip gönderilecek' + (toplamGonderim !== selectedClipData.length ? ' — toplam ' + toplamGonderim + ' gönderim (klip × kategori/grup)' : '') + '.\n\n'
+      + (birimler.length > 1 ? birimler.map(birimEtiket).join(' + ') + ': ' + COKLU_KAT_METIN + '.'
         : cats[0] === 'genel' ? 'Klipler seçilen Genel grubunun profilleri arasında paylaştırılır' + (opcGrup ? ' (' + genelGrupHavuz(opcGrup.grup).join(', ') + ').' : '.')
         : 'Klipler TEK kanala gider: n8n seçilen kategorinin havuzundan bir kanal seçer ve klipleri onun planına sırayla ekler.') + '\n\nDevam edilsin mi?');
     if (!ok) return showRes('opc-send-res','İptal edildi — daha az klip seçip tekrar dene','warn');
@@ -20475,11 +20585,15 @@ async function opcSendSelectedIc() {
           const j = JSON.parse(String(res._govde == null ? '' : res._govde));
           if (j && typeof j === 'object' && !Array.isArray(j)) {
             if (Array.isArray(j.gecen)) gecenIdler = j.gecen.map(String);
+            // Birim: n8n v16e yazar ('genel:bjkts'); yoksa (eski akış) kanaldan çıkarılır.
             if (Array.isArray(j.yayinlar)) yayinlar = j.yayinlar.filter(x => x && typeof x === 'object')
-              .map(x => ({ id: String(x.id || ''), profil: String(x.profil || '').slice(0, 60), kategori: String(x.kategori || '').slice(0, 40) }));
+              .map(x => { const y = { id: String(x.id || ''), profil: String(x.profil || '').slice(0, 60), kategori: String(x.kategori || '').slice(0, 40) };
+                const b = String(x.birim || '').slice(0, 40);
+                y.birim = birimler.indexOf(b) >= 0 ? b : (y.kategori === 'genel' ? profilBirim(y.profil, birimler) : y.kategori);
+                return y; });
             if (Array.isArray(j.engellenen)) engelListe = j.engellenen.map(String);
             if (engelListe.length) engelNeden = engelListe[0].slice(0, 180);
-            atlananKat = String(j.atlananKategori || '').split(',').map(s => s.trim()).filter(k => cats.indexOf(k) >= 0);
+            atlananKat = String(j.atlananKategori || '').split(',').map(s => s.trim()).filter(k => birimler.indexOf(k) >= 0);
             if (j.profil) yanitProfil = String(j.profil).slice(0, 200);
           }
         } catch(e) {}
@@ -20496,15 +20610,15 @@ async function opcSendSelectedIc() {
         // Genel alt grubu yok: istek ATILMADI (faf koruması).
         failCount += n; hataMetni = GENEL_GRUP_YOK_MESAJ;
       } else if (res && res.ok === true && !res.pending && os.ok && gecenIdler) {
-        const gs = new Set(gecenIdler), klipKat = new Map();   // klip → geçtiği kategoriler
+        const gs = new Set(gecenIdler), klipKat = new Map();   // klip → geçtiği BİRİMLER
         (yayinlar || []).forEach(y => {
           if (!klipKat.has(y.id)) klipKat.set(y.id, new Set());
-          klipKat.get(y.id).add(y.kategori); gidenSay++;
-          if (!kanalSay.has(y.kategori)) kanalSay.set(y.kategori, new Map());
-          artir(kanalSay.get(y.kategori), y.profil || '?');
+          klipKat.get(y.id).add(y.birim); gidenSay++;
+          if (!kanalSay.has(y.birim)) kanalSay.set(y.birim, new Map());
+          artir(kanalSay.get(y.birim), y.profil || '?');
         });
         // Eski n8n (v16d öncesi) yanıtı yayinlar taşımaz: klibin HANGİ kategoride geçtiği bilinmiyor, "hepsi gitti" denmez.
-        if (!yayinlar) { gidenSay += gs.size; if (ist.kats.length > 1) katBilinmiyor = true; if (yanitProfil) { if (!kanalSay.has('')) kanalSay.set('', new Map()); yanitProfil.split(',').map(s => s.trim()).filter(Boolean).forEach(p => artir(kanalSay.get(''), p, 0)); } }
+        if (!yayinlar) { gidenSay += gs.size; if (istBirimSay(ist.kats) > 1) katBilinmiyor = true; if (yanitProfil) { if (!kanalSay.has('')) kanalSay.set('', new Map()); yanitProfil.split(',').map(s => s.trim()).filter(Boolean).forEach(p => artir(kanalSay.get(''), p, 0)); } }
         ist.klipler.forEach(c => {
           const cid = klipKimlik(c);
           if (!gs.has(cid)) {
@@ -20514,16 +20628,17 @@ async function opcSendSelectedIc() {
             if (at.length < bek.length) { const nd = nedenBul(cid); hataMetni = 'Klip Kapı engelledi' + (nd ? ' — ' + nd : ''); }
             return;
           }
-          const gk = yayinlar ? [...(klipKat.get(cid) || [])] : ist.kats;
+          const gk = yayinlar ? [...(klipKat.get(cid) || [])] : katBirimleri(ist.kats, opcGrup && opcGrup.grup);
           const t = new Date().toLocaleString('tr');
-          // Geçmişe kategori başına AYRI kayıt ("N klip · M gönderim" sayımı ve kategori çipleri buradan)
-          gk.forEach(k => { const hk = { id: cid, kat: k, t }; OPC.hist.unshift(hk); (OPC.histYeni = OPC.histYeni || []).unshift(hk); });
+          // Geçmişe BİRİM başına AYRI kayıt ("N klip · M gönderim" sayımı ve kategori çipleri buradan); kat = kategori,
+          // çok grupta genel grubu ayrıca (grup).
+          gk.forEach(k => { const hk = Object.assign({ id: cid, kat: birimKat(k), t }, birimGrup(k) ? { grup: birimGrup(k) } : {}); OPC.hist.unshift(hk); (OPC.histYeni = OPC.histYeni || []).unshift(hk); });
           opcMarkProcessed(cid); done++;
           if (!yayinlar) return;
           opcBekle.get(c).filter(k => gk.indexOf(k) < 0).forEach(k => {
             if (atlananKat.indexOf(k) >= 0) { artir(atlananKatlar, k); return; }
             artir(eksikKat, k); const nd = nedenBul(cid);
-            hataMetni = katLabel(k) + ' kategorisinde geçmeyen klip var' + (nd ? ' — ' + nd : '');
+            hataMetni = birimEtiket(k) + ' kategorisinde geçmeyen klip var' + (nd ? ' — ' + nd : '');
           });
         });
       } else if (res && res.pending) {
@@ -20544,9 +20659,9 @@ async function opcSendSelectedIc() {
     renderOPCHist();
     opcRenderClips();  // işlenen clip'lere tik göster
     // Hangi kanala kaç klip gitti (n8n'in seçtiği kanallar): "Galatasaray → General-1 (43) · Genel → General-2 (15), …"
-    const dagilim = [...kanalSay.entries()].map(([k, m]) => (k ? katLabel(k) + ' → ' : '') + [...m.entries()].map(([p, n]) => p + (n ? ' (' + n + ')' : '')).join(', ')).join(' · ');
-    const eksikYaz = [...eksikKat.entries()].map(([k, n]) => `${katLabel(k)} kategorisinde ${n} klip gönderilmedi`)
-      .concat([...atlananKatlar.entries()].map(([k, n]) => `${katLabel(k)} kategorisinde bağlı hesap yok, ${n} klip oraya gönderilmedi`));
+    const dagilim = [...kanalSay.entries()].map(([k, m]) => (k ? birimEtiket(k) + ' → ' : '') + [...m.entries()].map(([p, n]) => p + (n ? ' (' + n + ')' : '')).join(', ')).join(' · ');
+    const eksikYaz = [...eksikKat.entries()].map(([k, n]) => `${birimEtiket(k)} kategorisinde ${n} klip gönderilmedi`)
+      .concat([...atlananKatlar.entries()].map(([k, n]) => `${birimEtiket(k)} kategorisinde bağlı hesap yok, ${n} klip oraya gönderilmedi`));
     const sorunlu = !!(failCount || belirsiz || eksikYaz.length || katBilinmiyor);
     if (sorunlu) {
       showRes('opc-send-res', `⚠ ${done}/${selectedClipData.length} klip gönderildi`
@@ -25024,13 +25139,18 @@ async function gcResendIc(encUrl, kat, ts) {
       baslik: '⚠ Genel grubuna tekrar gönderim',
       metin: 'Bu kayıt ' + (tarih || 'zamanı bilinmeyen bir') + ' tarihli, kategorisi ' + kats.map(katLabel).join(' + ') + '. '
         + (kats.length > 1 ? 'Video ' + kats.filter(x => x !== 'genel').map(katLabel).join(', ') + ' kategorisinde de bütün klipleriyle yeniden yayınlanır. ' : '')
-        + 'Genel 4 gruba ayrılıyor: genel payı yalnız seçtiğin grubun kanallarına gider. '
+        + 'Genel 4 gruba ayrılıyor: genel payı yalnız seçtiğin grubun kanallarına gider; birden çok grup seçersen HER grup bütün klipleri alır. '
         + 'Kayıt futbol dışı bir içerikse gönderme; kulüp videosuysa Video Gönder\'den kulüp kategorisiyle gönder.',
       liste: [{ ad: url, alt: 'kategori: ' + kats.join(', ') + ' · ' + (tarih || 'zaman yok') + (oneri ? ' · öneri: ' + genelGrupAd(oneri) + (neden ? ' (' + neden + ')' : '') : ' · öneri yok, grubu sen seç') }],
       secenekler: sira.map(g => ({ id: 'g:' + g, ad: 'Gönder — ' + genelGrupAd(g) + ' (' + genelGrupHavuz(g).length + ' profil)', tip: g === oneri ? 'bw' : 'bg' }))
-        .concat([{ id: 'cancel', ad: 'Vazgeç', tip: 'bg' }])
+        .concat([{ id: 'coklu', ad: 'Birden çok grup seç…', tip: 'bg' }, { id: 'cancel', ad: 'Vazgeç', tip: 'bg' }])
     });
-    const g = /^g:/.test(String(c || '')) ? String(c).slice(2) : '';
+    let g = /^g:/.test(String(c || '')) ? String(c).slice(2) : '';
+    // Çok grup (16 Ara 2026): aynı grup penceresi tek satırla açılır (kayıtlı/önerilen grup dolu gelir).
+    if (c === 'coklu') {
+      const m = await genelGrupModal([{ id: 'gc', ad: url, emin: false, grup: '', oneri: oneri, neden: neden || 'tekrar gönderim' }]);
+      g = (m instanceof Map) ? String(m.get('gc') || '') : '';
+    }
     if (!genelGrupGecerli(g)) return toast('Tekrar gönderim vazgeçildi','warn');
     gcGrup = { grup: g, kaynak: 'insan' };
   } else if (k === 'genel') {
