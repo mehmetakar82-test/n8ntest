@@ -7,7 +7,7 @@
      artir (git revert bu satiri da geri alir, damga ASLA kuculmez). Bicim yYYYY.AA.GG-N, N genel sayac.
      Nitelik sirasini ve bicimi DEGISTIRME: acik kalan eski sekmeler sayfanin yalniz ilk 4 KB'ini
      okuyup bu satiri duzenli ifadeyle ariyor. -->
-<meta name="opus-yapi" content="y2026.12.17-114">
+<meta name="opus-yapi" content="y2026.12.18-115">
 <!-- Sayfanin adresi ucuncu taraflara (Google Fonts, YouTube, ytimg) sizmasin.
      API anahtarlarini sizdirmiyordu - anahtar giden istegin URL'sinde, Referer'da
      degil - ama IP + tam adres yine de gereksiz yere paylasiliyordu. -->
@@ -406,15 +406,21 @@ tbody td{line-height:1.5}
 .fa-kchip{cursor:pointer;font-size:10px;padding:1px 6px;border-radius:4px;background:var(--sur);border:1px solid var(--brd);color:var(--tx)}
 .fa-kchip.sel{border-color:var(--acc);color:var(--acc);font-weight:700}
 .fa-kchip.oneri{border-style:dashed;border-color:var(--wn)}
+.rd-gb,.rd-gs{cursor:pointer;font-size:10px;padding:1px 6px;border-radius:4px;background:var(--sur);border:1px solid var(--brd);color:var(--tx);font-family:inherit;line-height:1.5}
+.rd-gs{font-size:11px;padding:2px 8px}
+.rd-gb.on,.rd-gs.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+.rd-gb.elle{border-color:var(--ok);color:var(--ok);font-weight:700}
+.rd-gb.oneri{border-style:dashed;border-color:var(--wn)}
 /* Yayın hakkı sahibi (ENGEL) etiketi — küçük resmin SOL ÜST köşesi (24 Kas 2026). Resmin üstünde
    durduğu için zemin iki temada da koyu kırmızı (#b91c1c, beyaz yazıyla kontrast ≈6,5:1); çerçeve
-   tema değişkeni --er. pointer-events AÇIK: title ipucu (ad · neden · gönderilemez) çalışsın. */
+   tema değişkeni --er. pointer-events AÇIK: title ipucu (ad · neden · lisans notu) çalışsın. */
 .fa-yh{position:absolute;top:3px;left:3px;z-index:6;max-width:calc(100% - 6px);box-sizing:border-box;padding:1px 4px;border-radius:4px;background:var(--yh-bg,#b91c1c);border:1px solid var(--er);color:#fff;font-size:10.5px;font-weight:700;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help;box-shadow:0 1px 4px rgba(0,0,0,.45)}
 .rd-card .fa-yh ~ .rd-done-tick{top:27px}
 /* Sağ üst rozet (💥 outlier / ▲ artış / ×abone / ♥ / 🔎) ENGEL kartında etiketin ALTINA iner: uzun ya da
    orta uzunluktaki ad (operatör adı, '⛔ yayın hakkı sahibi' yedeği) rozeti örtüp sayıyı yanlış okutuyordu. */
 .rd-card.yh > .rd-badge-ratio,.rd-card.yh > .rd-badge-delta{top:27px}
 .rd-card.yh{cursor:not-allowed}
+.rd-card.yh.lis{cursor:pointer}
 .fa-yh-not{font-size:10.5px;margin-top:4px;color:var(--er)}
 .rd-ch-card{background:var(--sur2);border:1px solid var(--brd);border-radius:8px;padding:11px 13px;position:relative}
 /* Yükselen Kanallar: yayın hakkı sahibi kanal kartı — etiket kartın sol üstünde, kanal adı altında kalır */
@@ -876,7 +882,7 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
         </div>
       </div>
       <div class="card" id="kl-kart">
-        <div class="ct" style="display:flex;justify-content:space-between;align-items:center"><span>⚽ Kaynak Listesi<button class="ipuc" type="button" aria-label="Ayrıntı" onclick="ipucAc(event,this)" data-ip="Futbol keşfinin kaynak sınıfları. Anahtar her zaman &lt;b&gt;kanal kimliği&lt;/b&gt; (UC…), handle değil.&lt;br&gt;&lt;br&gt;&lt;b&gt;İZİN&lt;/b&gt;: bağımsız yorum/canlı yayın — Kaynak Akışı tarar, 14 günden sonra önseçilebilir.&lt;br&gt;&lt;b&gt;KULÜP&lt;/b&gt;: kulüp resmî kanalı — taranır ama önseçilmez, gönderimde elle onay.&lt;br&gt;&lt;b&gt;UYARI&lt;/b&gt;: lisanslı görüntü içerebilen yayıncı — önseçilmez, elle onay.&lt;br&gt;&lt;b&gt;ENGEL&lt;/b&gt;: yayın hakkı sahibi — videoları listelerde görünür (küçük resmin sol üstünde yayın hakkı sahibinin adı yazar) ama seçilemez ve gönderilemez; Kaynak Akışı bu kanalları taramaz. Gömülü ENGEL satırları değiştirilemez.&lt;br&gt;&lt;br&gt;Senin eklediğin/değiştirdiğin satırlar bu tarayıcıda (op_kaynak_liste) gömülü listenin üstüne biner.">ⓘ</button></span><span id="kl-ozet" style="font-size:11px;color:var(--mt);font-weight:400;letter-spacing:0;text-transform:none"></span></div>
+        <div class="ct" style="display:flex;justify-content:space-between;align-items:center"><span>⚽ Kaynak Listesi<button class="ipuc" type="button" aria-label="Ayrıntı" onclick="ipucAc(event,this)" data-ip="Futbol keşfinin kaynak sınıfları. Anahtar her zaman &lt;b&gt;kanal kimliği&lt;/b&gt; (UC…), handle değil.&lt;br&gt;&lt;br&gt;&lt;b&gt;İZİN&lt;/b&gt;: bağımsız yorum/canlı yayın — Kaynak Akışı tarar; kategori önerisi yalnız bu kanallarda kendiliğinden kullanılır (video yine senin tıklamanla seçilir).&lt;br&gt;&lt;b&gt;KULÜP&lt;/b&gt;: kulüp resmî kanalı — taranır ama önseçilmez, gönderimde elle onay.&lt;br&gt;&lt;b&gt;UYARI&lt;/b&gt;: lisanslı görüntü içerebilen yayıncı — önseçilmez, elle onay.&lt;br&gt;&lt;b&gt;ENGEL&lt;/b&gt;: yayın hakkı sahibi — videoları listelerde görünür (küçük resmin sol üstünde yayın hakkı sahibinin adı yazar), varsayılan seçilemez; o yayıncıyla anlaşman varsa kartta &lt;b&gt;📝 Lisansım var — seç&lt;/b&gt; ile video başına seçilir ve gönderimde video başına lisans onayı istenir (onay kaydedilmez, Tümünü seç almaz). Kaynak Akışı bu kanalları taramaz. Gömülü ENGEL satırları değiştirilemez.&lt;br&gt;&lt;br&gt;Senin eklediğin/değiştirdiğin satırlar bu tarayıcıda (op_kaynak_liste) gömülü listenin üstüne biner.">ⓘ</button></span><span id="kl-ozet" style="font-size:11px;color:var(--mt);font-weight:400;letter-spacing:0;text-transform:none"></span></div>
         <div id="kl-liste" style="max-height:300px;overflow-y:auto;border:1px solid var(--brd);border-radius:4px"></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center">
           <input id="kl-cid" type="text" placeholder="UC… kanal kimliği" style="flex:2;min-width:190px;margin:0"/>
@@ -890,6 +896,14 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
           <button class="btn bp bsm" onclick="kaynakListeEkle()">＋ Ekle</button>
         </div>
         <div id="kl-res" class="res"></div>
+        <details id="kl-toplu" style="margin-top:8px">
+          <summary style="cursor:pointer;font-size:12.5px;color:var(--acc)">＋ Toplu kanal ekle (🟢 Türk futbolu / 🔵 Transfer-taktik kaynakları)</summary>
+          <div style="font-size:12px;color:var(--mt);line-height:1.55;margin:6px 0">Her satıra bir kanal: <b>UC… kimliği</b>, <b>@handle</b> ya da kanal bağlantısı; istersen yanına <b>| turk</b>, <b>| konu</b> ya da <b>| turk konu</b>. <b>Ölç</b>, kanalları YouTube'dan okuyup son 30 günün uzun videolarını sayar (arama çağrısı harcamaz); hiçbir şey eklemez. Sonra işaretlediklerin İZİN olarak eklenir.</div>
+          <textarea id="kl-toplu-metin" rows="6" placeholder="UC… | konu&#10;@kanal | turk" style="width:100%;font-family:var(--fm);font-size:12px"></textarea>
+          <button class="btn bp bsm" id="kl-toplu-olc" onclick="klTopluOlc()">🔎 Ölç</button>
+          <div id="kl-toplu-res" class="res"></div>
+          <div id="kl-toplu-tablo"></div>
+        </details>
       </div>
     </div>
   </div>
@@ -1256,7 +1270,7 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
   <div class="g2">
     <div class="card">
       <div class="ct">Arama</div>
-      <div class="alert ai"><span>ℹ</span><span>Anahtar kelime + süre + dil + yayın tarihi ile YouTube'da (Türkiye bölgesi) video ara; sonuçlar modalda listelenir. Her videoda futbol sınıflandırıcı ve kaynak sınıfı rozeti var: futbol dışı (red) videolar gizlenir, sayısı yazar. Yayın hakkı sahibi (ENGEL) videoları gösterilir — küçük resmin sol üstünde yayın hakkı sahibinin adı yazar — ama seçilemez ve gönderilemez; kullanılabilir 10 sonuçtan yer yemez (en çok 10 tane ayrıca listelenir). Min. süre 4–19 dk ise (varsayılan 10 dk) 2 arama çağrısı harcar (medium + long bandı); 20 dk ve üstü ya da Tümü seçiliyse 1 (günde 100'lük kova; panel tavanı 40).</span></div>
+      <div class="alert ai"><span>ℹ</span><span>Anahtar kelime + süre + dil + yayın tarihi ile YouTube'da (Türkiye bölgesi) video ara; sonuçlar modalda listelenir. Her videoda futbol sınıflandırıcı ve kaynak sınıfı rozeti var: futbol dışı (red) videolar gizlenir, sayısı yazar. Yayın hakkı sahibi (ENGEL) videoları gösterilir — küçük resmin sol üstünde yayın hakkı sahibinin adı yazar — varsayılan seçilemez; o yayıncıyla anlaşman varsa kartta "📝 Lisansım var — seç" ile video başına seçilir, gönderimde video başına lisans onayı istenir; kullanılabilir 10 sonuçtan yer yemez (en çok 10 tane ayrıca listelenir). Min. süre 4–19 dk ise (varsayılan 10 dk) 2 arama çağrısı harcar (medium + long bandı); 20 dk ve üstü ya da Tümü seçiliyse 1 (günde 100'lük kova; panel tavanı 40).</span></div>
       <div class="fg"><label>YouTube API Key <span style="color:var(--mt)">(YT Kanal Ara ile aynı)</span></label>
         <input id="ya-apikey" type="text" placeholder="AIza..." oninput="if(S.cfg.ytApiKey!==this.value){S.cfg.ytApiKey=this.value;localStorage.setItem('op_cfg',JSON.stringify(S.cfg));}"/>
       </div>
@@ -1808,10 +1822,10 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
 
   <div class="card" style="border-color:rgba(52,211,153,.35)">
     <div class="ct" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <span style="color:var(--ok)">⚽ Kaynak Akışı <span style="letter-spacing:0;text-transform:none;font-weight:400;color:var(--mt)">— izin listesi + kulüp kanallarının son 72 saati · <b style="color:var(--ok)">0 arama çağrısı</b></span><button class="ipuc" type="button" aria-label="Ayrıntı" onclick="ipucAc(event,this)" data-ip="Kaynak Listesi'ndeki (YT Kanal sayfası) &lt;b&gt;İZİN&lt;/b&gt; ve &lt;b&gt;KULÜP&lt;/b&gt; kanallarının resmî yükleme listesi (canlı yayın kayıtları dahil) okunur; arama kovası HİÇ kullanılmaz.&lt;br&gt;&lt;br&gt;&lt;b&gt;Süzgeçler:&lt;/b&gt; son 72 saat · 10 dk – 3 saat · Shorts değil · Türkçe · futbol sınıflandırıcı red değil · işlenmemiş. Her elemenin sayısı üstte yazar. Video yayın hakkı sahibi (ENGEL) bir kanala aitse gizlenmez: küçük resmin sol üstünde adı yazar, seçilemez ve gönderilemez (ENGEL kanallar taranmaz).&lt;br&gt;&lt;br&gt;&lt;b&gt;Maliyet:&lt;/b&gt; kanal başına 1 + her 50 yeni video için 1 (+ ilk çalıştırmada kanal kimlikleri için 1) birim, 10.000'lik ortak kotadan.&lt;br&gt;&lt;br&gt;Kategori = karttaki seçimin. Seçmezsen: ilk 14 gün (8 Ara'ya kadar) öneri KULLANILMAZ, üstteki çipler kullanılır; sonrasında yalnız kabul + İZİN + özet değilse öneri kullanılır, değilse yine üstteki çipler. Üst çip öneriden farklıysa gönderimden önce sorulur. Üstte birden çok kategori seçiliyse ve videonun kategorisi bunlardan biriyse video üstteki seçimin TAMAMINDA yayınlanır. Üst çipler de boşsa video gönderilmez. KULÜP kaynağı önseçilmez ve gönderimde elle onay ister. İlk 14 gün hiçbir video kendiliğinden seçilmez.">ⓘ</button></span>
+      <span style="color:var(--ok)">⚽ Kaynak Akışı <span style="letter-spacing:0;text-transform:none;font-weight:400;color:var(--mt)">— izin listesi + kulüp kanallarının son 72 saati, 🟢/🔵 kanallarının son 14 günü · <b style="color:var(--ok)">0 arama çağrısı</b></span><button class="ipuc" type="button" aria-label="Ayrıntı" onclick="ipucAc(event,this)" data-ip="Kaynak Listesi'ndeki (YT Kanal sayfası) &lt;b&gt;İZİN&lt;/b&gt; ve &lt;b&gt;KULÜP&lt;/b&gt; kanallarının resmî yükleme listesi (canlı yayın kayıtları dahil) okunur; arama kovası HİÇ kullanılmaz.&lt;br&gt;&lt;br&gt;&lt;b&gt;Süzgeçler:&lt;/b&gt; son 72 saat · 10 dk – 3 saat · Shorts değil · Türkçe · futbol sınıflandırıcı red değil · işlenmemiş. Her elemenin sayısı üstte yazar. Video yayın hakkı sahibi (ENGEL) bir kanala aitse gizlenmez: küçük resmin sol üstünde adı yazar, yalnız &lt;b&gt;📝 Lisansım var — seç&lt;/b&gt; ile (video başına lisans onayıyla) gönderilir (ENGEL kanallar taranmaz).&lt;br&gt;&lt;br&gt;&lt;b&gt;Maliyet:&lt;/b&gt; kanal başına 1 + her 50 yeni video için 1 (+ ilk çalıştırmada kanal kimlikleri için 1) birim, 10.000'lik ortak kotadan.&lt;br&gt;&lt;br&gt;Kategori = karttaki seçimin. Seçmezsen: yalnız kabul + İZİN + özet değilse kartın önerisi kullanılır, değilse üstteki çipler. Üst çip öneriden farklıysa gönderimden önce sorulur. Üstte birden çok kategori seçiliyse ve videonun kategorisi bunlardan biriyse video üstteki seçimin TAMAMINDA yayınlanır. Üst çipler de boşsa video gönderilmez. KULÜP kaynağı gönderimde elle onay ister. Hiçbir video kendiliğinden seçilmez; yalnız tıkladıkların gönderilir.">ⓘ</button></span>
       <span style="display:flex;gap:8px;align-items:center">
         <span id="rd-kaynak-n" style="letter-spacing:0;text-transform:none;font-weight:400"></span>
-        <button class="btn bg bsm" onclick="rdKaynakAkisi()" title="İZİN + KULÜP kanallarının son 72 saatini getir (0 arama çağrısı)">⚽ Kaynak Akışını Getir</button>
+        <button class="btn bg bsm" onclick="rdKaynakAkisi()" title="İZİN + KULÜP kanallarının son 72 saatini, 🟢/🔵 grubu atanmış kanalların son 14 gününü getir (0 arama çağrısı)">⚽ Kaynak Akışını Getir</button>
       </span>
     </div>
     <div id="rd-kaynak-status" style="font-size:12px;color:var(--mt);margin-bottom:8px"></div>
@@ -1835,8 +1849,8 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
   </div>
   <div class="card" style="border-color:rgba(251,191,36,.3)">
     <div class="ct" style="display:flex;justify-content:space-between;align-items:center">
-      <span style="color:var(--gld)">🎯 Kategori Avı <span style="letter-spacing:0;text-transform:none;font-weight:400;color:var(--mt)">— 5 futbol kovası için günün <b>en iyi 5</b>'i</span><button class="ipuc" type="button" aria-label="Ayrıntı" onclick="ipucAc(event,this)" data-ip="5 futbol kovası (Galatasaray, fenerbahçe, Beşiktaş, Trabzon, Genel) için günün &lt;b&gt;en iyi 5&lt;/b&gt; videosu.&lt;br&gt;&lt;br&gt;&lt;b&gt;Nasıl:&lt;/b&gt; kova başına 2 sorgu (kulüp + maç sonu / yorum) × 2 süre bandı (son 14 gün, Spor kategorisi 17), Türkçe filtresi, &lt;b&gt;15 dk – 3 saat&lt;/b&gt;, kova abone tabanı (&lt;b&gt;50K&lt;/b&gt;, Trabzon &lt;b&gt;10K&lt;/b&gt;), futbol sınıflandırıcı red değil, outlier'a göre sıralama.&lt;br&gt;&lt;br&gt;Gönderimde kategori = &lt;b&gt;kova&lt;/b&gt;; sınıflandırıcı farklı kulüp derse kartta uyarı rozeti çıkar. Üstte birden çok kategori seçiliyse ve kova bunlardan biriyse video üstteki seçimin TAMAMINDA yayınlanır.&lt;br&gt;&lt;br&gt;&lt;b&gt;Maliyet:&lt;/b&gt; &lt;b&gt;20 arama çağrısı&lt;/b&gt; (günde 100'lük arama kovasından; panel tavanı 40, kalan yetmezse çalışmaz) + video/kanal ayrıntısı. Sonuç gün boyu saklanır, butona tekrar basınca yeniden taranır.">ⓘ</button></span>
-      <button class="btn bg bsm" onclick="rdKategoriTara(true)" title="Her kova için günün en iyi 5 videosu (20 arama çağrısı). Sonuç gün boyu saklanır; tekrar basınca yeniden taranır.">🎯 Günün En İyi 5'i</button>
+      <span style="color:var(--gld)">🎯 Kategori Avı <span style="letter-spacing:0;text-transform:none;font-weight:400;color:var(--mt)">— 4 kulüp için günün <b>en iyi 5</b>'i, 🟢 Türk futbolu ve 🔵 Transfer-taktik için <b>en iyi 8</b>'i</span><button class="ipuc" type="button" aria-label="Ayrıntı" onclick="ipucAc(event,this)" data-ip="6 kova: Galatasaray, fenerbahçe, Beşiktaş, Trabzon (en iyi 5) ve Genel'in 🟢 Türk futbolu ile 🔵 Transfer-taktik grupları (en iyi 8).&lt;br&gt;&lt;br&gt;&lt;b&gt;Nasıl:&lt;/b&gt; kulüp başına 2 sorgu (maç sonu / yorum, son 14 gün); 🟢/🔵 başına 4 sorgu, ikisi her gün değişir (Anadolu kulübü, Avrupa'daki Türk oyuncu, Avrupa ligi, taktik; 20 Aralık – 6 Şubat arası 'ara transfer'). 20 dakikadan uzun videolar aranır, Türkçe filtresi, abone tabanı (&lt;b&gt;50K&lt;/b&gt;, Trabzon &lt;b&gt;10K&lt;/b&gt;, 🔵 &lt;b&gt;5K&lt;/b&gt;, 🟢 &lt;b&gt;3K&lt;/b&gt;), futbol sınıflandırıcı red değil, outlier'a göre sıralama.&lt;br&gt;&lt;br&gt;Gönderimde kategori = &lt;b&gt;kova&lt;/b&gt;; sınıflandırıcı farklı kulüp derse kartta uyarı rozeti çıkar. Üstte birden çok kategori seçiliyse ve kova bunlardan biriyse video üstteki seçimin TAMAMINDA yayınlanır.&lt;br&gt;&lt;br&gt;&lt;b&gt;Maliyet:&lt;/b&gt; &lt;b&gt;16 arama çağrısı&lt;/b&gt; (günde 100'lük arama kovasından; panel tavanı 40, kalan yetmezse çalışmaz) + video/kanal ayrıntısı. Sonuç gün boyu saklanır, butona tekrar basınca yeniden taranır.">ⓘ</button></span>
+      <button class="btn bg bsm" onclick="rdKategoriTara(true)" title="4 kulüp + 🟢 Türk futbolu + 🔵 Transfer-taktik (16 arama çağrısı). Sonuç gün boyu saklanır; tekrar basınca yeniden taranır.">🎯 Günün En İyi 5'i</button>
     </div>
     <div id="rd-kat-status" style="font-size:12px;color:var(--mt);margin-bottom:8px"></div>
     <div id="rd-kat"><div class="rd-empty">Bu tarama isteğe bağlı — <b>🎯 Günün En İyi 5'i</b> butonuna bas</div></div>
@@ -2927,44 +2941,48 @@ function futbolGoc(){
 //   göre geçerli satır seçilir (Exxen: UYARI 2027-06-30'a kadar, sonra ENGEL).
 //   ATV ve TV8'in kanal kimliği ölçülmedi; doğrulanınca eklenir.
 const FA_GOMULU = /*FA_GOMULU_BAS*/{
-  "surum": "s2026.11.24-3",
+  "surum": "s2026.12.18-2",
   "FUTBOL_SOZLUK": {
-    "surum": "s2026.11.24-3",
+    "surum": "s2026.12.18-2",
     "gecerlilikSonu": "2027-02-06",
     "LEX": {
       "galatasaray": {
         "3": "galatasaray|cimbom|cim bom|rams park|ali sami yen|okan buruk|sari kirmizili",
-        "2": "g saray|dursun ozbek|osimhen|leroy sane|sane|rafael leao|leao|ugurcan cakir|abdulkerim bardakci|davinson sanchez|torreira|baris alper|yunus akgun|gabriel sara|singo|eren elmali|kaan ayhan|deniz gul|batrakov|lafont",
+        "2": "g saray|dursun ozbek|osimhen|leroy sane|sane|rafael leao|leao|ugurcan cakir|abdulkerim bardakci|davinson sanchez|torreira|baris alper|yunus akgun|gabriel sara|singo|eren elmali|kaan ayhan|deniz gul|batrakov|gundogan|lemina|sallai|ugochukwu|bitshiabu|nhaga|eyup aydin",
         "1": "gs|aslan|buruk|abdulkerim"
       },
       "fenerbahce": {
         "3": "fenerbahce|sari kanarya|sari lacivert|chobani stadyumu|sukru saracoglu|emre belozoglu",
-        "2": "aziz yildirim|kanarya|fener|f bahce|lukaku|greenwood|asensio|skriniar|guendouzi|kerem akturkoglu|irfan can kahveci|mert hakan yandas|oguz aydin|ismail yuksek|levent mercan|muriqi|archie brown|nathan ake",
-        "1": "fb|ederson|kadikoy|ismail kartal|emre hoca"
+        "2": "aziz yildirim|kanarya|fener|f bahce|lukaku|greenwood|asensio|skriniar|guendouzi|kerem akturkoglu|irfan can kahveci|mert hakan yandas|oguz aydin|ismail yuksek|levent mercan|muriqi|archie brown|nathan ake|kante|semedo|oosterwolde|mert muldur|mert gunok|oppong|bartug elmaz|mimovic",
+        "1": "fb|ederson|kadikoy|ismail kartal|emre hoca",
+        "0": "deniz fener|el fener|fener baligi|kanarya ada"
       },
       "besiktas": {
         "3": "besiktas|kara kartal|tupras stadyumu|vodafone park|vincenzo italiano|bjk",
-        "2": "siyah beyazli|serdal adali|italiano|vlahovic|trossard|orkun kokcu|kokcu|ridvan yilmaz|cerny|salih ozcan|ilhan fakili|emirhan topcu|nubel|miretti|semih kilicsoy",
+        "2": "siyah beyazli|serdal adali|italiano|vlahovic|trossard|orkun kokcu|kokcu|ridvan yilmaz|cerny|salih ozcan|ilhan fakili|emirhan topcu|nubel|miretti|semih kilicsoy|ndidi|agbadou|rashica|djalo|olaitan|dogan alemdar|yasin ozcan|umit akdag|taylan bulut|mustafa hekimoglu|can keles",
         "1": "kartal|inonu|carsi"
       },
       "trabzon": {
         "3": "trabzonspor|karadeniz firtinasi|papara park|huseyin avni aker|thomas reis",
-        "2": "bordo mavi|ertugrul dogan|salah|onana|onuachu|savic|malinovskyi|ozan tufan|fabinho|eskihellac|aral simsir|wagner pina|chibuike|muci|ozkacar",
+        "2": "bordo mavi|ertugrul dogan|salah|onana|onuachu|savic|malinovskyi|ozan tufan|fabinho|eskihellac|aral simsir|wagner pina|chibuike|muci|ozkacar|okay yokuslu|batahov|lopes cabral|saviolo|franculino|bouchouari|akaydin|melih kabasakal|umut nayir|batista mendy|folcarelli|cihan canak",
         "1": "ts|firtina|trabzon|pina"
       },
       "genel": {
-        "3": "a milli takim|milli takim|ay yildizli|bizim cocuklar|sergen yalcin|trendyol super lig|super lig|trendyol 1 lig|tff|turkiye futbol federasyonu|mhk|pfdk|turkiye kupa|super kupa|turkcell super kupa|uluslar lig|uluslar a lig",
-        "2": "milliler|arda guler|kenan yildiz|calhanoglu|kadioglu|zeki celik|can uzun|ozan kabak|demiral|berke ozer|altay bayindir|enes unal|tiknaz|karazor|akcicek|emirhan ilkhan|ahmetcan kaplan|basaksehir|samsunspor|goztepe|kasimpasa|eyupspor|kocaelispor|konyaspor|rizespor|alanyaspor|gaziantep fk|genclerbirligi|amedspor|amed sf|amed sk|corum fk|erzurumspor|antalyaspor|kayserispor|karagumruk|sivasspor|bursaspor|ankaragucu|hatayspor|adana demirspor|pendikspor|bodrum fk|sakaryaspor|bandirmaspor|igdir fk|manisa fk|boluspor|umraniyespor|istanbulspor|keciorengucu|erokspor|1 lig",
-        "1": "turkiye|turk futbolu"
+        "3": "a milli takim|milli takim|ay yildizli|bizim cocuklar|sergen yalcin|trendyol super lig|super lig|trendyol 1 lig|tff|turkiye futbol federasyonu|mhk|pfdk|turkiye kupa|super kupa|turkcell super kupa|uluslar lig|uluslar a lig|nesine 2 lig|nesine 3 lig|tff 2 lig|tff 3 lig|batman petrolspor|batman petrol spor|mardin 1969|anadolu kulupleri",
+        "2": "milliler|arda guler|kenan yildiz|calhanoglu|kadioglu|zeki celik|can uzun|ozan kabak|demiral|berke ozer|altay bayindir|enes unal|tiknaz|karazor|akcicek|emirhan ilkhan|ahmetcan kaplan|basaksehir|samsunspor|goztepe|kasimpasa|eyupspor|kocaelispor|konyaspor|rizespor|alanyaspor|gaziantep fk|genclerbirligi|amedspor|amed sf|amed sk|corum fk|erzurumspor|antalyaspor|kayserispor|karagumruk|sivasspor|bursaspor|ankaragucu|hatayspor|adana demirspor|pendikspor|bodrum fk|sakaryaspor|bandirmaspor|igdir fk|manisa fk|boluspor|umraniyespor|istanbulspor|keciorengucu|erokspor|1 lig|lafont|amed sfk|arca corum|corumspor|petrolspor|muglaspor|vanspor|van spor fk|bodrumspor|anadolu takimlari|serikspor|sanliurfaspor|elazigspor|iskenderunspor|orduspor|eskisehirspor|cengiz under|caglar soyuncu|turk futbolu|ulke puani|turk futbolcu|gurbetci futbolcu|lejyonerlerimiz|avrupa'da turk haftasi|avrupa'daki turk futbolcu|avrupadaki turk futbolcu|avrupa'daki turk oyuncu|avrupadaki turk oyuncu|serhat oztasdelen|muhammed sengezer|okan kocuk|adil demirbag|basar onal|ersin destanoglu|yunus emre konak|isak vural|mertcan ayhan|deniz ofli|baris atik|haciosmanoglu|volkan demirel|cagdas atan|ugur ucar|besnik hasi|recep ucar|serkan ozbalta|mustafa dalci|stoilov|nuri sahin|schreuder|selcuk inan|ilhan palut|bjelica|fatih tekke|hikmet karaman",
+        "1": "turkiye|amed|sariyer|anadolu kulubu|lejyoner|avrupa'daki turk|avrupadaki turk|milli oyuncu|milli mac|milli ara|burak yilmaz|montella|yusuf sari|turk oyuncu|2 lig|3 lig|milli futbolcu|yabanci kurali|yabanci siniri|kume hatti",
+        "0": "anadolu kartali|anadolu kartali tatbikat"
       },
       "football": {
-        "2": "futbol|futbolcu|gol|penalti|ofsayt|korner|frikik|serbest vurus|mac ozet|genis ozet|teknik direktor|kaleci|forvet|stoper|bonservis|hat trick|hattrick|kirmizi kart|var kaydi|var hakemi|var incelemesi|ilk 11|muhtemel 11|uefa|avrupa lig|konferans lig|dunya kupa|euro 2028",
-        "1": "mac|derbi|hakem|transfer|kadro|puan durum|sampiyon|kume dusme|taraftar|stadyum|deplasman|fikstur|asist|devre ara|zirve|ozet|highlights|basin toplanti|sampiyonlar lig|lig"
+        "2": "futbol|futbolcu|gol|penalti|ofsayt|korner|frikik|serbest vurus|mac ozet|genis ozet|teknik direktor|kaleci|forvet|stoper|bonservis|hat trick|hattrick|kirmizi kart|var kaydi|var hakemi|var incelemesi|ilk 11|muhtemel 11|uefa|avrupa lig|konferans lig|dunya kupa|euro 2028|sampiyonlar lig|mac analizi|onde baski|yuksek pres|alan savunmasi|dusuk blok|savunma arkasi|gecis oyunu|gecis hucumu|sag bek|sol bek|ters bek|on libero|3 2 5|4 2 3 1|4 3 3|3 5 2|3 4 3|3 4 2 1|4 1 4 1|5 3 2|transfer donemi|transfer haberleri|transfer gundemi|transferin son gunu|transfer yasagi|scouting|opta|sofascore|juve|al hilal|al ahli|maresca|amorim|allegri|de zerbi|gasperini|ronaldo|vinicius|pedri|rodri|dembele|olise|chivu",
+        "1": "mac|derbi|hakem|transfer|kadro|puan durum|sampiyon|kume dusme|taraftar|stadyum|deplasman|fikstur|asist|devre ara|zirve|ozet|highlights|basin toplanti|lig|taktik|taktigi|taktiksel|taktik analiz|dizilis|4 4 2|pres|kiralik|menajer|piyasa degeri|imza parasi|satin alma opsiyonu|scout|harcama limiti|xg|altin top|arsenal|liverpool|barcelona|barca|chelsea|tottenham|bayern|dortmund|inter|milan|napoli|lazio|brighton|sag kanat|sol kanat|kanat|veri analizi",
+        "0": "messina|misline|mislini|misliyle|iki misli|2 misli|3 misli|kat misli",
+        "3": "premier lig|premier league|la liga|laliga|bundesliga|serie a|ligue 1|el clasico|ballon d'or|gegenpress|gegenpressing|karsi pres|onde pres|uclu savunma|dortlu savunma|kontratak|kontra atak|tiki taka|duran top|ofsayt taktigi|sahte 9|sahte dokuz|santrfor|santrafor|orta saha|ceza sahasi|cift forvet|kanat oyuncusu|ara transfer|transfer tahtasi|serbest kalma maddesi|serbest kalma bedeli|transfermarkt|fabrizio romano|gol beklentisi|beklenen gol|beklenen asist|progresif pas|sut haritasi|isabetli sut|fbref|statsbomb|wyscout|topla oynama oran|real madrid|atletico madrid|manchester city|manchester united|aston villa|bayern munih|borussia dortmund|bayer leverkusen|eintracht frankfurt|paris saint germain|psg|juventus|inter milan|ac milan|celta vigo|al nassr|inter miami|hull city|hoffenheim|getafe|guardiola|mourinho|ancelotti|klopp|zidane|tuchel|arteta|arne slot|xabi alonso|luis enrique|hansi flick|simeone|spalletti|pochettino|iraola|kompany|cruyff|messi|cristiano ronaldo|neymar|haaland|mbappe|harry kane|lamine yamal|bellingham|raphinha|kvaratskhelia|bukayo saka|achraf hakimi|wirtz|musiala|lewandowski"
       }
     },
-    "NEG_HARD": "basketbol|basketball|basket|euroleague|eurocup|bsl|nba|fiba|tbf|voleybol|volleyball|voley|volley|sultanlar lig|efeler lig|filenin sultan|filenin efe|12 dev adam|hentbol|handball|tarfin|fenerbahce beko|beko|fenerbahce ulker|anadolu efes|efes|mct technic|vakifbank|eczacibasi|daikin|hdi sigorta|medicana|zeren spor|ziraat bankkart|halkbank|efootball|ea sports fc|ea fc|fc 26|fc 25|fc 27|fc26|fifa 26|fifa 25|fifa mobile|football manager|fm 26|fm26|kariyer modu|ultimate team|rebuild|ratings challenge|reyting|iddaa|bahis|casino|slot|freebet|deneme bonus|banko kupon|banko mac|iddaa banko|bankosu|bankolar|banko tahmin|misli|nesine|bilyoner|spor toto|formula 1|f1|motogp|ufc|mma|boks|tenis|gures|espor|e spor|galatasaray lise|galatasaray universite|besiktas belediye|fuzul|besiktas fuzul|lebron|galatasaray daikin|galatasaray hdi sigorta|galatasaray mct technic|fenerbahce medicana|fenerbahce tarfin|trabzonspor basketbol|bursaspor basketbol|goztepe voleybol",
-    "NEG_SOFT": "tahmin|kupon|mac oran|simulasyon|gameplay|ps5|playstation|xbox|fantasy|fpl|fantezi lig|menajerlik|konser",
-    "MILLI": "a milli takim|milli takim|ay yildizli|bizim cocuklar|sergen yalcin|uluslar lig|uluslar a lig|milliler|arda guler|kenan yildiz|calhanoglu|kadioglu|zeki celik|can uzun|ozan kabak|demiral|berke ozer|altay bayindir|enes unal|tiknaz|karazor|akcicek|emirhan ilkhan|ahmetcan kaplan",
+    "NEG_HARD": "basketbol|basketball|basket|euroleague|eurocup|bsl|nba|fiba|tbf|voleybol|volleyball|voley|volley|sultanlar lig|efeler lig|filenin sultan|filenin efe|12 dev adam|hentbol|handball|tarfin|fenerbahce beko|beko|fenerbahce ulker|anadolu efes|efes|mct technic|vakifbank|eczacibasi|daikin|hdi sigorta|medicana|zeren spor|ziraat bankkart|halkbank|efootball|ea sports fc|ea fc|fc 26|fc 25|fc 27|fc26|fifa 26|fifa 25|fifa mobile|football manager|fm 26|fm26|kariyer modu|ultimate team|rebuild|ratings challenge|reyting|iddaa|bahis|casino|slot|bonanza|freebet|deneme bonus|banko kupon|banko mac|iddaa banko|bankosu|bankolar|banko tahmin|misli|nesine|bilyoner|spor toto|formula 1|f1|motogp|ufc|mma|boks|tenis|gures|espor|e spor|galatasaray lise|galatasaray universite|besiktas belediye|fuzul|besiktas fuzul|lebron|galatasaray daikin|galatasaray hdi sigorta|galatasaray mct technic|fenerbahce medicana|fenerbahce tarfin|trabzonspor basketbol|bursaspor basketbol|goztepe voleybol",
+    "NEG_SOFT": "tahmin|kupon|mac oran|simulasyon|gameplay|ps5|playstation|xbox|fantasy|fpl|fantezi lig|menajerlik oyun|konser",
+    "MILLI": "a milli takim|milli takim|ay yildizli|bizim cocuklar|sergen yalcin|uluslar lig|uluslar a lig|milliler|arda guler|kenan yildiz|calhanoglu|kadioglu|zeki celik|can uzun|ozan kabak|demiral|berke ozer|altay bayindir|enes unal|tiknaz|karazor|akcicek|emirhan ilkhan|ahmetcan kaplan|basar onal|ersin destanoglu|serhat oztasdelen|milli futbolcu",
     "FLAGS": {
       "kadin": "kadin futbol|kadinlar|kadin takim|women|kadin milli",
       "genc": "u19|u21|u17|u16|u14|u12|akademi|altyapi|umit milli|gelisim lig|paf|rezerv",
@@ -3006,8 +3024,8 @@ const FA_GOMULU = /*FA_GOMULU_BAS*/{
 const FUTBOL_SOZLUK = FA_GOMULU.FUTBOL_SOZLUK;
 const KAYNAK_SINIF = FA_GOMULU.KAYNAK_SINIF;
 const KAYNAK_SINIFLAR = ['ENGEL','UYARI','KULUP','IZIN'];
-// İlk 14 gün insan onayı %100: hiçbir öğe/öneri kendiliğinden önseçilmez.
-// Sonrasında yalnız karar 'kabul' + kaynak İZİN + özet bayrağı YOK olanlar.
+// VİDEO hiçbir zaman kendiliğinden seçilmez (18 Ara 2026, kullanıcı isteği). Bu tarih yalnız KATEGORİ
+// önerisi içindir: ilk 14 gün öneri kullanılmaz; sonra karar 'kabul' + kaynak İZİN + özet bayrağı YOK ise.
 const FUTBOL_KESIF_BASLANGIC = '2026-11-24';
 
 // Bugünün tarihi (Europe/Istanbul, YYYY-MM-DD). Kaynak satırı ve 14 gün kuralı buna göre.
@@ -3061,17 +3079,42 @@ function faDerle(){
   FA_DERLI = { surum: FUTBOL_SOZLUK.surum, terimler, bayrak, milli };
   return FA_DERLI;
 }
+// Sert negatifin DAR istisnaları — yalnız iki çok anlamlı sözcük; ikisi de bağlama bakar, sözcük tek başına serbest kalmaz:
+//  · slot : "Slot'un / Slot'a" (kesmeli = özel ad) ya da başlıkta Liverpool varken EKSİZ "Slot" → Arne Slot (teknik direktör).
+//           "slotlar", Liverpool'suz "slot oyunu açtık", "slot yayını / kuponu / sitesi" bahis sayılmaya devam eder.
+//  · voley: "voleyle / voleyi / voleye" (vole + ek) başlıkta gol-şut bağlamı varken futbol volesidir;
+//           "plaj voleyinde", "Türk voleyinin", bağlamsız "voleyle tarih yazıyor" voleyboldur.
+const FA_VOLE_BAGLAM = /(?<![\p{L}\p{N}])(?:gol|att|cakt|vur|sut|direk|aglar|kaleci|gelisine|kalkt|cikard|asist)/u;
+const FA_SLOT_BAHIS = /^ (?:makine|site|casino|bonus|yayin|kupon)/;   // "Slot" + açık bahis adı: Liverpool geçse de bahis
+function faNegIstisna(terim, parca, tam, i){
+  if (terim === 'slot') {
+    if (/^slot'/.test(parca)) return true;
+    const bahis = FA_SLOT_BAHIS.test(tam.slice(i + parca.length, i + parca.length + 12));
+    return parca === 'slot' && !bahis && /(?<![\p{L}\p{N}])liverpool/u.test(tam);
+  }
+  if (terim === 'voley') return /^voley(?:le|i|e|ini|iyle|ine)$/.test(parca) && FA_VOLE_BAGLAM.test(tam);
+  return false;
+}
+// Terimin metindeki BÜTÜN geçişleri istisnaysa true (biri bile değilse negatif sayılır)
+function faNegIstisnaHepsi(x, t, tam){
+  if (x.t !== 'slot' && x.t !== 'voley') return false;
+  let mm, n = 0; x.re.lastIndex = 0;
+  while ((mm = x.re.exec(t))) { n++; if (!faNegIstisna(x.t, mm[0], tam, mm.index)) { x.re.lastIndex = 0; return false; } if (!mm[0].length) x.re.lastIndex++; }
+  x.re.lastIndex = 0; return n > 0;
+}
 // Katlanmış metni tarar. Her terim bir kez sayılır.
 function faTara(s, D){
   const kat = {}, ilk = {}, hard = [], soft = [], lex = [];
-  let t = String(s || '');
+  const tam = String(s || '');
+  let t = tam;
   if (!t) return { kat, ilk, hard, soft, lex };
   for (const x of D.terimler) {
     x.re.lastIndex = 0;
     const m = x.re.exec(t);
     if (!m) continue;
+    const istisna = x.tur === 'hard' && faNegIstisnaHepsi(x, t, tam);
     t = t.replace(x.re, z => ' '.repeat(z.length));
-    if (x.tur === 'hard') hard.push(x.t);
+    if (x.tur === 'hard') { if (!istisna) hard.push(x.t); }
     else if (x.tur === 'soft') soft.push(x.t);
     else {
       kat[x.kat] = (kat[x.kat] || 0) + x.w;
@@ -3258,7 +3301,7 @@ function futbolSinif(v){
   // değişmedi, önbellekteki eski sonuçlarda YOK; genelGrupSec bu yüzden futbolSinif'i her seferinde taze
   // çağırır. skor HAFIZASIZ (rHam): yönlendirme (kategori) hafızayı kullanmaya devam eder.
   return { karar, kategori, alt, derbi, puan, neden, bayrak, turk, futbol, meta,
-           skor: Object.assign({ milli }, rHam), kulupKesin, olumsuz: !!(hard || catId === '20' || konuOlumsuz),
+           skor: Object.assign({ milli }, rHam), kulupKesin, soft, olumsuz: !!(hard || catId === '20' || konuOlumsuz),
            terimler: b.lex.map(x => ({ kat:x.kat, t:x.t, w:x.w })), surum: FUTBOL_SOZLUK.surum };
 }
 
@@ -3305,7 +3348,9 @@ function kaynakListeYaz(cid, kayit){
   if (kayit) disk[cid] = kayit; else delete disk[cid];
   try {
     localStorage.setItem('op_kaynak_liste', JSON.stringify(disk));
-    try { hamKaynakKanca(cid, eski, kayit); } catch(e){ console.warn('[HAM] kaynak kancası:', e.message); }
+    // Yalnız Worker gövdesine giren alan değişince (grup değişimi Worker'a istek doğurmaz)
+    const hamAlan = k => JSON.stringify(k && k.sinif ? [k.sinif, k.ad || '', k.baslangic || '', k.bitis || ''] : null);   // sınıfsız kayıt (yalnız grup) gövdede yok
+    if (hamAlan(eski) !== hamAlan(kayit)) { try { hamKaynakKanca(cid, eski, kayit); } catch(e){ console.warn('[HAM] kaynak kancası:', e.message); } }
     return true;
   }
   catch(e){ addLog('err','sistem','Kaynak listesi yazılamadı (op_kaynak_liste): '+(e.message||e.name)); return false; }
@@ -3338,7 +3383,7 @@ function kaynakListesiTum(bugun){
     const ks = kaynakSinif(cid, bugun);
     const g = kaynakGomuluSatir(cid, bugun);
     return { cid, sinif: ks.sinif, ad: ks.ad || (op[cid] && op[cid].ad) || '', neden: ks.neden, kaynak: ks.kaynak,
-             gomulu: !!KAYNAK_SINIF[cid], kilitli: !!(g && g.sinif === 'ENGEL') };
+             grup: kaynakGrupHam(cid), gomulu: !!KAYNAK_SINIF[cid], kilitli: !!(g && g.sinif === 'ENGEL') };
   });
 }
 window.kaynakSinif = kaynakSinif;
@@ -3355,7 +3400,7 @@ function kaynakRozet(ks){
   const r = FA_KS_ROZET[ks.sinif];
   const ipucu = 'Kaynak sınıfı: ' + r.ad + (ks.ad ? ' · ' + ks.ad : '') + (ks.neden ? '\n' + ks.neden : '')
     + (ks.sinif === 'KULUP' || ks.sinif === 'UYARI' ? '\nÖnceden seçilmez; gönderimde elle onay istenir.' : '')
-    + (ks.sinif === 'ENGEL' ? '\nYayın hakkı sahibi: video listede görünür (küçük resmin sol üstünde adı yazar) ama seçilemez ve gönderilemez.' : '');
+    + (ks.sinif === 'ENGEL' ? '\nYayın hakkı sahibi: video listede görünür (küçük resmin sol üstünde adı yazar), varsayılan seçilemez. Anlaşman varsa "📝 Lisansım var — seç" ile video başına seçilir; gönderimde video başına lisans onayı istenir.' : '');
   return '<span class="fa-rz ' + r.s + '" title="' + esc0(ipucu) + '">' + r.ic + ' ' + r.ad + '</span>';
 }
 function futbolRozet(fs){
@@ -3381,7 +3426,7 @@ function faUzunRozet(sn){
 // ── OTOMATİK KATEGORİ KAPISI (plan B.7) ───────────────────────────────
 // Sınıflandırıcı önerisi İNSAN SEÇİMİ OLMADAN (önseçim ya da gönderimde kendiliğinden)
 // YALNIZ şu hâlde kullanılır: ilk 14 gün geçti + karar 'kabul' + kaynak İZİN + özet bayrağı yok
-// + kategori belirli. Trend Onay, Radar (Kaynak Akışı, trend/hafta) ve YouTube Ara önseçimi AYNI
+// + kategori belirli. Yalnız KATEGORİ için: video önseçimi 18 Ara 2026'da kalktı. Trend Onay ve Radar AYNI
 // kuralı buradan okur — eskiden Kaynak Akışı 'inceleme' kararlarını ve ilk 14 günü de kendiliğinden
 // gönderiyordu. Dönüş {kat: kullanılabilir kategori ya da '', oneri: gösterilecek öneri, engel: neden}
 function faOtoKategori(fs, channelId){
@@ -3403,14 +3448,39 @@ window.faOtoKategori = faOtoKategori;
 // Eskiden faEngelAyikla ENGEL öğeleri listeden ÇIKARIYORDU. Artık hiçbir liste gizlemez: kart
 // görünür, küçük resmin SOL ÜST köşesinde yayın hakkı sahibinin adı yazar (faYayinciEtiket).
 // SEÇİLEMEZ: kart tıklaması / kutucuk / toplu seçim / önseçim ENGEL eklemez (faEngelUyar);
-// eski kayıttan kalmış seçim çizimde düşer (faEngelIsaretle). Gönderim politikası DEĞİŞMEDİ:
-// kaynakKapisi ENGEL'i yine sert durdurur (güvenlik ağı). Futbol dışı (red) ve işlenmiş gizlemesi aynen.
+// eski kayıttan kalmış seçim çizimde düşer (faEngelIsaretle). Futbol dışı (red) ve işlenmiş gizlemesi aynen.
+// VİDEO BAŞINA LİSANS (17 Ara 2026, kullanıcı kararı): yayıncı ENGEL KALIR; kullanıcı o yayıncıyla
+// anlaştıysa kartın "📝 Lisansım var — seç" düğmesi YALNIZ o videoyu seçilebilir yapar (oturum belleği,
+// seçim kümesine bağlı WeakMap — localStorage'a, op_kaynak_liste'ye, Ham Worker'a HİÇ yazılmaz).
+// Tümünü seç / önseçim / Önerilenleri seç / aralık seçimi ENGEL'i yine ALMAZ. Gönderimde kaynakKapisi
+// ENGEL videolar için video başına kutucuklu lisans penceresi açar (faLisansModal): işaretliler gider,
+// işaretsizler çıkarılır, Vazgeç'te hiçbir şey gitmez. Pencere YALNIZ çağıran {lisansSor:true} verirse
+// açılır; vermeyen (gelecekteki/etkileşimsiz) çağıranda ENGEL eskisi gibi sert durur (fail-closed).
 function faEngelMi(cid){ return kaynakSinif(cid).sinif === 'ENGEL'; }
-// Listeyi DEĞİŞTİRMEZ: ENGEL öğe sayısını döner ve onları seçimden düşürür.
+// seçim kümesi (YAR.selected, YTK.selected, TR.selected, RD.selected) → lisans beyanlı video kimlikleri
+const FA_LISANS = new WeakMap();
+function faLisansKume(secim){ let k = FA_LISANS.get(secim); if (!k) { k = new Set(); FA_LISANS.set(secim, k); } return k; }
+function faLisansVar(secim, id){ const k = secim ? FA_LISANS.get(secim) : null; return !!(k && k.has(String(id)) && secim.has(id)); }
+function faLisansSil(secim, id){ const k = secim ? FA_LISANS.get(secim) : null; if (k) k.delete(String(id)); }
+// RET sayacı (yalnız bellek): lisans penceresinde Vazgeç denen / işaretsiz bırakılan ENGEL videonun kimliği → kaç kez.
+// Bekleyen kuyruk (toplu Trend onayı, toplu ↻) onay anındaki sayıyı tutar; sırası gelince sayı büyümüşse kullanıcı
+// o videoyu SONRADAN reddetmiştir → gönderilmez. Bu bir RET kaydıdır; onay hiçbir yerde saklanmaz.
+const FA_LISANS_RET = new Map();
+function faRetSay(id){ return FA_LISANS_RET.get(String(id)) || 0; }
+// Anahtar VİDEO kimliği: URL yollarında öğe kimliği adrestir → retId (video kimliği) kullanılır.
+function faRetYaz(l){ l.forEach(e => { const k = e.o.retId || e.o.id; FA_LISANS_RET.set(String(k), faRetSay(k) + 1); }); }
+// Listeyi DEĞİŞTİRMEZ: ENGEL öğe sayısını döner ve onları seçimden düşürür. İSTİSNA: lisans beyanıyla
+// SEÇİLİ olan kalır. Seçili olmayan (kullanıcı kaldırdı / gönderildi) ENGEL'in beyanı da silinir → yeniden
+// seçmek için düğmeye yeniden basılır.
 function faEngelIsaretle(list, secim, idAl, cidAl){
   let n = 0;
   (list || []).forEach(x => {
-    if (faEngelMi(cidAl ? cidAl(x) : (x && x.channelId))) { n++; if (secim && idAl) secim.delete(idAl(x)); }
+    if (!faEngelMi(cidAl ? cidAl(x) : (x && x.channelId))) return;
+    n++;
+    if (!(secim && idAl)) return;
+    const id = idAl(x);
+    if (secim.has(id) && faLisansVar(secim, id)) return;
+    faLisansSil(secim, id); secim.delete(id);
   });
   return n;
 }
@@ -3440,16 +3510,17 @@ function faYhKs(ks, kanalAdi){
 }
 // Küçük resmin sol üst etiketi (kap position:relative olmalı). ENGEL değilse ''.
 // KAÇIŞ: ad/neden operatör metni, kanal adı YouTube metni olabilir → esc0.
-function faYayinciEtiket(ks, kanalAdi){
+function faYayinciEtiket(ks, kanalAdi, kanalKarti){   // kanalKarti: video değil kanal kartı (lisans düğmesi yok)
   if (!ks || ks.sinif !== 'ENGEL') return '';
   const ad = faYhAd(ks, kanalAdi);
-  const ipucu = 'Yayın hakkı sahibi' + (ad ? ': ' + ad : ' (adı kayıtlı değil)') + (ks.neden ? ' · ' + ks.neden : '') + ' · Gönderilemez (seçilemez)';
+  const ipucu = 'Yayın hakkı sahibi' + (ad ? ': ' + ad : ' (adı kayıtlı değil)') + (ks.neden ? ' · ' + ks.neden : '') + (kanalKarti ? ' · Videoları varsayılan seçilemez. Bu yayıncıyla anlaşman varsa kanalı Kanal Ara\'da açıp video başına "📝 Lisansım var — seç" kullan.'
+    : ' · Varsayılan seçilemez. Bu yayıncıyla anlaşman varsa kartta "📝 Lisansım var — seç" ile yalnız bu video seçilir; gönderimde video başına lisans onayı istenir (onay kaydedilmez).');
   return '<span class="fa-yh" title="' + esc0(ipucu) + '">⛔ ' + esc0(ad || 'yayın hakkı sahibi') + '</span>';
 }
 // Seçim reddi uyarısı (toast textContent kullanır). Dönen metin res alanına da yazılabilir.
 function faEngelUyarMetni(ks, kanalAdi){
   const ad = faYhAd(ks, kanalAdi);
-  return '⛔ ' + (ad ? ad + ': yayın hakkı sahibi' : 'Yayın hakkı sahibi videosu') + ' — gönderilemez';
+  return '⛔ ' + (ad ? ad + ': yayın hakkı sahibi' : 'Yayın hakkı sahibi videosu') + ' — seçilemez; bu yayıncıyla anlaşman varsa kartta "📝 Lisansım var — seç"';
 }
 function faEngelUyar(ks, kanalAdi){
   const m = faEngelUyarMetni(ks, kanalAdi);
@@ -3457,8 +3528,108 @@ function faEngelUyar(ks, kanalAdi){
   return m;
 }
 function faEngelNotu(n){
-  return n ? '<div class="fa-not" title="KAYNAK_SINIF: yayın hakkı sahibi kanalların videoları listede görünür (küçük resmin sol üstünde yayın hakkı sahibinin adı), seçilemez ve gönderilemez (YT Kanal → Kaynak Listesi)">⛔ ' + n + ' video yayın hakkı sahibinden — gösteriliyor, seçilemez</div>' : '';
+  return n ? '<div class="fa-not" title="KAYNAK_SINIF: yayın hakkı sahibi kanalların videoları listede görünür (küçük resmin sol üstünde yayın hakkı sahibinin adı). Varsayılan seçilemez; anlaşman varsa kartta 📝 Lisansım var — seç ile video başına seçilir, gönderimde lisans onayı istenir. Tümünü seç almaz. (YT Kanal → Kaynak Listesi)">⛔ ' + n + ' video yayın hakkı sahibinden — gösteriliyor; yalnız "📝 Lisansım var" ile seçilebilir</div>' : '';
 }
+// Kart düğmesi: ENGEL ve lisans beyanı YOKSA "📝 Lisansım var — seç". Inline JS YOK: data-* + belgeye
+// YAKALAMA aşamasında bağlı tek dinleyici (aşağıda) — kartın kendi onclick'ine (yarToggle, rdToggle,
+// ytvOpenModal) olay hiç ulaşmaz. ekran: 'yar' | 'ytk' | 'tr' | 'rd' · ad: yayın hakkı sahibinin adı (ipucunda).
+function faLisansDugme(ekran, id, ad, ek){
+  return '<button type="button" class="btn bw bsm fa-lis-btn" data-lis-ekran="' + esc0(ekran) + '" data-lis-id="' + esc0(String(id)) + '"'
+    + ' title="' + esc0((ad ? ad + ': yayın hakkı sahibi. ' : 'Yayın hakkı sahibi videosu. ') + 'Yalnız bu yayıncıyla bu videonun kanallarımızda yayınlanmasını kapsayan anlaşman varsa bas: video seçilir; gönderimde video başına lisans onayı ayrıca istenir. Onay kaydedilmez.') + '"'
+    + (ek ? ' style="' + esc0(ek) + '"' : '') + '>📝 Lisansım var — seç</button>';
+}
+// Lisans beyanıyla seçilmiş ENGEL kartın küçük işareti (kutucuk etkin, seçim kaldırılınca beyan da düşer).
+function faLisansIsaret(){
+  return '<span class="fa-rz wn" title="Lisans beyanınla seçildi (yalnız bu oturum). Gönderimde video başına lisans onayı yine istenir. Seçimi kaldırırsan beyan da düşer.">📝 lisans beyanı</span>';
+}
+// ekran → {secim, engelKs(id) → ks|null, ciz()} — düğme işleyicisi ve testler bunu kullanır.
+const FA_LISANS_EKRAN = {
+  yar: () => ({ secim: YAR.selected, ks: id => { const raw = (YAR.videos || []).find(r => yarNormalizeVideo(r).id === id); if (!raw) return null; const v = yarNormalizeVideo(raw); const ks = kaynakSinif(v.channelId); return ks.sinif === 'ENGEL' ? faYhKs(ks, v.channel) : null; }, ciz: () => renderYARVideos() }),
+  ytk: () => ({ secim: YTK.selected, ks: id => { const v = (YTK.videos || []).find(x => x && x.id === id); if (!v) return null; const ks = kaynakSinif(ytkKanalId(v)); return ks.sinif === 'ENGEL' ? faYhKs(ks, ytkKanalAdi(v)) : null; }, ciz: id => { renderYTKVideos(); try { const m = document.getElementById('ytv-modal'); if (m && m.style.display === 'block') ytvOpenModal(id); } catch(e){} } }),
+  tr:  () => ({ secim: TR.selected, ks: id => trEngelKs(id), ciz: () => { trRenderPending(); try { trUpdateSelCount(); } catch(e){} } }),
+  rd:  () => ({ secim: RD.selected, ks: id => rdEngelKs(id), ciz: () => { renderRadar(); rdRenderKat(); rdRenderKaynak(); rdUpdateSelCount(); } })
+};
+// Yalnız gerçekten ENGEL olan ve o ekranın listesinde bulunan videoyu seçer (sahte çağrı no-op).
+function faLisansSec(ekran, id){
+  const f = FA_LISANS_EKRAN[ekran]; if (!f) return false;
+  const e = f(); id = String(id || '');
+  if (!id || !e.ks(id)) return false;
+  faLisansKume(e.secim).add(id); e.secim.add(id);
+  e.ciz(id);
+  const kaldi = e.secim.has(id);   // işlenmiş video çizimde seçimden düşebilir (islenmisAyikla)
+  try { toast(kaldi ? '📝 Seçildi — gönderimde bu video için lisans onayı ayrıca sorulacak' : 'Seçilemedi — bu video daha önce işleme alınmış (listede "yine de göster" ile açıp seç)', kaldi ? 'info' : 'warn', 3500); } catch(e2){}
+  return kaldi;
+}
+window.faLisansSec = faLisansSec;
+document.addEventListener('click', ev => {
+  const b = ev.target && ev.target.closest ? ev.target.closest('.fa-lis-btn') : null;
+  if (!b) return;
+  ev.stopPropagation(); ev.preventDefault();
+  try { ipucKapat(); notifPanelKapat(); } catch(e){}   // "dışarı tıklayınca kapat" dinleyicileri bu olayı görmez
+  faLisansSec(b.getAttribute('data-lis-ekran'), b.getAttribute('data-lis-id'));
+}, true);
+
+// LİSANS ONAY PENCERESİ — video başına kutucuk. satirlar: [{id, ad, yayinci, neden, not, beyan}]
+// Kutucuklar HER ZAMAN İŞARETSİZ gelir (kartta "📝 Lisansım var" ile seçilmiş olsa da — onay her
+// gönderimde yeniden verilir; beyan yalnız satıra not düşer). "Hepsini işaretle" açık bir tıklamadır.
+// o: {kalan: ENGEL dışı video sayısı}. → Promise<Set(id) | null>
+//  · "İşaretlileri gönder" → işaretli kimlikler (en az 1 işaretliyken etkin)
+//  · "Bunları çıkar, kalan N videoyu gönder" → boş Set (kalan 0 iken kapalı)
+//  · Vazgeç / arka plana tıklama / Esc / yerine yeni pencere açılması → null (hiçbir şey gitmez)
+// Liste KESİLMEZ (kaydırmalı). Metin esc0, olaylar addEventListener; kimlik attribute'a konmaz (data-i).
+function faLisansModal(satirlar, o){
+  satirlar = (satirlar || []).filter(Boolean); o = o || {};
+  const kalan = Math.max(0, parseInt(o.kalan) || 0);
+  const kalanAd = String(o.kalanAd || 'videoyu gönder');   // kuyruk ↻: "işlemi yeniden dene" (ret satırları video göndermez)
+  return new Promise(resolve => {
+    const old = document.getElementById('fa-lisans-modal');
+    if (old) { try { if (old._iptal) old._iptal(); } catch(e){} try { old.remove(); } catch(e){} }
+    const div = document.createElement('div');
+    div.id = 'fa-lisans-modal';
+    div.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:10000;display:flex;align-items:center;justify-content:center';
+    const yayincilar = [...new Set(satirlar.map(r => r.yayinci).filter(Boolean))];
+    div.innerHTML = '<div style="background:var(--sur);border:1px solid var(--er);border-radius:8px;padding:20px 24px;width:min(720px,calc(94vw / var(--pz)));max-height:calc(86vh / var(--pz));display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.4)">'
+      + '<div style="font-family:var(--fh);font-weight:700;font-size:13px;color:var(--tx);margin-bottom:6px">📝 Yayın hakkı sahibi videosu — lisans onayı</div>'
+      + '<div style="font-size:12.5px;color:var(--mt);line-height:1.55;margin-bottom:8px">'
+      + satirlar.length + ' video yayın hakkı sahibine ait (ENGEL' + (yayincilar.length ? ': ' + esc0(yayincilar.join(', ')) : '') + '). '
+      + 'Yalnız <span style="color:var(--tx);font-weight:600">o yayıncıyla bu videonun kanallarımızda (bütün platformlar) yayınlanmasını kapsayan yazılı bir anlaşman varsa</span> işaretle. '
+      + 'Onay bir sonraki gönderim için geçerli olmaz, her seferinde yeniden sorulur (Loglar\'a "onay verildi" satırı düşer).</div>'
+      + '<div style="font-size:11.5px;color:var(--wn);line-height:1.5;margin-bottom:10px">⚠ Anlaşma, kanallarımızın yayıncının Content ID / Rights Manager izin listesine eklenmesini kapsamıyorsa klipler yine otomatik telif talebi alabilir. Ham Klipler arşivi bu yayıncının kliplerini lisanslı olsa da arşivlemez.</div>'
+      + (satirlar.length > 1 ? '<label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mt);margin-bottom:6px;cursor:pointer;text-transform:none;letter-spacing:0"><input type="checkbox" id="flm-hepsi" style="margin:0">Hepsini işaretle (' + satirlar.length + ')</label>' : '')
+      + '<div id="flm-liste" style="overflow:auto;flex:1;border-top:1px solid var(--brd)">'
+      + satirlar.map((r, i) => '<label class="flm-satir" style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:7px 0;margin:0;border-bottom:1px solid var(--brd);cursor:pointer;text-transform:none;letter-spacing:0">'
+          + '<input type="checkbox" class="flm-cb" data-i="' + i + '" style="margin:3px 0 0">'
+          + '<div style="min-width:0"><div style="color:var(--tx);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + esc0(r.ad || '') + '">' + esc0(String(r.ad || '(başlıksız)').slice(0, 140)) + '</div>'
+          + '<div style="font-size:11px;color:var(--er)">⛔ ' + esc0(r.yayinci || 'yayın hakkı sahibi') + (r.neden ? ' · ' + esc0(r.neden) : '')
+          + (r.not ? ' · <span style="color:var(--wn)">' + esc0(r.not) + '</span>' : '') + (r.beyan ? ' · <span style="color:var(--mt)">kartta lisans beyanıyla seçildi</span>' : '') + '</div></div></label>').join('')
+      + '</div>'
+      + '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">'
+      + '<button class="btn bw bsm" data-flm="gonder" style="width:100%;justify-content:center"></button>'
+      + '<button class="btn bp bsm" data-flm="cikar" style="width:100%;justify-content:center"' + (kalan ? '' : ' disabled') + '>' + (kalan ? 'Bunları çıkar, kalan ' + kalan + ' ' + esc0(kalanAd) : 'Bunları çıkar (' + (o.kalanAd ? 'yeniden denenecek başka işlem yok' : 'gönderilecek başka video yok') + ')') + '</button>'
+      + '<button class="btn bg bsm" data-flm="cancel" style="width:100%;justify-content:center">Vazgeç — hiçbir şey gönderilmesin</button></div></div>';
+    document.body.appendChild(div);
+    let bitti = false;
+    const esc = e => { if (e.key !== 'Escape') return; const p = document.getElementById('cmdk'); if (p && p.classList.contains('on')) return;   // komut paleti üstte: Esc paletindir
+      e.stopPropagation(); done(null); };
+    const done = c => { if (bitti) return; bitti = true; document.removeEventListener('keydown', esc, true); try { div.remove(); } catch(e){} resolve(c); };
+    div._iptal = () => done(null);
+    const cbler = [...div.querySelectorAll('input.flm-cb')];
+    const gonderBtn = div.querySelector('[data-flm="gonder"]');
+    const isaretli = () => cbler.filter(x => x.checked).map(x => String(satirlar[+x.getAttribute('data-i')].id));
+    const hepsi = div.querySelector('#flm-hepsi');
+    const guncelle = () => { const n = isaretli().length; gonderBtn.disabled = !n; gonderBtn.textContent = '📝 Lisansım var — işaretli ' + n + ' videoyu da gönder';
+      if (hepsi) { hepsi.checked = n === cbler.length; hepsi.indeterminate = n > 0 && n < cbler.length; } };
+    cbler.forEach(x => x.addEventListener('change', guncelle));
+    if (hepsi) hepsi.addEventListener('change', () => { cbler.forEach(x => { x.checked = hepsi.checked; }); guncelle(); });
+    guncelle();
+    gonderBtn.addEventListener('click', () => { const s = isaretli(); if (s.length) done(new Set(s)); });
+    div.querySelector('[data-flm="cikar"]').addEventListener('click', () => { if (kalan) done(new Set()); });
+    div.querySelector('[data-flm="cancel"]').addEventListener('click', () => done(null));
+    div.addEventListener('click', e => { if (e.target === div) done(null); });
+    document.addEventListener('keydown', esc, true);
+  });
+}
+window.faLisansModal = faLisansModal;
 
 // Genel onay penceresi (dupeChoiceModal deseni; native confirm sekmeyi kilitler).
 // o: {baslik, metin, liste:[{ad, alt}], secenekler:[{id, ad, tip, pasif}]} → Promise<id | 'cancel'>
@@ -3491,23 +3662,67 @@ function faOnayModal(o){
     div.onclick = e => { if (e.target === div) done('cancel'); };
   });
 }
-// GÖNDERİM KAPISI — kanal kimliği bilinen gönderimler (YouTube Ara, Radar, YT Kanal, Trend Onay).
-// ENGEL → sert dur (hiçbir şey gönderilmez). KULÜP/UYARI → elle onay penceresi.
-// ogeler: [{id, ad, channelId}] → {devam, haric:Set(id), mesaj}
-async function kaynakKapisi(ogeler){
+// GÖNDERİM KAPISI — kanal kimliği bilinen gönderimler (YouTube Ara, Radar, YT Kanal, Trend Onay) ve
+// urlKaynakKapisi üzerinden URL yolları. KULÜP/UYARI → elle onay penceresi.
+// ENGEL (yayın hakkı sahibi):
+//  · ops.lisansSor !== true → SERT DUR (hiçbir şey gönderilmez) — fail-closed varsayılan; etkileşimsiz
+//    ya da yeni bir çağıran bu bayrağı bilerek vermedikçe pencere açılmaz.
+//  · ops.lisansSor === true (yalnız kullanıcı düğmesiyle başlayan yollar) → video başına lisans penceresi
+//    (faLisansModal). Vazgeç → devam:false, HİÇBİR şey gitmez. İşaretsiz ENGEL → haric + engelHaric.
+//    İşaretli → gider (lisansli). Panel günlüğüne (op_logs, son 200) "onay verildi" satırı düşer;
+//    hiçbir yerde onay olarak GERİ OKUNMAZ — her gönderimde (kuyruktaki ↻ dahil) yeniden sorulur.
+//  · Sıra: önce ENGEL penceresi, sonra KULÜP/UYARI. 'hepsi' de 'cikar' da işaretsiz ENGEL'i haric'te TUTAR.
+// ops.digerKalan: bu çağrıda listelenmeyen ama Vazgeç'te birlikte duracak video sayısı (pencerede "kalan N").
+// ogeler: [{id, ad, channelId, kanal?, beyan?, not?}] (kanal: adsız ENGEL satırında yayıncı adı yedeği;
+// beyan: kartta "📝 Lisansım var" ile seçildi → kutucuk işaretli gelir)
+// → {devam, haric:Set(id), engelHaric:Set(id), lisansli:Set(id), engel:sayı, mesaj, iptal?}
+async function kaynakKapisi(ogeler, ops){
+  ops = ops || {};
+  ogeler = (ogeler || []).filter(Boolean);
   const engel = [], onayli = [];
-  (ogeler || []).forEach(o => {
+  ogeler.forEach(o => {
     const ks = kaynakSinif(o.channelId);
-    if (ks.sinif === 'ENGEL') engel.push({ o, ks });
+    if (ks.sinif === 'ENGEL') engel.push({ o, ks, ad: faYhAd(ks, o.kanal) });
     else if (ks.sinif === 'KULUP' || ks.sinif === 'UYARI') onayli.push({ o, ks });
   });
+  const haric = new Set(), engelHaric = new Set(), lisansli = new Set();
+  const adlarOf = l => [...new Set(l.map(e => e.ad).filter(Boolean))].join(', ');
+  const par = [];
+  let izMetni = '';   // KULÜP/UYARI penceresi de geçilince yazılır; "gönderildi" DEMEZ (kopya/grup/ücret pencereleri sonra)
   if (engel.length) {
-    const adlar = [...new Set(engel.map(e => e.ks.ad).filter(Boolean))].join(', ');
-    return { devam:false, haric:new Set(), engel:engel.length,
-      mesaj:'⛔ ' + engel.length + ' video ENGEL kaynaktan (yayın hakkı sahibi' + (adlar ? ': ' + adlar : '') + ') — gönderim durduruldu, bu videoları seçimden çıkar' };
+    if (ops.lisansSor !== true) {
+      const adlar = adlarOf(engel);
+      return { devam:false, haric:new Set(), engelHaric:new Set(), lisansli:new Set(), engel:engel.length,
+        mesaj:'⛔ ' + engel.length + ' video ENGEL kaynaktan (yayın hakkı sahibi' + (adlar ? ': ' + adlar : '') + ') — gönderim durduruldu, bu videoları seçimden çıkar' };
+    }
+    let secim = null;
+    try {
+      secim = await faLisansModal(engel.map(e => ({ id: String(e.o.id), ad: e.o.ad, yayinci: e.ad, neden: e.ks.neden || '', not: e.o.not || '', beyan: !!e.o.beyan })),
+        { kalan: ogeler.length - engel.length + (parseInt(ops.digerKalan) || 0), kalanAd: ops.kalanAd });
+    } catch(e){ secim = null; }
+    // Yalnız Set benzeri dönüş onaydır (has işlevi); düz dize ('cancel'), null, dizi = Vazgeç (fail-closed)
+    if (!(secim && typeof secim === 'object' && typeof secim.has === 'function')) {
+      const adlar = adlarOf(engel);
+      faRetYaz(engel);   // Vazgeç
+      return { devam:false, haric:new Set(), engelHaric:new Set(), lisansli:new Set(), engel:0, iptal:true,
+        mesaj:'İşlem vazgeçildi — yayın hakkı sahibi (ENGEL' + (adlar ? ': ' + adlar : '') + ') videoları için lisans onayı verilmedi, hiçbir video gönderilmedi' };
+    }
+    const red = [], ok = [];
+    engel.forEach(e => { if (secim.has(String(e.o.id))) { lisansli.add(e.o.id); ok.push(e); } else { haric.add(e.o.id); engelHaric.add(e.o.id); red.push(e); } });
+    faRetYaz(red);     // işaretsiz
+    if (red.length) par.push('⛔ ' + red.length + ' video ENGEL kaynaktan (yayın hakkı sahibi' + (adlarOf(red) ? ': ' + adlarOf(red) : '') + ') — lisans onayı verilmedi, gönderilmedi');
+    if (ok.length) {
+      par.push('📝 ' + ok.length + ' yayın hakkı sahibi videosu için lisans onayı verildi (' + (adlarOf(ok) || 'ENGEL') + ')');
+      izMetni = '📝 Lisans onayı verildi: ' + ok.length + ' yayın hakkı sahibi (ENGEL) videosu — '
+        + ok.slice(0, 6).map(e => (e.ad || 'yayın hakkı sahibi') + ' · ' + String(e.o.ad || e.o.id).slice(0, 80)).join(' | ') + (ok.length > 6 ? ' | … +' + (ok.length - 6) : '');
+    }
   }
-  if (!onayli.length) return { devam:true, haric:new Set(), mesaj:'' };
-  const kalan = (ogeler || []).length - onayli.length;
+  const sonuc = () => {
+    if (izMetni) { try { addLog('warn', 'sistem', izMetni); } catch(e){} }
+    return { devam:true, haric, engelHaric, lisansli, engel:engelHaric.size, mesaj:par.join(' · ') };
+  };
+  if (!onayli.length) return sonuc();
+  const kalan = ogeler.filter(o => !haric.has(o.id)).length - onayli.length;   // aynı adres iki kez verilmişse küme boyutu eksik sayar → öğe say
   const c = await faOnayModal({
     baslik: '⚠ Elle onay gereken kaynak',
     metin: onayli.length + ' video kulüp resmî kanalı ya da uyarılı yayıncı kanalından. Bu kaynaklar yalnız elle onayla kullanılır (lisanslı görüntü içerebilir).',
@@ -3518,24 +3733,28 @@ async function kaynakKapisi(ogeler){
       { id:'cancel', ad:'Vazgeç', tip:'bg' }
     ]
   });
-  if (c === 'hepsi') return { devam:true, haric:new Set(), mesaj:'' };
-  if (c === 'cikar' && kalan) return { devam:true, haric:new Set(onayli.map(x => x.o.id)), mesaj:'' };
-  return { devam:false, haric:new Set(), mesaj:'İşlem vazgeçildi — kulüp/uyarı kaynağı onaylanmadı' };
+  if (c === 'hepsi') return sonuc();
+  if (c === 'cikar' && kalan) { onayli.forEach(x => haric.add(x.o.id)); return sonuc(); }
+  faRetYaz(engel);     // sonraki pencerede vazgeçildi: lisans işareti de geçersiz
+  return { devam:false, haric:new Set(), engelHaric:new Set(), lisansli:new Set(), engel:0, engelVardi:engel.length, mesaj:'İşlem vazgeçildi — kulüp/uyarı kaynağı onaylanmadı' };
 }
 // ELLE URL KAYNAK KAPISI (kilit açma, 10 Ara 2026) — URL'si elle verilen yollar (Tekli URL, Toplu URL,
-// Drive, Video Parçala, Geçmiş → Tekrar) kanal kimliğini bilmediği için ENGEL (yayın hakkı sahibi)
+// Drive, Video Parçala, Geçmiş → Tekrar, Galeri) kanal kimliğini bilmediği için ENGEL (yayın hakkı sahibi)
 // denetimi YOKTU; gönderim kilidi bu yolları kapalı tuttuğu için görünmüyordu. YouTube videolarının
 // kanalı ytVideoBilgi ile alınır (videos.list, 50 video = 1 birim, ARAMA DEĞİL; bellek önbelleği —
 // genel grubu çözücüsü aynı kaydı yeniden kullanır).
-//  • ENGEL kaynak ve kanalı ALINAMAYAN YouTube videosu `haric` kümesine girer (YouTube Ara'daki kural:
-//    denetlenemeyen kaynak kapıyı sessizce geçmesin). Tek URL'li yollar durur; çok URL'li yollar bu
-//    URL'leri listeden çıkarıp sayısını yazar (tek bozuk satır bütün Drive listesini kilitlemesin).
-//  • KULÜP/UYARI kaynak için kaynakKapisi'nin elle onay penceresi açılır.
+//  • Kanalı ALINAMAYAN YouTube videosu `haric` kümesine girer (denetlenemeyen kaynak kapıyı sessizce
+//    geçmesin; lisans penceresine de GİRMEZ). Tek URL'li yollar durur; çok URL'li yollar bu URL'leri
+//    listeden çıkarıp sayısını yazar (tek bozuk satır bütün Drive listesini kilitlemesin).
+//  • ENGEL: ops.lisansSor === true ise kaynakKapisi'nin video başına lisans penceresi (TEK pencere, KULÜP
+//    onayıyla aynı çağrıda — kalan sayısı doğru); işaretsizler haric. Bayrak yoksa eskisi gibi haric.
 //  • YouTube dışı URL'ye dokunulmaz. Yol kilitliyken no-op (kilitte API birimi harcanmaz).
-// yol: gönderilecek webhook adresi · urller: [string] → { devam, haric:Set(url), mesaj, engel, bilinmeyen }
+// yol: gönderilecek webhook adresi · urller: [string] · ops: {lisansSor}
+// → { devam, haric:Set(url), mesaj, engel (onaylanmayan ENGEL), bilinmeyen, lisansli (onaylanan ENGEL sayısı) }
 const URL_YT_ADRES_RE = /^\s*https?:\/\/(?:[a-z0-9-]+\.)*(?:youtube\.com|youtu\.be)(?:[\/:?#]|$)/i;
-async function urlKaynakKapisi(yol, urller){
-  const sonuc = { devam:true, haric:new Set(), mesaj:'', engel:0, bilinmeyen:0 };
+async function urlKaynakKapisi(yol, urller, ops){
+  ops = ops || {};
+  const sonuc = { devam:true, haric:new Set(), mesaj:'', engel:0, bilinmeyen:0, lisansli:0 };
   if (n8nKilitliMi(yol)) return sonuc;
   const ogeler = [];
   // YouTube adresi olup video kimliği OKUNAMAYAN URL (alan adı büyük harfli, v= yok…) "YouTube dışı" sayılıp
@@ -3551,8 +3770,8 @@ async function urlKaynakKapisi(yol, urller){
     const b = bilgi[o.id];
     if (!(b && b.channelId)) { sonuc.haric.add(o.url); sonuc.bilinmeyen++; return; }
     const ks = kaynakSinif(b.channelId);
-    if (ks.sinif === 'ENGEL') { sonuc.haric.add(o.url); sonuc.engel++; if (ks.ad) engelAd.add(ks.ad); return; }
-    kalan.push({ id:o.url, ad:b.title || o.url, channelId:b.channelId });
+    if (ks.sinif === 'ENGEL' && ops.lisansSor !== true) { sonuc.haric.add(o.url); sonuc.engel++; const a = faYhAd(ks, b.channel); if (a) engelAd.add(a); return; }
+    kalan.push({ id:o.url, retId:o.id, ad:b.title || o.url, channelId:b.channelId, kanal:b.channel || '' });
   });
   const par = [];
   if (sonuc.engel) par.push('⛔ ' + sonuc.engel + ' video ENGEL kaynaktan (yayın hakkı sahibi' + (engelAd.size ? ': ' + [...engelAd].join(', ') : '') + ') — gönderilmedi');
@@ -3560,10 +3779,13 @@ async function urlKaynakKapisi(yol, urller){
     + ((S.cfg.ytApiKey || S.cfg.shkey) ? ' (YouTube sorgusu düştü, video silinmiş/gizli ya da adresten video kimliği okunamadı — adresi standart biçimde yapıştırın)' : ' (YouTube API anahtarı yok: Ayarlar → YouTube API Key)')
     + ' — yayın hakkı (ENGEL) denetimi yapılamadığı için gönderilmedi');
   if (kalan.length) {
-    const k = await kaynakKapisi(kalan);          // ENGEL ayıklandı → yalnız KULÜP/UYARI onayı kalır
-    if (!k.devam) { sonuc.devam = false; sonuc.mesaj = [k.mesaj].concat(par).filter(Boolean).join(' · '); return sonuc; }
+    const k = await kaynakKapisi(kalan, { lisansSor: ops.lisansSor === true });   // ENGEL lisans + KULÜP/UYARI onayı TEK çağrıda
+    if (!k.devam) { sonuc.devam = false; sonuc.iptal = !!(k.iptal || k.engelVardi); sonuc.engel += k.engel || 0; sonuc.mesaj = [k.mesaj].concat(par).filter(Boolean).join(' · '); return sonuc; }
     k.haric.forEach(u => sonuc.haric.add(u));
-    if (k.haric.size) par.push(k.haric.size + ' kulüp/uyarı kaynaklı video çıkarıldı');
+    sonuc.engel += k.engelHaric.size; sonuc.lisansli = k.lisansli.size;
+    if (k.mesaj) par.unshift(k.mesaj);
+    const kulupCikan = k.haric.size - k.engelHaric.size;
+    if (kulupCikan) par.push(kulupCikan + ' kulüp/uyarı kaynaklı video çıkarıldı');
   }
   sonuc.mesaj = par.join(' · ');
   return sonuc;
@@ -3589,22 +3811,35 @@ window.faOnayModal = faOnayModal;
 //  · Milli oyuncu + kulüp OYUNCUSU (kesin kulüp adı yok) → sor (öneri turk): milli maç olabilir.
 //  · Tek gruptan güçlü kulüp + ÖTEKİ gruptan kısaltma/lakap ("BJK 2-1 GS": bjk 3, gs 1) → sor:
 //    sözlükte BJK ağırlık 3, GS/FB/TS kısaltmaları 1 — derbi tek gruba gitmesin.
-const GENEL_BELIRSIZ_TERIM = new Set(['milli takim', 'a milli takim', 'uluslar lig', 'uluslar a lig', 'super kupa', 'super lig', '1 lig']);
-const GENEL_YABANCI_ULKE = 'brezilya|arjantin|ispanya|fransa|almanya|ingiltere|italya|portekiz|hollanda|belcika|hirvatistan|sirbistan|isvicre|avusturya|polonya|cekya|slovakya|slovenya|danimarka|isvec|norvec|finlandiya|iskocya|galler|irlanda|macaristan|romanya|bulgaristan|yunanistan|ukrayna|rusya|gurcistan|azerbaycan|ermenistan|kazakistan|arnavutluk|karadag|bosna hersek|kosova|makedonya|izlanda|israil|abd|meksika|kanada|uruguay|kolombiya|sili|ekvador|paraguay|japonya|guney kore|avustralya|iran|irak|suudi arabistan|katar|fas|senegal|nijerya|misir|cezayir|tunus|gana|kamerun';
+// Futbol dışı anlamı yaygın football terimleri (18 Ara 2026'da eklendi; hepsi ağırlık 1)
+const GENEL_COK_ANLAMLI = new Set(['taktik','taktigi','taktiksel','taktik analiz','dizilis','4 4 2','pres','kiralik','menajer','piyasa degeri','imza parasi','satin alma opsiyonu','scout','harcama limiti','xg','altin top',
+  'arsenal','liverpool','barcelona','barca','chelsea','tottenham','bayern','dortmund','inter','milan','napoli','lazio','brighton','sag kanat','sol kanat','kanat','veri analizi']);
+const GENEL_BELIRSIZ_TERIM = new Set(['milli takim', 'a milli takim', 'uluslar lig', 'uluslar a lig', 'super kupa', 'super lig', '1 lig',
+  '2 lig', '3 lig', 'milli mac', 'milli ara', 'milli futbolcu', 'milli oyuncu', 'yabanci kurali', 'yabanci siniri', 'kume hatti']);
+// Sıfat → ülke (aynı ülke iki kez sayılmasın: "İspanya maçı öncesi İspanyol basını")
+const GENEL_ULKE_ES = { fransiz:'fransa', alman:'almanya', ingiliz:'ingiltere', italyan:'italya', ispanyol:'ispanya', brezilyali:'brezilya', arjantinli:'arjantin', portekizli:'portekiz', hollandali:'hollanda' };
+// Yabancı lig, kulüp ve kişi adları (football): başlıkta Türkiye'ye özgü terim yokken "Türk futbolu" değildir
+const GENEL_YABANCI_FUTBOL = new Set(('premier lig|premier league|la liga|laliga|bundesliga|serie a|ligue 1|el clasico|ballon d\'or|real madrid|atletico madrid|manchester city|manchester united|aston villa|bayern munih|borussia dortmund|bayer leverkusen|eintracht frankfurt|paris saint germain|psg|juventus|inter milan|ac milan|celta vigo|al nassr|inter miami|hull city|hoffenheim|getafe|guardiola|mourinho|ancelotti|klopp|zidane|tuchel|arteta|arne slot|xabi alonso|luis enrique|hansi flick|simeone|spalletti|pochettino|iraola|kompany|cruyff|messi|cristiano ronaldo|neymar|haaland|mbappe|harry kane|lamine yamal|bellingham|raphinha|kvaratskhelia|bukayo saka|achraf hakimi|wirtz|musiala|lewandowski|juve|al hilal|al ahli|maresca|amorim|allegri|de zerbi|gasperini|ronaldo|vinicius|pedri|rodri|dembele|olise|chivu|arsenal|liverpool|barcelona|barca|chelsea|tottenham|bayern|dortmund|inter|milan|napoli|lazio|brighton').split('|'));
+const GENEL_YABANCI_ULKE = 'fransiz|alman|ingiliz|italyan|ispanyol|brezilyali|arjantinli|portekizli|hollandali|brezilya|arjantin|ispanya|fransa|almanya|ingiltere|italya|portekiz|hollanda|belcika|hirvatistan|sirbistan|isvicre|avusturya|polonya|cekya|slovakya|slovenya|danimarka|isvec|norvec|finlandiya|iskocya|galler|irlanda|macaristan|romanya|bulgaristan|yunanistan|ukrayna|rusya|gurcistan|azerbaycan|ermenistan|kazakistan|arnavutluk|karadag|bosna hersek|kosova|makedonya|izlanda|israil|abd|meksika|kanada|uruguay|kolombiya|sili|ekvador|paraguay|japonya|guney kore|avustralya|iran|irak|suudi arabistan|katar|fas|senegal|nijerya|misir|cezayir|tunus|gana|kamerun';
 const GENEL_YABANCI_RE = new RegExp('(?<![\\p{L}\\p{N}])(' + GENEL_YABANCI_ULKE + ')' + FA_SUF + '(?![\\p{L}\\p{N}])', 'gu');
-const GENEL_YABANCI_NITELIK_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:' + GENEL_YABANCI_ULKE + ") (?:a )?(?:milli|super lig|super kupa|1 lig|lig|kupa)", 'u');
+const GENEL_YABANCI_NITELIK_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:' + GENEL_YABANCI_ULKE + ") (?:a )?(?:milli|super lig|super kupa|[123] lig|lig|kupa)", 'u');
 function genelYabanciBaglam(baslikKatli, fs){
   const ulkeler = [];
-  String(baslikKatli || '').replace(GENEL_YABANCI_RE, (m, u) => { if (ulkeler.indexOf(u) < 0) ulkeler.push(u); return m; });
+  String(baslikKatli || '').replace(GENEL_YABANCI_RE, (m, u) => { u = GENEL_ULKE_ES[u] || u; if (ulkeler.indexOf(u) < 0) ulkeler.push(u); return m; });
+  const yFutbol = (fs.terimler || []).filter(x => x.kat === 'football' && GENEL_YABANCI_FUTBOL.has(x.t)).map(x => x.t);
   const nitelik = GENEL_YABANCI_NITELIK_RE.test(String(baslikKatli || ''));
   const turkOzel = (fs.terimler || []).some(x => x.kat === 'genel' && !GENEL_BELIRSIZ_TERIM.has(x.t))
-    || /(?<![\p{L}\p{N}])turk/u.test(String(baslikKatli || ''));
-  return { ulkeler, nitelik, turkOzel, yabanci: !turkOzel && (nitelik || ulkeler.length >= 2) };
+    || /(?<![\p{L}\p{N}])turk(?!ce(?!ll))/u.test(String(baslikKatli || ''));   // "Türkçe spiker/dublaj" Türkiye işareti değil; "Turkcell" öyle
+  // yabanci: GÜÇLÜ işaret (yabancı lig/kupa kalıbı ya da iki ülke). yFutbolN: yabancı kulüp/kişi adı sayısı (Türkiye'ye özgü
+  // terim yokken). Yabancı ad varken başlık HİÇBİR ZAMAN "emin Türk futbolu" olmaz (genelGrupSec: sorulur).
+  return { ulkeler, nitelik, turkOzel, yFutbol, yabanci: !turkOzel && (nitelik || ulkeler.length >= 2), yFutbolN: turkOzel ? 0 : yFutbol.length };
 }
 function genelGrupSec(girdi){
   const g = girdi || {};
   const emin = (grup, neden) => ({ grup, emin:true, oneri:grup, neden });
-  const sor = (oneri, neden) => ({ grup:'', emin:false, oneri: genelGrupGecerli(oneri) ? oneri : '', neden });
+  // zayif: öneri içerik işaretinden değil VARSAYILANDAN geliyor (futbol sinyali yok / yalnız Spor kategorisi) —
+  // Radar'da kova ve kanal grubu böyle bir öneriye yenilmez.
+  const sor = (oneri, neden, zayif) => ({ grup:'', emin:false, oneri: genelGrupGecerli(oneri) ? oneri : '', neden, zayif: !!zayif });
   if (!String(g.title || '').trim()) return sor('', ['başlık bilinmiyor (YouTube dışı link ya da API anahtarı yok)']);
   const fs = futbolSinif(g);
   const s = fs.skor || {};
@@ -3615,8 +3850,15 @@ function genelGrupSec(girdi){
   const zayifGrup = tekil(zayif.map(grupOf));
   if (fs.olumsuz) return sor(zayifGrup.length === 1 ? zayifGrup[0] : '', ['futbol dışı sinyal (basketbol/voleybol/oyun ya da YouTube Oyun kategorisi)']);
   const yb = genelYabanciBaglam(faKatla(g.title), fs);
-  const yabanciSor = () => sor('konu', ['yabancı milli takım/lig/kupa (' + yb.ulkeler.join(', ') + '), Türkiye\'ye özgü terim yok — Türk futbolu değil gibi']);
-  if (sk('milli') >= 3 && !fs.kulupKesin) return yb.yabanci ? yabanciSor() : emin('turk', ['milli takım (' + sk('milli') + ')']);
+  const yabanciSor = () => sor('konu', ['yabancı milli takım/lig/kulüp (' + yb.ulkeler.concat(yb.yFutbol).join(', ') + '), Türkiye\'ye özgü terim yok — Türk futbolu değil gibi']);
+  // Türk futbolu puanı yalnız çok anlamlı deyimlerden (ağırlık 1: "2 lig", "milli futbolcu", "küme hattı") geliyorsa zayıftır
+  const zayifGenel = !(fs.terimler || []).some(x => x.kat === 'genel' && x.w >= 2);
+  // Güçlü Türkiye işareti ("Milli Takım", "Süper Lig", "Süper Kupa") + TEK yabancı ad: başlıktan hangisi olduğu anlaşılmaz
+  // ("Mbappe milli takımda tarihe geçti" Fransa; "Milli Takım kadrosu: Real Madrid'li Arda yok" Türkiye). ÖNERİ VERİLMEZ ve
+  // kova/kanal grubu da kendiliğinden uygulanmaz (celiski) — kullanıcı seçer. Zayıf işarette ya da iki adda öneri Transfer-taktik.
+  const celiskiSor = () => Object.assign(sor('', ['Türkiye işareti ile yabancı ad birlikte (' + yb.yFutbol.join(', ') + ') — Türk futbolu mu yabancı mı, başlıktan anlaşılmıyor']), { celiski: true });
+  const yabanciAd = () => (zayifGenel || yb.yFutbolN >= 2) ? yabanciSor() : celiskiSor();
+  if (sk('milli') >= 3 && !fs.kulupKesin) return yb.yabanci ? yabanciSor() : yb.yFutbolN >= 1 ? yabanciAd() : emin('turk', ['milli takım (' + sk('milli') + ')']);
   // Milli takım + kesin kulüp adı ("Milli takımda 4 Galatasaraylı") iki güçlü sinyal çelişiyor:
   // kulüp grubuna kendiliğinden atma, sor (öneri Türk futbolu).
   if (sk('milli') >= 3) return sor('turk', ['milli takım + kulüp adı birlikte (' + zayif.join(', ') + ')']);
@@ -3652,10 +3894,14 @@ function genelGrupSec(girdi){
     return sor(genelGrupMetin([a, b]), ['iki gruptan kulüp (' + guclu.join(' / ') + ') — iki grup önerildi']);
   }
   if (zayif.length) return sor(zayifGrup.length === 1 ? zayifGrup[0] : '', ['yalnız zayıf kulüp işareti (' + zayif.join(', ') + ')']);
-  if (sk('genel') >= 2) return yb.yabanci ? yabanciSor() : emin('turk', ['milli/lig/Anadolu kulübü (' + sk('genel') + ')']);
-  if (sk('genel') > 0) return sor('turk', ['yalnız "Türkiye" geçiyor']);
-  if (fs.futbol > 0 || fs.meta >= 3) return emin('konu', ['kulüp/milli/lig yok — genel futbol']);
-  if (fs.meta > 0) return sor('konu', ['yalnız YouTube Spor kategorisi']);
+  if (sk('genel') >= 2) return yb.yabanci ? yabanciSor() : yb.yFutbolN >= 1 ? yabanciAd() : emin('turk', ['milli/lig/Anadolu kulübü (' + sk('genel') + ')']);
+  if (sk('genel') > 0) return (yb.yabanci || yb.yFutbolN >= 1) ? yabanciSor() : sor('turk', ['yalnız zayıf Türk futbolu işareti']);
+  // Çok anlamlı futbol sözcüğü ("kiralık", "pres", "Barcelona" — GENEL_COK_ANLAMLI) TEK BAŞINA emin saymaz: en az bir
+  // tek anlamlı futbol terimi (maç, transfer, forvet…), iki terim ya da YouTube'un Spor/futbol bilgisi gerekir.
+  const futbolT = (fs.terimler || []).filter(x => x.kat === 'football' && x.w > 0);
+  if (futbolT.some(x => !GENEL_COK_ANLAMLI.has(x.t)) || futbolT.length >= 2 || fs.meta >= 3 || (fs.futbol > 0 && fs.meta > 0)) return emin('konu', ['kulüp/milli/lig yok — genel futbol']);
+  if (fs.futbol > 0) return sor('konu', ['yalnız çok anlamlı futbol sözcüğü'], true);
+  if (fs.meta > 0) return sor('konu', ['yalnız YouTube Spor kategorisi'], true);
   return sor('', ['futbol sinyali yok']);
 }
 window.genelGrupSec = genelGrupSec;
@@ -4874,7 +5120,7 @@ async function sendSingleIc() {
   // (Kilit taklidinde/yeniden kilitte mesaj faf'tan gelir — bu yüzden yalnız kilit açıkken burada durulur.)
   if (direkt && !n8nKilitliMi(base + '/webhook/video-direkt')) return showRes('sv-res', '✕ ' + DIREKT_KAPALI_MESAJ, 'err');
   // ELLE URL KAYNAK KAPISI: ENGEL (yayın hakkı sahibi) kaynak gönderilmez; KULÜP/UYARI elle onay.
-  { const kk = await urlKaynakKapisi(base + mcPath(selCats), [url]);
+  { const kk = await urlKaynakKapisi(base + mcPath(selCats), [url], { lisansSor:true });
     if (!kk.devam || kk.haric.size) return showRes('sv-res', kk.mesaj || 'İşlem vazgeçildi', (kk.engel || kk.bilinmeyen) ? 'err' : 'warn'); }
   // Önceki ÜCRETLİ deneme başarısız bittiyse (klipler OpusClip'te hazır olabilir) açık onay.
   if (!direkt) {
@@ -4984,7 +5230,7 @@ async function sendBulkURLsIc() {
   }
   if (!urls.length) return setEl('bv-st','Gönderilecek yeni video kalmadı');
   // ELLE URL KAYNAK KAPISI (urlKaynakKapisi notu): ENGEL ve kanalı alınamayan URL'ler listeden çıkar, sayısı yazılır.
-  const bvKk = await urlKaynakKapisi(base + mcPath(selCats), urls);
+  const bvKk = await urlKaynakKapisi(base + mcPath(selCats), urls, { lisansSor:true });
   if (!bvKk.devam) return setEl('bv-st', bvKk.mesaj || 'İşlem vazgeçildi');
   if (bvKk.haric.size) { urls = urls.filter(u => !bvKk.haric.has(u)); addLog('warn','webhook','Toplu gönderim: ' + bvKk.mesaj); }
   if (!urls.length) return setEl('bv-st', '✕ Hiçbir URL gönderilmedi — ' + (bvKk.mesaj || 'gönderilecek video kalmadı'));
@@ -5155,12 +5401,11 @@ async function searchYARVideos() {
       10, v => (v.snippet||{}).channelId);
     YAR.gizli = gizli;
     YAR.selected.clear();
-    // Önseçim: ilk 14 gün YOK; sonra yalnız kabul + İZİN kaynak + özet değil (faOtoKategori — ortak kural;
-    // ENGEL'de kat hep '' → yayın hakkı sahibi videosu önseçilmez)
-    YAR.videos.forEach(v => { if (faOtoKategori(yarSinifla(v), (v.snippet||{}).channelId).kat) YAR.selected.add(v.id); });
+    // VİDEO ÖNSEÇİMİ YOK (18 Ara 2026, kullanıcı isteği): hiçbir liste videoyu kendiliğinden işaretlemez.
+    // (24 Kas'taki "14 gün sonra kabul + İZİN önseçilir" kuralı 8 Ara'da devreye girip seçili video getiriyordu.)
     const yhSay = YAR.videos.filter(v => faEngelMi((v.snippet||{}).channelId)).length;
     yarOpenModal(kw, durSec);
-    const gizliMetin = (yhSay ? ' · ⛔ ' + yhSay + ' yayın hakkı sahibi videosu (gösteriliyor, gönderilemez)' : '') + (gizli.red ? ' · ✕ ' + gizli.red + ' futbol dışı gizlendi' : '');
+    const gizliMetin = (yhSay ? ' · ⛔ ' + yhSay + ' yayın hakkı sahibi videosu (gösteriliyor; yalnız "📝 Lisansım var" ile seçilir)' : '') + (gizli.red ? ' · ✕ ' + gizli.red + ' futbol dışı gizlendi' : '');
     showRes('ya-res', (eksikMetin ? '⚠ ' : '✓ ') + `${YAR.videos.length - yhSay} video bulundu` + gizliMetin + ' — modal olarak açıldı' + eksikMetin, eksikMetin ? 'warn' : 'ok');
     addLog(eksikMetin ? 'warn' : 'ok', 'webhook', `YouTube arama "${kw}": ${YAR.videos.length - yhSay} video` + gizliMetin + eksikMetin);
     // Geçmişe küçültülmüş video listesini de ekle (localStorage'a sığsın). ENGEL videoları da girer
@@ -5231,13 +5476,16 @@ function renderYARVideos() {
     const durS = ytkParseDur(v.duration);
     const pubDate = (v.publishedAt||'').slice(0,10);
     const ks = kaynakSinif(v.channelId), yh = ks.sinif === 'ENGEL';
-    const rozet = futbolRozet(v.fs) + kaynakRozet(ks) + faUzunRozet(durS)
+    const lis = yh && sel && faLisansVar(YAR.selected, v.id);   // lisans beyanıyla seçili ENGEL
+    const kilitli = yh && !lis;
+    const rozet = futbolRozet(v.fs) + kaynakRozet(ks) + faUzunRozet(durS) + (lis ? faLisansIsaret() : '')
       + (v.channelId ? '' : '<span class="fa-rz wn" title="Eski geçmiş kaydı: kanal kimliği saklanmamış, kaynak sınıfı (ENGEL/KULÜP) bilinmiyor. Gönderimde kimlik YouTube\'dan tamamlanır; alınamazsa gönderim durur.">❔ kaynak bilinmiyor</span>');
     // KAÇIŞ: başlık, kanal adı ve küçük resim YouTube Data API'den — yani
     // videoyu yükleyen üçüncü tarafın yazdığı metin.
-    // ENGEL: kart görünür, sol üstte yayın hakkı sahibinin adı; kutucuk devre dışı, tıklama seçmez (yarToggle uyarır)
-    return `<div onclick="yarToggle('${jsStr(v.id)}')" style="display:flex;gap:8px;padding:8px;border-bottom:1px solid var(--brd);cursor:${yh?'not-allowed':'pointer'};background:${sel?'rgba(0,229,255,.06)':'transparent'};border-left:3px solid ${sel?'var(--acc)':(yh?'var(--er)':'transparent')};transition:all .15s">
-      <input type="checkbox" style="flex-shrink:0;margin-top:4px;accent-color:var(--acc)" ${sel?'checked':''}${yh?' disabled title="Yayın hakkı sahibi — seçilemez, gönderilemez"':''} onclick="event.stopPropagation();yarToggle('${jsStr(v.id)}')">
+    // ENGEL: kart görünür, sol üstte yayın hakkı sahibinin adı; kutucuk devre dışı, tıklama seçmez (yarToggle uyarır).
+    // "📝 Lisansım var — seç" (faLisansDugme) yalnız bu videoyu seçer; seçiliyken kutucuk etkin (kaldırılabilir).
+    return `<div onclick="yarToggle('${jsStr(v.id)}')" style="display:flex;gap:8px;padding:8px;border-bottom:1px solid var(--brd);cursor:${kilitli?'not-allowed':'pointer'};background:${sel?'rgba(0,229,255,.06)':'transparent'};border-left:3px solid ${sel?'var(--acc)':(yh?'var(--er)':'transparent')};transition:all .15s">
+      <input type="checkbox" style="flex-shrink:0;margin-top:4px;accent-color:var(--acc)" ${sel?'checked':''}${kilitli?' disabled title="Yayın hakkı sahibi — seçilemez (anlaşman varsa: 📝 Lisansım var — seç)"':''} onclick="event.stopPropagation();yarToggle('${jsStr(v.id)}')">
       <div style="position:relative;flex-shrink:0">
         ${faYayinciEtiket(ks, v.channelTitle)}
         ${v.thumb?`<img src="${guvenliUrl(v.thumb)}" style="width:100px;height:60px;object-fit:cover;border-radius:3px">` : '<div style="width:100px;height:60px;background:var(--brd);border-radius:3px;display:flex;align-items:center;justify-content:center;color:var(--mt)">▶</div>'}
@@ -5247,6 +5495,7 @@ function renderYARVideos() {
         <div style="font-size:14px;font-weight:600;color:${sel?'var(--acc)':'#fff'};line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc0(v.title)}</div>
         <div style="font-size:12px;color:var(--mt);margin-top:4px">📺 ${esc0(v.channelTitle||'')} &nbsp;👁 ${ytkFmt(v.viewCount)} &nbsp;👍 ${v.likeCount!=null?ytkFmt(v.likeCount):'–'} &nbsp;💬 ${v.commentCount!=null?ytkFmt(v.commentCount):'–'} &nbsp;📅 ${esc0(pubDate)}</div>
         ${rozet ? `<div class="fa-rozetler">${rozet}</div>` : ''}
+        ${kilitli ? `<div style="margin-top:5px">${faLisansDugme('yar', v.id, faYhAd(ks, v.channelTitle))}</div>` : ''}
       </div>
       <a href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="align-self:center;color:var(--acc);font-size:12px;padding:4px 8px;border:1px solid var(--acc);border-radius:3px;text-decoration:none;flex-shrink:0">↗ Aç</a>
     </div>`;
@@ -5259,7 +5508,7 @@ function yarOpenModal(kw, durSec) {
   const s = document.getElementById('ya-modal-sub');
   if (t) t.textContent = kw ? '"' + kw + '" için sonuçlar' : 'Arama Sonuçları';
   const yh = YAR.videos.filter(raw => faEngelMi(yarNormalizeVideo(raw).channelId)).length;
-  if (s) s.textContent = `${YAR.videos.length - yh} video${yh ? ' + ⛔ ' + yh + ' yayın hakkı sahibi (seçilemez)' : ''} · ${durSec ? Math.round(durSec/60)+'dk+' : 'tüm süreler'} · izlenmeye göre sıralı`;
+  if (s) s.textContent = `${YAR.videos.length - yh} video${yh ? ' + ⛔ ' + yh + ' yayın hakkı sahibi (yalnız lisansla seçilir)' : ''} · ${durSec ? Math.round(durSec/60)+'dk+' : 'tüm süreler'} · izlenmeye göre sıralı`;
   const m = document.getElementById('ya-modal');
   if (m) m.style.display = 'block';
   renderYARVideos();
@@ -5282,7 +5531,8 @@ function yarOpenHistory(idx) {
   yarOpenModal(h.kw + ' (geçmiş)', h.durSec);
 }
 
-// Yayın hakkı sahibi (ENGEL) videosu SEÇİLEMEZ: seçim eklenmez, uyarı verilir (seçimden çıkarmak serbest)
+// Yayın hakkı sahibi (ENGEL) videosu SEÇİLEMEZ: seçim eklenmez, uyarı verilir (seçimden çıkarmak serbest;
+// lisans beyanı da bir sonraki çizimde düşer). Seçmenin tek yolu kartın "📝 Lisansım var — seç" düğmesi.
 function yarToggle(id) {
   if (YAR.selected.has(id)) YAR.selected.delete(id);
   else {
@@ -5339,11 +5589,14 @@ async function yarSendSelectedIc() {
     const bilinmeyen = sel.map(yarNormalizeVideo).filter(v => !v.channelId);
     if (bilinmeyen.length) return showRes('ya-res', '⛔ ' + bilinmeyen.length + ' videonun kaynak kanalı bilinmiyor (eski geçmiş kaydı; kanal kimliği alınamadı) — kaynak sınıfı (ENGEL) denetlenemediği için gönderim durduruldu. Aynı aramayı yeniden yap.', 'err');
   }
-  // GÖNDERİM KAPISI: ENGEL sert durur; KULÜP/UYARI elle onay
-  const kapi = await kaynakKapisi(sel.map(raw => { const v = yarNormalizeVideo(raw); return { id: v.id, ad: v.title || v.id, channelId: v.channelId }; }));
+  // GÖNDERİM KAPISI: ENGEL → video başına lisans penceresi (işaretsiz çıkar, Vazgeç'te hiçbir şey gitmez);
+  // KULÜP/UYARI elle onay
+  const kapi = await kaynakKapisi(sel.map(raw => { const v = yarNormalizeVideo(raw); return { id: v.id, ad: v.title || v.id, channelId: v.channelId,
+    kanal: v.channelTitle || '', beyan: faLisansVar(YAR.selected, v.id) }; }), { lisansSor: true });
   if (!kapi.devam) return showRes('ya-res', kapi.mesaj, kapi.engel ? 'err' : 'warn');
   if (kapi.haric.size) sel = sel.filter(raw => !kapi.haric.has(yarNormalizeVideo(raw).id));
-  if (!sel.length) return showRes('ya-res', 'Gönderilecek video kalmadı', 'warn');
+  if (!sel.length) return showRes('ya-res', 'Gönderilecek video kalmadı' + (kapi.mesaj ? ' — ' + kapi.mesaj : ''), kapi.engel ? 'err' : 'warn');
+  const yaKapiNot = kapi.mesaj, yaEngel = kapi.engel || 0;
   // Seçili kategori çipi ile sınıflandırıcının önerisi AYRIŞIYORSA gönderim öncesi uyar
   const ayrisan = sel.map(yarNormalizeVideo).filter(v => v.fs && v.fs.karar !== 'red' && v.fs.kategori && cats.indexOf(v.fs.kategori) < 0);
   if (ayrisan.length) {
@@ -5416,8 +5669,9 @@ async function yarSendSelectedIc() {
   const yaGd = genelGrupDagilim(yaGrup, yaGiden);
   if (yaGd) par.push('genel grupları: ' + yaGd);
   if (yaAtlanan) par.push(yaAtlanan + ' video gönderilmedi (genel grubu: "gönderme")');
-  showRes('ya-res', (hata && !sent ? '✕ ' : (hata||belirsiz ? '⚠ ' : '✓ ')) + (par.join(' · ') || 'gönderilecek bir şey yoktu') + ' ['+cats.join(',')+']',
-    hata && !sent ? 'err' : (hata||belirsiz ? 'warn' : 'ok'));
+  if (yaKapiNot) par.push(yaKapiNot);
+  showRes('ya-res', (hata && !sent ? '✕ ' : (hata||belirsiz||yaEngel ? '⚠ ' : '✓ ')) + (par.join(' · ') || 'gönderilecek bir şey yoktu') + ' ['+cats.join(',')+']',
+    hata && !sent ? 'err' : (hata||belirsiz||yaEngel ? 'warn' : 'ok'));
   addLog(hata||belirsiz ? 'warn' : 'ok', 'webhook', `YouTube arama: ${sent} gönderildi, ${belirsiz} teyitsiz, ${hata} hata [${cats.join(',')}]`);
 }
 
@@ -5858,7 +6112,8 @@ async function sendDriveURLsIc() {
   const base=getN8N();
   if(!base)return showRes('dr-res','n8n URL girin','warn');
   // ELLE URL KAYNAK KAPISI (urlKaynakKapisi notu): ENGEL ve kanalı alınamayan satırlar çıkar, sayısı yazılır.
-  const drKk = await urlKaynakKapisi(base + mcPath(newU[0].kats), newU.map(r => r.url));
+  const drKk = await urlKaynakKapisi(base + mcPath(newU[0].kats), newU.map(r => r.url), { lisansSor:true });
+  if (drKk.engel || drKk.iptal) drKk.mesaj += ' · Bu satırlar tabloda duruyor: n8n\'in saatlik Drive turu yayın hakkını denetlemeden alabilir — istemiyorsan İşlendi sütununa ATLANDI yaz';
   if (!drKk.devam) return showRes('dr-res', drKk.mesaj || 'İşlem vazgeçildi', 'warn');
   if (drKk.haric.size) {
     for (let i = newU.length - 1; i >= 0; i--) if (drKk.haric.has(newU[i].url)) newU.splice(i, 1);
@@ -11566,7 +11821,7 @@ async function hamKaynakKos(neden){
 }
 // faOnayModal tek kaplıdır: açık bir onay (ör. gönderim kapısı) varken açılsaydı onu sessizce askıda bırakırdı.
 async function hamOnay(o){
-  if (document.getElementById('fa-onay-modal')) return 'mesgul';
+  if (document.getElementById('fa-onay-modal') || document.getElementById('fa-lisans-modal')) return 'mesgul';
   const soz = faOnayModal(o), div = document.getElementById('fa-onay-modal');
   if (!div) return soz;
   return Promise.race([soz, new Promise(r => { const z = setInterval(() => { if (!div.isConnected){ clearInterval(z); r('cancel'); } }, 400); })]);
@@ -17248,6 +17503,187 @@ function initYTKanal() {
   try { kaynakListeCiz(); } catch(e) { console.warn('[YTK] kaynak listesi:', e.message); }
 }
 
+// ── KAYNAK GRUBU (18 Ara 2026) ────────────────────────────────────────
+// Türk futbolu (🟢) ve Transfer-taktik (🔵) gruplarının kaynak kanalları. Alan: op_kaynak_liste[cid].grup =
+// 'turk' | 'konu' | 'turk,konu' (yalnız bu ikisi; kulüp grupları içerikten belli olur). Ne işe yarar:
+//  · Kaynak Akışı bu kanalda 72 saat yerine 14 güne bakar (haftada 1-2 video yükleyen kanal pencereye girsin),
+//  · sınıflandırıcının 'red' dediği kulüpsüz futbol videosu bu kanalda GİZLENMEZ (rdRed),
+//  · kartta ve gönderimde grup önerisi olur (rdGrupBilgi / rdHazirGrup).
+// Sınıfı DEĞİŞTİRMEZ; Ham Worker'a ve n8n'e gitmez (hamKaynakGovde yalnız sinif/ad/tarih alanlarını kurar).
+const KAYNAK_GRUPLAR = ['turk','konu'];
+function kaynakGrupTemiz(g){ const l = genelGrupListe(g).filter(x => KAYNAK_GRUPLAR.indexOf(x) >= 0); return l.join(','); }
+function kaynakGrupHam(cid){ const op = kaynakListeOku()[String(cid || '').trim()]; return op ? kaynakGrupTemiz(op.grup) : ''; }
+// ETKİN grup: yalnız kanal bugün İZİN ise (KULÜP/UYARI/ENGEL yapılan kanalın grubu saklanır ama kullanılmaz)
+function kaynakGrup(cid){ const g = kaynakGrupHam(cid); return g && kaynakSinif(cid).sinif === 'IZIN' ? g : ''; }
+function kaynakGrupYaz(cid, grup){
+  const g = kaynakGrupTemiz(grup), eski = kaynakListeOku()[cid], gom = kaynakGomuluSatir(cid, faBugun());
+  if (!eski && !gom) return false;                       // listede olmayan kanala yazılmaz
+  const yeni = Object.assign({}, eski || { ad: gom.ad }, { t: Date.now() });
+  if (g) yeni.grup = g; else delete yeni.grup;
+  // Sınıfı ve grubu olmayan operatör kaydı gereksizdir → silinir (gömülü satır geçerli olur)
+  return kaynakListeYaz(cid, (yeni.sinif || yeni.grup) ? yeni : null);
+}
+function kaynakGrupSecenek(deger){
+  return [['','— grup —'],['turk','🟢 Türk fut.'],['konu','🔵 Transfer-t.'],['turk,konu','🟢+🔵']]
+    .map(([v, ad]) => '<option value="' + v + '"' + (v === deger ? ' selected' : '') + '>' + ad + '</option>').join('');
+}
+window.kaynakGrup = kaynakGrup; window.kaynakGrupYaz = kaynakGrupYaz;
+
+// ── TOPLU KANAL EKLEME (18 Ara 2026) ──────────────────────────────────
+// Yapıştırılan satırlar YouTube Data API ile ÖLÇÜLÜR (ad, abone, son 30 günde uzun video, ortanca süre, grup
+// dağılımı), operatör İŞARETLER, sonra eklenir. Kendiliğinden işaretli kutu YOK. Arama kovası kullanılmaz:
+//   handle başına 1 channels.list (forHandle TEK handle alır) + UC kimlikleri 50'lik partide 1 + kanal başına
+//   1 playlistItems + 50 videoda 1 videos.list  (30 kanal ≈ 35–95 birim / günlük 10.000).
+// Satır: "UC… | konu | ad", "@handle | turk" ya da kanal bağlantısı. Grup yazılmazsa içerikten önerilir.
+const KL_TOPLU = { satir: [], suruyor: false };
+const KL_TOPLU_TAVAN = 60;
+function klTopluAyikla(metin){
+  const out = [], gor = new Set();
+  String(metin || '').split(/\r?\n/).forEach(ham => {
+    const s = ham.trim(); if (!s || s[0] === '#') return;
+    const cid = (s.match(/(?:^|[^\w-])(UC[\w-]{22})(?![\w-])/) || [])[1] || '';
+    let handle = cid ? '' : ((s.match(/@([^\s\/|,;?#&<>"']{2,60})/) || [])[1] || '');
+    if (handle) { try { handle = decodeURIComponent(handle); } catch(e){} }
+    const anahtar = cid || handle.toLowerCase();
+    if (!anahtar) { out.push({ ham: s.slice(0, 80), hata: 'kanal kimliği (UC…) ya da @handle bulunamadı' }); return; }
+    if (gor.has(anahtar)) return; gor.add(anahtar);
+    // Grup alanı: '|' ile ayrılmış, YALNIZ grup sözcüklerinden oluşan ilk bölüm ("| turk konu |"). Kanal adı bölümü
+    // ("Transfer Merkezi", "Türk Futbolu Masası") grup sayılmaz.
+    const GS = ['turk','futbolu','konu','transfer','taktik','ikisi','ve'], g = [];
+    const alan = s.split('|').slice(1).map(b => faKatla(b.replace(/🟢/gu, ' turk ').replace(/🔵/gu, ' konu ')).split(' ').filter(Boolean)).find(b => b.length && b.every(w => GS.indexOf(w) >= 0)) || [];
+    if (alan.includes('turk') || alan.includes('ikisi')) g.push('turk');
+    if (alan.includes('konu') || alan.includes('transfer') || alan.includes('taktik') || alan.includes('ikisi')) g.push('konu');
+    out.push({ ham: s.slice(0, 80), cid, handle, grup: g.join(',') });
+  });
+  return out;
+}
+async function klTopluOlc(){
+  if (KL_TOPLU.suruyor) return;
+  const key = ytkApiKey();
+  if (!key) return showRes('kl-toplu-res', 'YouTube API Key gerekli (Ayarlar)', 'err');
+  const hepsi = klTopluAyikla((document.getElementById('kl-toplu-metin') || {}).value);
+  const liste = hepsi.slice(0, KL_TOPLU_TAVAN);
+  if (!liste.length) return showRes('kl-toplu-res', 'Kanal yapıştır: her satıra bir UC… kimliği, @handle ya da kanal bağlantısı', 'warn');
+  KL_TOPLU.suruyor = true; KL_TOPLU.satir = []; klTopluCiz();   // eski tablo kalkar: indeksleri yeni listeyi göstermesin
+  const btn = document.getElementById('kl-toplu-olc'); if (btn) btn.disabled = true;
+  const YT = 'https://www.googleapis.com/youtube/v3/', P = 'part=snippet,statistics,contentDetails&maxResults=50';
+  let birim = 0, durdu = '';
+  const kota = e => /kota doldu/i.test(String((e && e.message) || ''));
+  const yaz = (x, c) => { const sn = c.snippet || {}, st = c.statistics || {};
+    x.cid = c.id; x.ad = String(sn.title || '').slice(0, 80); x.handleGercek = String(sn.customUrl || ''); x.abone = st.hiddenSubscriberCount ? null : (parseInt(st.subscriberCount) || 0);
+    x.uploads = ((c.contentDetails || {}).relatedPlaylists || {}).uploads || ''; };
+  const ilerle = m => showRes('kl-toplu-res', '⏳ ' + m + ' · ' + birim + ' birim (arama 0)', 'info');
+  try {
+    // 1) kimlikler 50'lik partide, handle'lar tek tek
+    const idli = liste.filter(x => x.cid);
+    for (let a = 0; a < idli.length && !durdu; a += 50) {
+      const p = idli.slice(a, a + 50); ilerle('kanallar okunuyor'); birim++;
+      try { const r = await ytkFetch(YT + 'channels?' + P + '&id=' + p.map(x => x.cid).join(',') + '&key=' + key);
+        const m = {}; (r.items || []).forEach(c => { m[c.id] = c; }); p.forEach(x => { if (m[x.cid]) yaz(x, m[x.cid]); else x.hata = 'kanal bulunamadı'; });
+      } catch(e){ p.forEach(x => { x.hata = e.message; }); if (kota(e)) durdu = e.message; }
+    }
+    for (const x of liste) {
+      if (durdu) break; if (!x.handle || x.cid) continue;
+      ilerle('@' + x.handle); birim++;
+      try { const r = await ytkFetch(YT + 'channels?' + P + '&forHandle=' + encodeURIComponent('@' + x.handle) + '&key=' + key);
+        const c = (r.items || [])[0]; if (c && KL_KIMLIK_RE.test(String(c.id || ''))) yaz(x, c); else x.hata = 'bu handle ile kanal bulunamadı';
+      } catch(e){ x.hata = e.message; if (kota(e)) durdu = e.message; }
+    }
+    // Aynı kanal hem kimlik hem handle ile yazılmış olabilir
+    const gor = new Set(); liste.forEach(x => { if (!x.cid || x.hata) return; if (gor.has(x.cid)) x.hata = 'listede iki kez'; gor.add(x.cid); });
+    // 2) son 30 gün: yükleme listesi + video ayrıntısı
+    const esik = Date.now() - 30 * 864e5; let n = 0;
+    for (const x of liste) {
+      if (durdu) break; n++; if (x.hata || !x.uploads) continue;
+      ilerle(n + '/' + liste.length + ' — ' + (x.ad || x.cid));
+      try { birim++;
+        const r = await ytkFetch(YT + 'playlistItems?part=contentDetails&maxResults=50&playlistId=' + encodeURIComponent(x.uploads) + '&key=' + key);
+        const tum = (r.items || []).map(i => ({ id: (i.contentDetails || {}).videoId, t: Date.parse((i.contentDetails || {}).videoPublishedAt || '') })).filter(v => v.id && v.t);
+        x.son = tum.reduce((m, v) => Math.max(m, v.t), 0);
+        const yeni = tum.filter(v => v.t >= esik); x.yukleme = yeni.length; x.tasti = yeni.length >= 50;
+        const det = [];
+        if (yeni.length) { birim++; const d = await ytkFetch(YT + 'videos?part=snippet,contentDetails,topicDetails&id=' + yeni.map(v => v.id).join(',') + '&key=' + key); (d.items || []).forEach(v => det.push(v)); }
+        const uz = det.filter(v => { const s = ytSureSn((v.contentDetails || {}).duration); return s >= KA_SURE_MIN && s <= KA_SURE_MAX; });
+        const sure = uz.map(v => ytSureSn(v.contentDetails.duration)).sort((a, b) => a - b);
+        x.uzun = uz.length; x.ortanca = sure.length ? sure[Math.floor(sure.length / 2)] : 0;
+        x.tr = uz.filter(rdTurkceMi).length; x.gd = {}; x.red = 0; x.ozet = 0;
+        uz.forEach(v => { const sn = v.snippet || {}, g = { title: sn.title || '', desc: String(sn.description || '').slice(0, 400), tags: (sn.tags || []).slice(0, 20), catId: sn.categoryId || '',
+            topics: ((v.topicDetails || {}).topicCategories || []).map(t => String(t).split('/').pop().replace(/_/g, ' ')), channelId: x.cid };
+          const fs = futbolSinif(g); if (fs.karar === 'red') x.red++; if (fs.bayrak.ozet) x.ozet++;
+          const q = genelGrupSec(g), k = q.emin ? q.grup : '?'; x.gd[k] = (x.gd[k] || 0) + 1; });
+      } catch(e){ x.olcumHata = e.message; if (kota(e)) durdu = e.message; }
+    }
+    // Kota yarıda kestiyse okunmayan satır "ölçüldü" sayılmaz ve işaretlenemez
+    if (durdu) liste.forEach(x => { if (!x.hata && (!x.cid || x.uzun == null) && (!x.olcumHata || kota({ message: x.olcumHata }))) x.hata = 'ölçülmedi (kota doldu)'; });
+    // Yazılmamışsa: listedeki kanalın KAYITLI grubu korunur (boş seçimle ezilmesin), yoksa içerikten önerilir
+    liste.forEach(x => { if (!x.grup && x.cid) { const m = kaynakGrupHam(x.cid); if (m) { x.grup = m; x.kayitliGrup = true; } } });
+    liste.forEach(x => { if (!x.grup) { const t = (x.gd || {}).turk || 0, k = (x.gd || {}).konu || 0; x.grup = !t && !k ? '' : t >= 2 * k ? 'turk' : k >= 2 * t ? 'konu' : 'turk,konu'; x.oneriGrup = true; } });
+    const okunan = liste.filter(x => !x.hata).length;
+    showRes('kl-toplu-res', (durdu ? '⚠ ' + durdu + ' — o ana kadar ölçülenler aşağıda · ' : '✓ ') + okunan + '/' + liste.length + ' kanal ölçüldü · ' + birim + ' birim (arama 0)'
+      + (hepsi.length > liste.length ? ' · ⚠ ilk ' + KL_TOPLU_TAVAN + ' satır alındı, ' + (hepsi.length - liste.length) + ' satır alınmadı' : '') + ' — eklemek istediklerini işaretle', durdu || hepsi.length > liste.length ? 'warn' : 'ok');
+  } finally { KL_TOPLU.satir = liste; KL_TOPLU.suruyor = false; if (btn) btn.disabled = false; klTopluCiz(); }
+}
+// Bir satırın uyarıları (eklemeyi ENGELLEMEZ; karar operatörün) ve engelleri (kutu kapalı)
+function klTopluDurum(x){
+  if (x.hata) return { engel: x.hata, uyari: [] };
+  const g = kaynakGomuluSatir(x.cid, faBugun()), ks = kaynakSinif(x.cid), u = [];
+  if (g && g.sinif === 'ENGEL') return { engel: 'yayın hakkı sahibi (ENGEL) — eklenemez', uyari: [] };
+  if (ks.sinif === 'ENGEL' || ks.sinif === 'KULUP' || ks.sinif === 'UYARI') return { engel: 'listede ' + FA_KS_ROZET[ks.sinif].ad + ' — toplu ekleme sınıfı değiştirmez; istiyorsan önce yukarıdaki listeden İZİN yap', uyari: [] };
+  if (ks.sinif === 'IZIN') u.push('zaten İZİN listesinde — eklersen yalnız grubu yazılır');
+  if (x.olcumHata) u.push('videoları okunamadı: ' + x.olcumHata);
+  else if (!x.uzun) u.push('son 30 günde 10 dk – 3 saat arası video yok');
+  else {
+    if (x.tr < 0.8 * x.uzun) u.push('Türkçe görünen ' + x.tr + '/' + x.uzun);
+    if (x.red > 0.5 * x.uzun) u.push('videoların ' + x.red + '/' + x.uzun + '’i futbol dışı görünüyor — doğru kanal mı?');
+    if (x.ozet > 0.3 * x.uzun) u.push('başlıkların ' + x.ozet + '/' + x.uzun + '’i özet/goller — maç görüntüsü olabilir');
+  }
+  return { engel: '', uyari: u };
+}
+function klTopluCiz(){
+  const el = document.getElementById('kl-toplu-tablo'); if (!el) return;
+  const l = KL_TOPLU.satir;
+  if (!l.length) { el.innerHTML = ''; return; }
+  const gm = x => GENEL_GRUP_SIRA.concat(['?']).filter(k => (x.gd || {})[k]).map(k => (k === '?' ? '?' : GENEL_GRUPLAR[k].simge) + (x.gd[k])).join(' ') || '—';
+  el.innerHTML = '<div style="display:flex;gap:8px;align-items:center;margin:8px 0 4px;flex-wrap:wrap"><button class="btn bg bsm" type="button" data-klt="sec">Uyarısız olanları işaretle</button>'
+    + '<button class="btn bp bsm" type="button" data-klt="ekle">＋ İşaretlileri İZİN listesine ekle</button></div>'
+    + '<div style="overflow-x:auto"><table style="width:100%;font-size:12px;border-collapse:collapse"><thead><tr style="color:var(--mt);text-align:left"><th></th><th>Kanal</th><th>Abone</th><th>30 gün uzun</th><th>Ortanca</th><th>Son video</th><th>İçerik</th><th>Grup</th></tr></thead><tbody>'
+    + l.map((x, i) => { const d = klTopluDurum(x);
+        return '<tr style="border-top:1px solid var(--brd);vertical-align:top"><td style="padding:5px 4px"><input type="checkbox" class="klt-cb" data-i="' + i + '"' + (d.engel ? ' disabled' : '') + '></td>'
+          + '<td style="padding:5px 4px;min-width:150px">' + (x.cid ? '<a href="https://www.youtube.com/channel/' + encodeURIComponent(x.cid) + '" target="_blank" rel="noopener" style="color:var(--tx)">' + esc0(x.ad || x.cid) + '</a>' : esc0(x.ham))
+          + (x.handleGercek ? ' <span style="color:var(--mt)">' + esc0(x.handleGercek) + '</span>' : '')
+          + (d.engel ? '<div style="color:var(--er);font-size:11px">⛔ ' + esc0(d.engel) + '</div>' : '') + d.uyari.map(u => '<div style="color:var(--wn);font-size:11px">⚠ ' + esc0(u) + '</div>').join('') + '</td>'
+          + '<td style="padding:5px 4px">' + (x.abone == null ? '—' : ytkFmt(x.abone)) + '</td><td style="padding:5px 4px">' + (x.uzun == null ? '—' : x.uzun + (x.tasti ? '+' : '') + ' / ' + x.yukleme) + '</td>'
+          + '<td style="padding:5px 4px">' + (x.ortanca ? ytkDurFmt(x.ortanca) : '—') + '</td><td style="padding:5px 4px;white-space:nowrap">' + (x.son ? esc0(new Date(x.son).toLocaleDateString('tr', { day: '2-digit', month: 'short' })) : '—') + '</td>'
+          + '<td style="padding:5px 4px;white-space:nowrap" title="Son 30 günün uzun videoları içerik kuralına göre hangi gruba gidiyor (? = emin değil)">' + esc0(gm(x)) + '</td>'
+          + '<td style="padding:5px 4px"><select class="klt-grup" data-i="' + i + '" style="width:118px;margin:0;font-size:11px;padding:2px 4px"' + (d.engel ? ' disabled' : '') + '>' + kaynakGrupSecenek(kaynakGrupTemiz(x.grup)) + '</select></td></tr>'; }).join('')
+    + '</tbody></table></div>';
+  el.querySelectorAll('.klt-grup').forEach(s => s.addEventListener('change', () => { l[+s.dataset.i].grup = s.value; }));
+  el.querySelector('[data-klt="sec"]').addEventListener('click', () => el.querySelectorAll('.klt-cb').forEach(c => { c.checked = !c.disabled && !klTopluDurum(l[+c.dataset.i]).uyari.length; }));
+  el.querySelector('[data-klt="ekle"]').addEventListener('click', klTopluEkle);
+}
+function klTopluEkle(){
+  if (KL_TOPLU.suruyor) return showRes('kl-toplu-res', 'Ölçüm sürüyor — bitince işaretleyip ekle', 'warn');
+  const el = document.getElementById('kl-toplu-tablo'), sec = el ? [...el.querySelectorAll('.klt-cb')].filter(c => c.checked && !c.disabled).map(c => KL_TOPLU.satir[+c.dataset.i]) : [];
+  if (!sec.length) return showRes('kl-toplu-res', 'Önce eklenecek kanalları işaretle', 'warn');
+  const up = {}; let n = 0, yalnizGrup = 0, hata = 0;
+  sec.forEach(x => {
+    if (klTopluDurum(x).engel) return;
+    const ks = kaynakSinif(x.cid), grup = kaynakGrupTemiz(x.grup);
+    // Sınıfı zaten olan kanal (KULÜP/UYARI/ENGEL/İZİN): sınıfa DOKUNULMAZ, yalnız grup yazılır
+    if (!KL_KIMLIK_RE.test(String(x.cid || ''))) { hata++; return; }   // çözülmemiş handle / ölçülmemiş satır yazılmaz
+    const ok = ks.sinif ? kaynakGrupYaz(x.cid, grup)
+      : kaynakListeYaz(x.cid, Object.assign({ sinif: 'IZIN', ad: x.ad || '', neden: 'operatör: İZİN (toplu ölçüm ' + faBugun() + ')', t: Date.now() }, grup ? { grup } : {}));
+    if (!ok) { hata++; return; }
+    if (ks.sinif) yalnizGrup++; else n++;
+    if (x.uploads) up[x.cid] = x.uploads;
+  });
+  if (Object.keys(up).length) kaynakUploadsYaz(up);
+  addLog(hata ? 'warn' : 'ok', 'sistem', 'Kaynak listesi (toplu): ' + n + ' kanal İZİN olarak eklendi' + (yalnizGrup ? ', ' + yalnizGrup + ' kanalın grubu yazıldı' : '') + (hata ? ', ' + hata + ' yazılamadı' : ''));
+  showRes('kl-toplu-res', (hata ? '⚠ ' : '✓ ') + n + ' kanal eklendi' + (yalnizGrup ? ' · ' + yalnizGrup + ' listedeki kanalın grubu yazıldı' : '') + (hata ? ' · ' + hata + ' yazılamadı (tarayıcı depolaması)' : '') + ' — Trend Radar → ⚽ Kaynak Akışını Getir', hata ? 'warn' : 'ok');
+  kaynakListeCiz(); kaynakListeYenidenCiz(); klTopluCiz();
+}
+window.klTopluOlc = klTopluOlc;
+
 // ── KAYNAK LİSTESİ yönetimi (YT Kanal sayfası) ─────────────────────────
 // Liste: gömülü KAYNAK_SINIF + op_kaynak_liste (operatör). Her yazım oku-birleştir-yaz.
 const KL_KIMLIK_RE = /^UC[\w-]{22}$/;
@@ -17264,6 +17700,7 @@ function kaynakListeCiz(){
       ? '<span style="font-size:10.5px;color:var(--mt)" title="Gömülü ENGEL (yayın hakkı sahibi) — değiştirilemez">🔒 gömülü</span>'
       : '<select class="kl-sinif-sec" data-cid="' + esc0(k.cid) + '" style="width:92px;margin:0;font-size:11px;padding:2px 4px">'
         + (k.sinif ? '' : '<option value="" selected>— yok —</option>') + secenek + '</select>'
+        + ((k.sinif === 'IZIN' || k.grup) ? '<select class="kl-grup-sec" data-cid="' + esc0(k.cid) + '" title="' + (k.sinif === 'IZIN' ? 'Genel grubu: Kaynak Akışı bu kanalda 14 güne bakar, kulüpsüz futbol videosunu gizlemez' : 'Grup yalnız İZİN kanalında etkilidir — bu kanalda şu an kullanılmıyor') + '" style="width:104px;margin:0;font-size:11px;padding:2px 4px">' + kaynakGrupSecenek(k.grup) + '</select>' : '')
         + (k.sinif ? '<button class="btn bg bsm kl-cikar" data-cid="' + esc0(k.cid) + '" title="Listeden çıkar" style="padding:2px 7px;font-size:11px">✕</button>' : '');
     return '<div style="display:flex;gap:6px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--brd);font-size:12px">'
       + '<span style="width:74px;flex-shrink:0">' + (k.sinif ? kaynakRozet({ sinif:k.sinif, ad:k.ad, neden:k.neden }) : '<span class="fa-rz" title="Listeden çıkarıldı">—</span>') + '</span>'
@@ -17273,6 +17710,9 @@ function kaynakListeCiz(){
       + islem + '</div>';
   }).join('') || '<div style="color:var(--mt);font-size:12px;text-align:center;padding:12px">Liste boş</div>';
   el.querySelectorAll('.kl-sinif-sec').forEach(s => s.addEventListener('change', () => kaynakListeSinifDegistir(s.dataset.cid, s.value)));
+  el.querySelectorAll('.kl-grup-sec').forEach(s => s.addEventListener('change', () => {
+    if (!kaynakGrupYaz(s.dataset.cid, s.value)) return showRes('kl-res', 'Kaydedilemedi (tarayıcı depolaması)', 'err');
+    showRes('kl-res', '✓ grup → ' + (genelGrupAd(s.value) || 'yok'), 'ok'); kaynakListeCiz(); kaynakListeYenidenCiz(); }));
   el.querySelectorAll('.kl-cikar').forEach(b => b.addEventListener('click', () => kaynakListeCikar(b.dataset.cid)));
 }
 // Kanal satırındaki "＋ Kaynak listesi" → formu doldur (sınıfı operatör seçer, Ekle'ye basar)
@@ -17294,7 +17734,8 @@ function kaynakListeEkle(){
   if (KAYNAK_SINIFLAR.indexOf(sinif) < 0) return showRes('kl-res', 'Sınıf seçin', 'err');
   const g = kaynakGomuluSatir(cid, faBugun());
   if (g && g.sinif === 'ENGEL') return showRes('kl-res', 'Bu kanal gömülü ENGEL (yayın hakkı sahibi: ' + g.ad + ') — değiştirilemez', 'err');
-  if (!kaynakListeYaz(cid, { sinif, ad: ad || (g && g.ad) || '', neden: 'operatör: ' + FA_KS_ROZET[sinif].ad, t: Date.now() }))
+  const ekGrup = kaynakGrupHam(cid);   // sınıf yeniden yazılırken kanalın grubu kaybolmasın
+  if (!kaynakListeYaz(cid, Object.assign({ sinif, ad: ad || (g && g.ad) || '', neden: 'operatör: ' + FA_KS_ROZET[sinif].ad, t: Date.now() }, ekGrup ? { grup: ekGrup } : {})))
     return showRes('kl-res', 'Kaydedilemedi (tarayıcı depolaması)', 'err');
   addLog('info', 'sistem', 'Kaynak listesi: ' + cid + ' → ' + sinif + (ad ? ' (' + ad + ')' : ''));
   showRes('kl-res', '✓ ' + (ad || cid) + ' → ' + FA_KS_ROZET[sinif].ad, 'ok');
@@ -17307,8 +17748,9 @@ function kaynakListeSinifDegistir(cid, sinif){
   if (g && g.sinif === 'ENGEL') return showRes('kl-res', 'Gömülü ENGEL değiştirilemez', 'err');
   const eski = kaynakListeOku()[cid] || {};
   // Gömülü sınıfa geri dönülüyorsa operatör kaydı silinir (gömülü satır geçerli olur)
-  if (g && g.sinif === sinif) kaynakListeYaz(cid, null);
-  else kaynakListeYaz(cid, { sinif, ad: eski.ad || (g && g.ad) || '', neden: 'operatör: ' + FA_KS_ROZET[sinif].ad, t: Date.now() });
+  const dgGrup = kaynakGrupTemiz(eski.grup);
+  if (g && g.sinif === sinif) kaynakListeYaz(cid, dgGrup ? { ad: g.ad, grup: dgGrup, t: Date.now() } : null);
+  else kaynakListeYaz(cid, Object.assign({ sinif, ad: eski.ad || (g && g.ad) || '', neden: 'operatör: ' + FA_KS_ROZET[sinif].ad, t: Date.now() }, dgGrup ? { grup: dgGrup } : {}));
   addLog('info', 'sistem', 'Kaynak listesi: ' + cid + ' sınıfı → ' + sinif);
   showRes('kl-res', '✓ sınıf → ' + FA_KS_ROZET[sinif].ad, 'ok');
   kaynakListeCiz(); kaynakListeYenidenCiz();
@@ -17324,7 +17766,18 @@ function kaynakListeCikar(cid){
   kaynakListeCiz(); kaynakListeYenidenCiz();
 }
 // Sınıf değişince açık listelerdeki rozetler tazelensin
+// Toplu tablo: listede sınıf/grup değişince satırın "kapalı" durumu güncellenir; kullanıcının işaretleri korunur
+function klTopluYenile(){
+  const el = document.getElementById('kl-toplu-tablo');
+  if (!el || KL_TOPLU.suruyor || !KL_TOPLU.satir.length) return;
+  const isaret = new Set([...el.querySelectorAll('.klt-cb')].filter(c => c.checked).map(c => +c.dataset.i));
+  klTopluCiz();
+  el.querySelectorAll('.klt-cb').forEach(c => { c.checked = !c.disabled && isaret.has(+c.dataset.i); });
+}
+// Kaynak Akışı "kesik" uyarısının penceresi: grupsuz kanal 72 saat, grup kanalı 14 gün
+function kaKesikPencere(say){ const g = (say && say.kesikGrup) || 0; return !g ? '72 saatin' : g >= say.kesik ? '14 günün' : 'pencerenin (72 saat; grup kanalında 14 gün)'; }
 function kaynakListeYenidenCiz(){
+  try { klTopluYenile(); } catch(e){}
   try { if (YTK.channels && YTK.channels.length) renderYTKChannels(); } catch(e){}
   try { if (YTK.videos && YTK.videos.length) renderYTKVideos(); } catch(e){}
   try { if (typeof RD !== 'undefined') { if (RD.data) renderRadar(); if (RD.kat) rdRenderKat(); rdRenderKaynak(); } } catch(e){}
@@ -17758,7 +18211,9 @@ function ytvOpenModal(vid) {
       ${tags.length ? `<div style="margin-bottom:12px"><div style="font-size:12px;color:var(--mt);margin-bottom:4px">Etiketler</div><div style="display:flex;gap:4px;flex-wrap:wrap">${tags.slice(0,15).map(t=>`<span class="badge bi" style="font-size:11px">${t.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</span>`).join('')}</div></div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener" class="btn bg bsm" style="text-decoration:none">↗ YouTube'da Aç</a>
-        ${faEngelMi(isCompact ? v.channelId : ytkKanalId(v)) && !YTK.selected.has(v.id)
+        ${faEngelMi(isCompact ? v.channelId : ytkKanalId(v)) && !YTK.selected.has(v.id) && !isCompact && YTK.videos.some(x => x.id === v.id)
+          ? faLisansDugme('ytk', v.id, faYhAd(kaynakSinif(ytkKanalId(v)), ytkKanalAdi(v)))
+          : faEngelMi(isCompact ? v.channelId : ytkKanalId(v)) && !YTK.selected.has(v.id)
           ? `<button class="btn bg bsm" disabled title="${esc0(faEngelUyarMetni(kaynakSinif(isCompact ? v.channelId : ytkKanalId(v)), isCompact ? channelTitle : ytkKanalAdi(v)))}">⛔ Yayın hakkı sahibi — seçilemez</button>`
           : `<button class="btn ${YTK.selected.has(v.id)?'bs':'bp'} bsm" onclick="ytkToggle('${jsStr(v.id)}');ytvOpenModal('${jsStr(v.id)}')">${YTK.selected.has(v.id)?'✓ Seçili — kaldır':'+ Seçime Ekle'}</button>`}
       </div>`;
@@ -17841,7 +18296,7 @@ function renderYTKVideos() {
   list = _ay.liste;
   const yhSay = list.filter(v => faEngelMi(ytkKanalId(v))).length;
   const vidCount = document.getElementById('ytk-vid-count');
-  if (vidCount) vidCount.textContent = `${list.length} gösteriliyor${_ay.gizlenen?` · ${_ay.gizlenen} işlenmiş gizli`:''}${yhSay?` · ⛔ ${yhSay} yayın hakkı sahibi (seçilemez)`:''} / ${YTK.videos.length} yüklü / kanalda ${ytkFmt(YTK.channelInfo ? YTK.channelInfo.videoCount : 0)}`;
+  if (vidCount) vidCount.textContent = `${list.length} gösteriliyor${_ay.gizlenen?` · ${_ay.gizlenen} işlenmiş gizli`:''}${yhSay?` · ⛔ ${yhSay} yayın hakkı sahibi (yalnız lisansla seçilir)`:''} / ${YTK.videos.length} yüklü / kanalda ${ytkFmt(YTK.channelInfo ? YTK.channelInfo.videoCount : 0)}`;
   if (!list.length) {
     el.innerHTML = (_ay.gizlenen ? durumHTML('bos',{ic:'✓',bas:'Hepsi işleme alınmış',
       alt:'Bu kanaldan listelenen '+_ay.gizlenen+' videonun tamamı daha önce gönderilmiş.'}) : '') + islenmisNotu(_ay.gizlenen);
@@ -17855,9 +18310,11 @@ function renderYTKVideos() {
     const pubDate = (v.snippet.publishedAt||'').slice(0,10);
     const fs = yarSinifla(v);   // aynı nesne başına bir kez (WeakMap)
     const ks = kaynakSinif(ytkKanalId(v)), yh = ks.sinif === 'ENGEL';
-    const rozet = futbolRozet(fs) + kaynakRozet(ks) + faUzunRozet(durS);
+    const lis = yh && sel && faLisansVar(YTK.selected, v.id);   // lisans beyanıyla seçili ENGEL
+    const kilitli = yh && !lis;
+    const rozet = futbolRozet(fs) + kaynakRozet(ks) + faUzunRozet(durS) + (lis ? faLisansIsaret() : '');
     return `<div onclick="ytvOpenModal('${jsStr(v.id)}')" style="display:flex;gap:10px;padding:10px;border-bottom:1px solid var(--brd);cursor:pointer;background:${sel?'rgba(0,229,255,.06)':'transparent'};border-left:3px solid ${sel?'var(--acc)':(yh?'var(--er)':'transparent')};transition:all .15s;align-items:center">
-      <input type="checkbox" style="flex-shrink:0;accent-color:var(--acc)" ${sel?'checked':''}${yh?' disabled title="Yayın hakkı sahibi — seçilemez, gönderilemez"':''} onclick="event.stopPropagation();ytkToggle('${jsStr(v.id)}');renderYTKVideos()">
+      <input type="checkbox" style="flex-shrink:0;accent-color:var(--acc)" ${sel?'checked':''}${kilitli?' disabled title="Yayın hakkı sahibi — seçilemez (anlaşman varsa: 📝 Lisansım var — seç)"':''} onclick="event.stopPropagation();ytkToggle('${jsStr(v.id)}');renderYTKVideos()">
       <div style="position:relative;flex-shrink:0">
         ${faYayinciEtiket(ks, ytkKanalAdi(v))}
         ${thumb?`<img src="${guvenliUrl(thumb)}" style="width:120px;height:72px;object-fit:cover;border-radius:4px">` : '<div style="width:120px;height:72px;background:var(--brd);border-radius:4px;display:flex;align-items:center;justify-content:center;color:var(--mt)">▶</div>'}
@@ -17867,6 +18324,7 @@ function renderYTKVideos() {
         <div style="font-size:14px;font-weight:700;color:${sel?'var(--acc)':'#fff'};line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc0(v.snippet.title)}</div>
         <div style="font-size:12px;color:var(--mt);margin-top:4px">👁 ${ytkFmt(st.viewCount)} &nbsp;👍 ${st.likeCount!=null?ytkFmt(st.likeCount):'–'} &nbsp;💬 ${st.commentCount!=null?ytkFmt(st.commentCount):'–'} &nbsp;📅 ${esc0(pubDate)}</div>
         ${rozet ? `<div class="fa-rozetler">${rozet}</div>` : ''}
+        ${kilitli ? `<div style="margin-top:5px">${faLisansDugme('ytk', v.id, faYhAd(ks, ytkKanalAdi(v)))}</div>` : ''}
       </div>
       <span style="flex-shrink:0;color:var(--acc);font-size:12px;padding:4px 8px;border:1px solid var(--acc);border-radius:3px">Detay ▶</span>
     </div>`;
@@ -17881,7 +18339,8 @@ function ytkKanalAdi(v){
   return (ci && (!sn.channelId || sn.channelId === ci.channelId)) ? (ci.channelTitle || '') : '';
 }
 
-// Yayın hakkı sahibi (ENGEL) videosu SEÇİLEMEZ: seçim eklenmez, uyarı verilir (seçimden çıkarmak serbest)
+// Yayın hakkı sahibi (ENGEL) videosu SEÇİLEMEZ: seçim eklenmez, uyarı verilir (seçimden çıkarmak serbest;
+// lisans beyanı da bir sonraki çizimde düşer). Seçmenin tek yolu "📝 Lisansım var — seç".
 function ytkToggle(id) {
   if (YTK.selected.has(id)) YTK.selected.delete(id);
   else {
@@ -17914,12 +18373,14 @@ async function ytkSendSelectedIc() {
   if (!sel.length) return showRes('ytk-res', 'Video seçin', 'warn');
   const cats = getSelCatList('ytk-cats');
   if (!cats.length) return showRes('ytk-res', KAT_SEC_MESAJ, 'warn');
-  // GÖNDERİM KAPISI: ENGEL sert durur; KULÜP/UYARI elle onay
+  // GÖNDERİM KAPISI: ENGEL → video başına lisans penceresi; KULÜP/UYARI elle onay
   const kapi = await kaynakKapisi(sel.map(v => ({ id: v.id, ad: (v.snippet && v.snippet.title) || v.id,
-    channelId: (v.snippet && v.snippet.channelId) || (YTK.channelInfo && YTK.channelInfo.channelId) || '' })));
+    channelId: (v.snippet && v.snippet.channelId) || (YTK.channelInfo && YTK.channelInfo.channelId) || '',
+    kanal: ytkKanalAdi(v), beyan: faLisansVar(YTK.selected, v.id) })), { lisansSor: true });
   if (!kapi.devam) return showRes('ytk-res', kapi.mesaj, kapi.engel ? 'err' : 'warn');
   if (kapi.haric.size) sel = sel.filter(v => !kapi.haric.has(v.id));
-  if (!sel.length) return showRes('ytk-res', 'Gönderilecek video kalmadı', 'warn');
+  if (!sel.length) return showRes('ytk-res', 'Gönderilecek video kalmadı' + (kapi.mesaj ? ' — ' + kapi.mesaj : ''), kapi.engel ? 'err' : 'warn');
+  const ytkKapiNot = kapi.mesaj, ytkEngel = kapi.engel || 0;
   const dupeSel = sel.filter(v => findDupeSend('https://www.youtube.com/watch?v=' + v.id));
   // Onay YALNIZ gösterilen kopyaları kapsar (yaZorlaSet notu).
   const ytkZorlaSet = new Set();
@@ -17978,14 +18439,19 @@ async function ytkSendSelectedIc() {
   const ytkGd = genelGrupDagilim(ytkGrup, ytkGiden);
   if (ytkGd) par.push('genel grupları: ' + ytkGd);
   if (ytkAtlanan) par.push(ytkAtlanan + ' video gönderilmedi (genel grubu: "gönderme")');
-  showRes('ytk-res', (hata && !sent ? '✕ ' : (hata||belirsiz ? '⚠ ' : '✓ ')) + (par.join(' · ') || 'gönderilecek bir şey yoktu') + ' ['+cats.join(',')+']',
-    hata && !sent ? 'err' : (hata||belirsiz ? 'warn' : 'ok'));
+  if (ytkKapiNot) par.push(ytkKapiNot);
+  showRes('ytk-res', (hata && !sent ? '✕ ' : (hata||belirsiz||ytkEngel ? '⚠ ' : '✓ ')) + (par.join(' · ') || 'gönderilecek bir şey yoktu') + ' ['+cats.join(',')+']',
+    hata && !sent ? 'err' : (hata||belirsiz||ytkEngel ? 'warn' : 'ok'));
   addLog(hata||belirsiz ? 'warn' : 'ok', 'webhook', `YT Kanal: ${sent} gönderildi, ${belirsiz} teyitsiz, ${hata} hata [${cats.join(',')}]`);
 }
 
 async function ytkAddToSheet() {
-  const sel = YTK.videos.filter(v => YTK.selected.has(v.id));
-  if (!sel.length) return showRes('ytk-res', 'Video seçin', 'warn');
+  // Bu yolun kaynak kapısı (lisans penceresi) YOK: lisans beyanıyla seçilmiş yayın hakkı sahibi (ENGEL)
+  // videosu tabloya YAZILMAZ (fail-closed) — n8n tablodan onaysız üretebilirdi.
+  const tum = YTK.videos.filter(v => YTK.selected.has(v.id));
+  const sel = tum.filter(v => !faEngelMi(ytkKanalId(v)));
+  if (!sel.length) return showRes('ytk-res', tum.length ? '⛔ Seçili ' + tum.length + ' video yayın hakkı sahibinden (ENGEL) — Sheet\'e Ekle bu videoları yazmaz; "▶ Seçilenleri Gönder" ile lisans onayı vererek gönder' : 'Video seçin', 'warn');
+  const shEngel = tum.length - sel.length;
   const apiKey = (document.getElementById('ytk-apikey')||{}).value || S.cfg.ytApiKey || S.cfg.shkey || '';
   const sheetId = (document.getElementById('ytk-sheetid')||{}).value || S.cfg.sheet2 || S.cfg.sheet || '';
   const cats = getSelCatList('ytk-cats');
@@ -18040,7 +18506,7 @@ async function ytkAddToSheet() {
     addLog('warn', 'sheets', `Sheet'e Ekle: ${added} ok, ${hata} hata — ${sonSebep}`);
     return;
   }
-  showRes('ytk-res', `✓ ${added} video Sheet'e eklendi. n8n'den de gönderebilirsiniz.`, 'ok');
+  showRes('ytk-res', `✓ ${added} video Sheet'e eklendi. n8n'den de gönderebilirsiniz.` + (shEngel ? ` · ⛔ ${shEngel} yayın hakkı sahibi (ENGEL) videosu yazılmadı — lisanslıysa "▶ Seçilenleri Gönder" ile gönder` : ''), shEngel ? 'warn' : 'ok');
   addLog('ok', 'sheets', `YT Kanal ${added} URL sheet'e eklendi`);
 }
 
@@ -18412,7 +18878,7 @@ async function vpSendIc() {
   const base = getN8N();
   if (!base) return showRes('vp-res','Ayarlar\'dan n8n URL girin','warn');
   // ELLE URL KAYNAK KAPISI + ÜCRETLİ BAŞARISIZ UYARISI — Tekli URL ile aynı iki kapı (kilit açma, 10 Ara 2026)
-  { const kk = await urlKaynakKapisi(base + '/webhook/video-parcala', [url.trim()]);
+  { const kk = await urlKaynakKapisi(base + '/webhook/video-parcala', [url.trim()], { lisansSor:true });
     if (!kk.devam || kk.haric.size) return showRes('vp-res', kk.mesaj || 'İşlem vazgeçildi', (kk.engel || kk.bilinmeyen) ? 'err' : 'warn'); }
   { const uy = await ucretliBasarisizUyari(url.trim());
     if (uy && !confirm('⚠ ÜCRETLİ ÜRETİM UYARISI\n\n' + uy + '\n\nYine de yeniden gönderilsin mi? (İkinci ücretli OpusClip projesi açılır.)'))
@@ -18682,8 +19148,10 @@ function trRenderPending() {
       ? '\nYouTube licensedContent: video bir içerik ortağına bağlı kanala yüklenmiş ve o ortakça sahiplenilmiş. Kliplerin telif eşleşmesi alıp almadığı bu panelde ölçülmedi.' : '');
     let pub = '';
     if (v.publishedAt) { const d = new Date(v.publishedAt); if (!isNaN(d)) pub = d.toLocaleDateString('tr',{day:'2-digit',month:'short',year:'numeric'}); }
-    // Yayın hakkı sahibi (ENGEL): kart görünür, sol üstte adı; kutucuk ve Onayla devre dışı (Reddet serbest)
+    // Yayın hakkı sahibi (ENGEL): kart görünür, sol üstte adı; kutucuk ve Onayla devre dışı (Reddet serbest).
+    // "📝 Lisansım var — seç" yalnız bu kartı seçer; seçiliyken kutucuk etkin, Onayla lisans penceresini açar.
     const yh = _o.ks && _o.ks.sinif === 'ENGEL';
+    const lis = yh && faLisansVar(TR.selected, vid), kilitli = yh && !lis;
     const ksY = yh ? faYhKs(_o.ks, channel) : _o.ks;   // operatör satırı adsızsa kanal adı
     // Küçük resim düşerse (boş adres, silinmiş video, ağ): ENGEL kartında kutu KORUNUR (visibility) ve
     // yer tutucu zemin görünür — display:none kabı 0 px'e indiriyor, overflow:hidden etiketi kırpıyordu.
@@ -18693,7 +19161,7 @@ function trRenderPending() {
         <img src="${guvenliUrl(v.thumbnail)}" style="width:100%;height:150px;object-fit:cover;display:block;cursor:zoom-in" onerror="${yh?"this.style.visibility='hidden'":"this.style.display='none'"}" onmouseenter="hoverPrev(event,'${jsStr(v.thumbnail)}','${jsStr(v.title||'')}')" onmouseleave="hidePrev()">
         <span class="opc-dur">${trDur(v.durationSec)}</span>
         ${deltaBadge}
-        <label onclick="event.stopPropagation()" title="Toplu işlem için seç — Shift+tık ile aralık seçilir" style="position:absolute;top:6px;right:6px;z-index:5;background:rgba(0,0,0,.6);border-radius:4px;padding:3px;cursor:pointer;display:flex"><input type="checkbox" class="tr-selbox" ${selChk?'checked':''}${yh?' disabled title="Yayın hakkı sahibi — seçilemez, gönderilemez"':''} onclick="trSecTikla(event,'${jsStr(vid)}')" style="width:16px;height:16px;margin:0;accent-color:var(--acc);cursor:pointer"></label>
+        <label onclick="event.stopPropagation()" title="Toplu işlem için seç — Shift+tık ile aralık seçilir" style="position:absolute;top:6px;right:6px;z-index:5;background:rgba(0,0,0,.6);border-radius:4px;padding:3px;cursor:pointer;display:flex"><input type="checkbox" class="tr-selbox" ${selChk?'checked':''}${kilitli?' disabled title="Yayın hakkı sahibi — seçilemez (anlaşman varsa: 📝 Lisansım var — seç)"':''} onclick="trSecTikla(event,'${jsStr(vid)}')" style="width:16px;height:16px;margin:0;accent-color:var(--acc);cursor:pointer"></label>
         ${already?rdDoneTik(already):''}
       </div>
       <div style="padding:10px 12px">
@@ -18705,6 +19173,7 @@ function trRenderPending() {
         </div>
         ${already?rdDoneLbl(already):''}
         ${ktHint}
+        ${lis ? `<div class="fa-rozetler" style="margin:0 0 5px">${faLisansIsaret()}</div>` : ''}
         ${trDilSatiri(ds)}
         ${trUyariSatiri(v)}
         <div style="display:flex;gap:6px;margin-bottom:6px;align-items:flex-start">
@@ -18712,8 +19181,10 @@ function trRenderPending() {
         </div>
         <input class="tr-desc" type="text" placeholder="Açıklama / not (isteğe bağlı)" style="width:100%;font-size:12px;margin-bottom:8px"/>
         <div class="tr-actions" style="display:flex;gap:6px">
-          ${yh
-            ? `<button class="btn bg bsm" style="flex:1" disabled title="${esc0(faEngelUyarMetni(ksY))}">⛔ Gönderilemez</button>`
+          ${kilitli
+            ? faLisansDugme('tr', vid, faYhAd(ksY), 'flex:1')
+            : lis
+            ? `<button class="btn bw bsm" style="flex:1" onclick="trApprove('${jsStr(vid)}')" title="${esc0((faYhAd(ksY) || 'Yayın hakkı sahibi') + ' — gönderimde video başına lisans onayı istenir')}">📝 Lisansla Onayla</button>`
             : `<button class="btn bp bsm" style="flex:1" onclick="trApprove('${jsStr(vid)}')">✓ Onayla ve Gönder</button>`}
           <button class="btn bg bsm" onclick="trReject('${jsStr(vid)}')">✗ Reddet</button>
         </div>
@@ -18990,9 +19461,10 @@ async function trApprove(videoId) {
 async function trApproveIc(videoId) {
   const v = TR.pending.find(x=>x.videoId===videoId);
   if (!v) return;
-  // Çift güvence: kimliği BİLİNEN yayın hakkı sahibi kartı burada durur (kart düğmesi zaten devre dışı;
-  // kimliksiz kart aşağıda tamamlanır ve kaynakKapisi durdurur).
-  { const ksY = trEngelKs(videoId); if (ksY) return showRes('tr-status', faEngelUyar(ksY), 'err'); }
+  // Çift güvence: kimliği BİLİNEN yayın hakkı sahibi kartı lisans beyanı (📝 Lisansım var — seç) YOKSA
+  // burada durur (Enter kısayolu dahil). Beyanlı ya da kimliksiz kart aşağıda kaynakKapisi'nin lisans
+  // penceresinden geçer (kimliksizde kanal gönderim anında öğrenilir, kutucuk yine işaretsiz gelir).
+  { const ksY = trEngelKs(videoId); if (ksY && !faLisansVar(TR.selected, videoId)) { trRenderPending(); return showRes('tr-status', faEngelUyar(ksY), 'err'); } }
   const base = getN8N();
   if (!base) return showRes('tr-status','Ayarlar\'dan n8n URL girin','warn');
   const card = document.querySelector('[data-trvid="'+videoId+'"]');
@@ -19016,8 +19488,12 @@ async function trApproveIc(videoId) {
   }
   if (!v.channelId) return showRes('tr-status', '⛔ Kaynak kanalı bilinmiyor (üstveri alınamadı'+((S.cfg.ytApiKey||S.cfg.shkey) ? '' : ', YouTube API anahtarı yok')+') — kaynak sınıfı (ENGEL) denetlenemediği için gönderilmedi. Bekleyenleri yeniden yükle: '+(v.title||videoId).slice(0,40), 'err');
   {
-    const kapi = await kaynakKapisi([{ id: videoId, ad: v.title || videoId, channelId: v.channelId }]);
-    if (!kapi.devam || kapi.haric.size) return showRes('tr-status', kapi.mesaj || 'İşlem vazgeçildi', kapi.engel ? 'err' : 'warn');
+    const kapi = await kaynakKapisi([{ id: videoId, ad: v.title || videoId, channelId: v.channelId, kanal: v.channelTitle || '',
+      beyan: faLisansVar(TR.selected, videoId) }], { lisansSor: true });
+    if (!kapi.devam || kapi.haric.size) {
+      if (trEngelKs(videoId)) trRenderPending();   // kanalı az önce öğrenilen kartta etiket + lisans düğmesi görünsün
+      return showRes('tr-status', kapi.mesaj || 'İşlem vazgeçildi', kapi.engel ? 'err' : 'warn');
+    }
   }
   // GENEL GRUBU (6 Ara 2026): kaynak kapısından sonra, gönderimden önce.
   let trGrup = null;
@@ -19045,12 +19521,14 @@ async function trApproveIc(videoId) {
     recordSend(v.youtubeLink, kats.join(','), trGrup);
     await faf(base + '/webhook/kworb-pending-sil', {videoId, durum:'onaylandı'});   // Sheet'te işaretle
     TR.pending = TR.pending.filter(x=>x.videoId!==videoId);
+    TR.selected.delete(videoId); faLisansSil(TR.selected, videoId);   // lisanslı kart seçili gelir → sayaçta hayalet kalmasın
     trRenderPending();
     showRes('tr-status','✓ Onaylandı ['+kats.join(', ')+']'+(trGrup ? ' · genel grubu '+genelGrupAd(trGrup.grup) : '')+': '+(v.title||'').slice(0,40),'ok');
     if (typeof toast==='function') toast('Trend onay: '+kats.join(', '),'ok');
     addLog('ok','webhook','Trend onay ['+kats.join(',')+']: '+(v.title||videoId).slice(0,40));
   } else {
-    if (actions) actions.innerHTML = '<button class="btn bp bsm" style="flex:1" onclick="trApprove(\''+jsStr(videoId)+'\')">✓ Onayla ve Gönder</button><button class="btn bg bsm" onclick="trReject(\''+jsStr(videoId)+'\')">✗ Reddet</button>';
+    if (trEngelKs(videoId)) trRenderPending();   // ENGEL kart: düğme (lisans / lisansla onayla) çizimden gelir
+    else if (actions) actions.innerHTML = '<button class="btn bp bsm" style="flex:1" onclick="trApprove(\''+jsStr(videoId)+'\')">✓ Onayla ve Gönder</button><button class="btn bg bsm" onclick="trReject(\''+jsStr(videoId)+'\')">✗ Reddet</button>';
     // Boş yanıt ve Kapı engelinde "tekrar dene" DENMEZ: ilki önce Executions'taki hatayı okutur, ikincisi
     // video zaten işlenmiş/işleniyor demektir (kart ✗ Reddet ile listeden çıkarılır).
     showRes('tr-status', (s.engel ? '⛔ Gönderilmedi — ' : '✕ Gönderilemedi — ') + s.mesaj
@@ -19097,8 +19575,8 @@ function trUpdateSelCount(){
 }
 // Yayın hakkı sahibi (ENGEL) kartı SEÇİLEMEZ: eklenmez, uyarı verilir (seçimden çıkarmak serbest)
 function trToggleSel(vid){
-  if(TR.selected.has(vid)) TR.selected.delete(vid);
-  else { const ks=trEngelKs(vid); if(ks){ faEngelUyar(ks); trUpdateSelCount(); return; } TR.selected.add(vid); }
+  if(TR.selected.has(vid)){ TR.selected.delete(vid); if(trEngelKs(vid)){ faLisansSil(TR.selected, vid); trRenderPending(); return; } }
+  else { const ks=trEngelKs(vid); if(ks){ faEngelUyar(ks); trRenderPending(); return; } TR.selected.add(vid); }
   trUpdateSelCount();
 }
 
@@ -19114,9 +19592,9 @@ function trSecTikla(ev, vid){
     // Aralığın tamamı çapa öğenin YENİ durumuna eşitlenir (tabloların standart davranışı)
     const hedef = kutu.checked;
     let atlanan = 0;   // aralıktaki yayın hakkı sahibi (ENGEL) kartları seçilmez
-    for (let n=a; n<=b; n++){ if(hedef){ if(trEngelKs(sira[n])) atlanan++; else TR.selected.add(sira[n]); } else TR.selected.delete(sira[n]); }
+    for (let n=a; n<=b; n++){ if(hedef){ if(trEngelKs(sira[n])) { if(!faLisansVar(TR.selected, sira[n])) atlanan++; } else TR.selected.add(sira[n]); } else TR.selected.delete(sira[n]); }
     trRenderPending();
-    toast((b-a+1-atlanan)+' video '+(hedef?'seçildi':'seçimden çıkarıldı')+(atlanan?' · ⛔ '+atlanan+' yayın hakkı sahibi videosu seçilemez':''),'info',2200);
+    toast((b-a+1-atlanan)+' video '+(hedef?'seçildi':'seçimden çıkarıldı')+(atlanan?' · ⛔ '+atlanan+' yayın hakkı sahibi videosu aralığa alınmadı (yalnız "📝 Lisansım var" ile)':''),'info',2200);
   } else {
     trToggleSel(vid);
   }
@@ -19167,7 +19645,7 @@ document.addEventListener('keydown', ev => {
   if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
   // Açık onay/grup penceresi varken kısayol YOK: Enter pencerenin Gönder'i yerine imleçteki videoyu
   // trApprove ile gönderiyordu (bağımsız inceleme 6 Ara; faOnayModal ve kopya penceresi için de geçerli).
-  if (document.getElementById('genel-grup-modal') || document.getElementById('fa-onay-modal') || document.getElementById('dupe-modal')) return;
+  if (document.getElementById('genel-grup-modal') || document.getElementById('fa-onay-modal') || document.getElementById('fa-lisans-modal') || document.getElementById('dupe-modal')) return;
   const sira = TR.gorunen || [];
   const akt = () => (TR.imlec != null ? sira[TR.imlec] : null);
   const k = ev.key;
@@ -19264,13 +19742,18 @@ async function trBulkApproveIc() {
     addLog('warn','webhook','Trend toplu onay: '+kaynakBilinmeyen+' video kaynak kanalı bilinmediği için (ENGEL denetlenemedi) gönderilmedi');
   }
   if (!isler.length) return showRes('tr-status', '⛔ ' + kaynakBilinmeyen + ' videonun kaynak kanalı bilinmiyor (üstveri alınamadı) — kaynak sınıfı (ENGEL) denetlenemediği için hiçbiri gönderilmedi. Bekleyenleri yeniden yükle.' + (katsiz ? ' · ⚠ ' + katsiz + ' video kategori seçilmediği için gönderilmedi' : ''), 'err');
-  // GÖNDERİM KAPISI: ENGEL sert durur; KULÜP/UYARI elle onay. TÜM işler kapıya verilir (hepsi kimlikli);
-  // "kalan N videoyu gönder" sayısı bütün işlerden hesaplanır.
+  // GÖNDERİM KAPISI: ENGEL → video başına lisans penceresi (işaretsiz çıkar, Vazgeç'te hiçbiri gitmez);
+  // KULÜP/UYARI elle onay. TÜM işler kapıya verilir (hepsi kimlikli); "kalan N" bütün işlerden hesaplanır.
+  let trbKapiNot = '', trbEngel = 0, trbOnayN = new Map();   // trbOnayN: lisans onayı verilen video → onay anındaki ret sayısı
   {
-    const kapi = await kaynakKapisi(isler.map(i => ({ id: i.v.videoId, ad: i.v.title || i.v.videoId, channelId: i.v.channelId || '' })));
+    const kapi = await kaynakKapisi(isler.map(i => ({ id: i.v.videoId, ad: i.v.title || i.v.videoId, channelId: i.v.channelId || '',
+      kanal: i.v.channelTitle || '', beyan: faLisansVar(TR.selected, i.v.videoId) })), { lisansSor: true });
+    if (kimliksizIds.length && (!kapi.devam || kapi.haric.size)) trRenderPending();   // kanalı az önce öğrenilen kart: etiket + lisans düğmesi
     if (!kapi.devam) return showRes('tr-status', kapi.mesaj, kapi.engel ? 'err' : 'warn');
     if (kapi.haric.size) isler = isler.filter(i => !kapi.haric.has(i.v.videoId));
-    if (!isler.length) return showRes('tr-status', 'Gönderilecek video kalmadı (kulüp/uyarı kaynakları çıkarıldı)', 'warn');
+    if (!isler.length) return showRes('tr-status', 'Gönderilecek video kalmadı' + (kapi.mesaj ? ' — ' + kapi.mesaj : ' (kulüp/uyarı kaynakları çıkarıldı)'), kapi.engel ? 'err' : 'warn');
+    trbKapiNot = kapi.mesaj || ''; trbEngel = kapi.engel || 0;
+    kapi.lisansli.forEach(id => trbOnayN.set(id, faRetSay(id)));
   }
   // GENEL GRUBU (6 Ara 2026): kapılardan SONRA, sqRunBatch'ten ÖNCE tek seferde; grup görev kapanışına girer.
   let trbGrup = new Map(), trbAtlanan = 0, trbGrupMetin = '';
@@ -19296,12 +19779,35 @@ async function trBulkApproveIc() {
   let trbIlkHata = '';
   const tasks=isler.map(({v,kats,dil,aciklama,insan})=>{
     const grup = kats.indexOf('genel') >= 0 ? (trbGrup.get(v.videoId) || null) : null;
+    let denendi = false;   // ilk çağrı yukarıdaki kapıdan geçti; kuyruktaki ↻ aynı göndericiyi SONRADAN çağırır
+    const kapiOge = () => ({ id: v.videoId, ad: v.title || v.videoId, channelId: v.channelId, kanal: v.channelTitle || '', not: 'yeniden deneme' });
     return {
-    label:(v.title||v.videoId).slice(0,42), badge:kats.join(','), send: async()=>{
+    label:(v.title||v.videoId).slice(0,42), badge:kats.join(','),
+    // "↻ Başarısızları tekrar dene" lisans sorularını baştan TEK pencerede toplar (sqRetryFailed)
+    lisansOge: () => faEngelMi(v.channelId) ? kapiOge() : null,
+    gonderilir: () => TR.pending.some(x => x.videoId === v.videoId),   // reddedilmiş / tekli onayla gitmiş kart yeniden denenmez
+    send: async o=>{
+    const yeniden = denendi; denendi = true;   // İLK satır: atlanan (✕) ilk denemeden sonraki ↻ de onay sorar
     // Tekli onay (trApprove) ile aynı kart aynı anda işlenmesin; tekli onay/ret ile listeden çıkmış kart atlanır.
     if (TR_UCUSTA.has(v.videoId) || !TR.pending.some(x => x.videoId === v.videoId)) { if (!trbIlkHata) trbIlkHata = 'kart tekli onay/ret ile zaten işlendi — atlandı'; return false; }
     TR_UCUSTA.add(v.videoId);
-    try { return await trbGonder(); } finally { TR_UCUSTA.delete(v.videoId); }
+    try {
+      // Kuyruk ↻ (yeniden deneme): lisans onayı saklanmaz → yayın hakkı sahibi (ENGEL) videosunda YENİDEN sorulur
+      // (o.lisansOnayli: yalnız sqRetryFailed'in az önceki tek penceresinde işaretlenen video).
+      if (faEngelMi(v.channelId)) {
+        const onayN = yeniden ? (o && o.lisansOnayli === true ? o.retN : null) : trbOnayN.get(v.videoId);
+        if (yeniden && onayN == null) {
+          const k = await kaynakKapisi([kapiOge()], { lisansSor: true });
+          if (!k.devam || k.haric.size) { try { toast(k.mesaj || 'Yeniden deneme vazgeçildi', 'warn', 5000); } catch(e){} return false; }
+        } else if (onayN !== faRetSay(v.videoId)) {   // onaydan SONRA reddedildi ya da kanal bu arada ENGEL yapıldı
+          const m = 'yayın hakkı sahibi (ENGEL) videosu için geçerli lisans onayı yok — gönderilmedi';
+          if (!trbIlkHata) trbIlkHata = m;
+          try { addLog('warn', 'webhook', 'Trend onay: ' + (v.title || v.videoId).slice(0, 40) + ' — ' + m); } catch(e){}
+          return false;
+        }
+      }
+      return await trbGonder();
+    } finally { TR_UCUSTA.delete(v.videoId); }
     async function trbGonder(){
     // Çoklu kategoride bile TEK gönderim — OpusClip video başına bir kez çalışır,
     // n8n bütün klipleri seçilen HER kategoride yayınlar (kategoriler dizisi).
@@ -19331,7 +19837,8 @@ async function trBulkApproveIc() {
     + (trbGrupMetin ? ` · genel grupları: ${trbGrupMetin}` : '')
     + (katsiz ? ` · ⚠ ${katsiz} video kategori seçilmediği için gönderilmedi` : '')
     + (kaynakBilinmeyen ? ` · ⛔ ${kaynakBilinmeyen} video kaynak kanalı bilinmediği için gönderilmedi` : '')
-    + (trbAtlanan ? ` · ${trbAtlanan} video gönderilmedi (genel grubu: "gönderme")` : ''), (res.err||katsiz||kaynakBilinmeyen||trbAtlanan)?'warn':'ok');
+    + (trbAtlanan ? ` · ${trbAtlanan} video gönderilmedi (genel grubu: "gönderme")` : '')
+    + (trbKapiNot ? ' · ' + trbKapiNot : ''), (res.err||katsiz||kaynakBilinmeyen||trbAtlanan||trbEngel)?'warn':'ok');
 }
 // P5: toplu reddetme de confirm() yerine geri alınabilir. Engelleyici
 // diyalog yerine iş hemen yapılır, 8 sn boyunca tek tuşla dönülebilir.
@@ -20100,6 +20607,7 @@ async function opcOpenProject(projectId) {
   try {
     if (st) st.innerHTML = '⏳ Clipler yükleniyor...';
     const { clips } = await opcKlipleriGetir(projectId);
+    if (OPC.currentProjectId !== projectId) OPC.selectedClips.clear();   // yükleme sürerken eski projeden seçilen klip kalmasın (kaynak kapısı projeye bakar)
     OPC.clips = clips; OPC.currentProjectId = projectId;   // İKİSİ BİRLİKTE: açılamayan proje, ekrandaki kliplerin kimliğini değiştirmesin
 
     // Bu projeye ait clip id listesini cache'le (proje kartı yeşil tik için)
@@ -20135,6 +20643,7 @@ async function opcOpenProject(projectId) {
     addLog('ok', 'sistem', `OpusClip proje ${projectId}: ${clips.length} clip`);
   } catch(e) {
     if (st) st.innerHTML = '<span style="color:var(--er)">✕ ' + esc0(e.message) + '</span>';
+    try { opcRenderClips(); } catch(e2){}   // baştaki seçim sıfırlaması ekranda da görünsün (kartlar seçili kalıyordu)
     throw e;
   }
 }
@@ -20513,7 +21022,7 @@ async function opcSendSelectedIc() {
     // URL-Takip OKUNAMADI (ya da boş döndü): yeniden denenebilir bir durum — onaya düşmez, gönderim durur.
     if (!okundu) return showRes('opc-send-res', '⛔ URL-Takip okunamadı — kaynak kanalı denetlenemedi, hiçbir klip gönderilmedi. Birkaç dakika sonra yeniden deneyin.', 'err');
     if (kaynakUrller.length) {
-      const kk = await urlKaynakKapisi(base + '/webhook/opus-clip-direkt', kaynakUrller);
+      const kk = await urlKaynakKapisi(base + '/webhook/opus-clip-direkt', kaynakUrller, { lisansSor:true });
       if (!kk.devam || kk.haric.size) {
         // Galeri'ye özgü metin: yapıştırılacak adres yok; kaynak videonun kanalı alınamadıysa adresi gösterilir.
         const anh = !!(S.cfg.ytApiKey || S.cfg.shkey);
@@ -25188,7 +25697,7 @@ function opBatchDelay() { return (parseInt(S.cfg.batchDelay) || 8) * 1000; }
 const SQ = { items: [], seq: 0 };
 function sqShow(){ const p=document.getElementById('sq-panel'); if(p) p.classList.add('on'); }
 function sqHide(){ const p=document.getElementById('sq-panel'); if(p) p.classList.remove('on'); }
-function sqAdd(label, badge, sender) { const id=++SQ.seq; SQ.items.push({id,label,badge:badge||'',status:'wait',sender}); sqRender(); sqShow(); return id; }
+function sqAdd(label, badge, sender, ek) { ek=ek||{}; const id=++SQ.seq; SQ.items.push({id,label,badge:badge||'',status:'wait',sender,lisansOge:ek.lisansOge,gonderilir:ek.gonderilir}); sqRender(); sqShow(); return id; }
 function sqSet(id, status) { const it=SQ.items.find(x=>x.id===id); if(it){ it.status=status; sqRender(); } }
 function sqRender() {
   const body=document.getElementById('sq-body'); if(!body) return;
@@ -25201,8 +25710,39 @@ function sqRender() {
   const sum=document.getElementById('sq-summary'); if(sum) sum.textContent=`✓ ${ok} · ✕ ${err} · ⋯ ${pend}`;
   const ra=document.getElementById('sq-retry-all'); if(ra) ra.style.display = err>0 ? 'inline' : 'none';
 }
-async function sqRetryOne(id) { const it=SQ.items.find(x=>x.id===id); if(!it||!it.sender) return; sqSet(id,'run'); const ok=await it.sender(); sqSet(id, ok?'ok':'err'); refreshBadges(); }
-async function sqRetryFailed() { const f=SQ.items.filter(x=>x.status==='err'&&x.sender); for(const it of f){ await sqRetryOne(it.id); await sleep(opBatchDelay()); } toast('Başarısızlar tekrar denendi','info'); }
+async function sqRetryOne(id, o) { const it=SQ.items.find(x=>x.id===id); if(!it||!it.sender) return; sqSet(id,'run'); let ok=false; try{ ok=await it.sender(o); }catch(e){ ok=false; } sqSet(id, ok?'ok':'err'); refreshBadges(); }
+// Yayın hakkı sahibi (ENGEL) videoların lisans onayı döngüden ÖNCE, hepsi TEK pencerede sorulur: Vazgeç → hiçbir
+// video gitmez (eskiden pencere döngünün ortasında açılıyor, Vazgeç yalnız o videoyu durduruyordu).
+async function sqRetryFailed() {
+  if (sqRetryFailed._k) return toast('Yeniden deneme sürüyor — bitmesini bekle','warn');
+  sqRetryFailed._k = true;
+  try {
+    // Denenmez: artık ✕ olmayan, "temizle" ile silinen, kartı listeden çıkmış satır (bekleme de yapılmaz)
+    const gecersiz=it=>it.status!=='err' || !SQ.items.includes(it) || (it.gonderilir && !it.gonderilir());
+    let f=SQ.items.filter(x=>x.sender && !gecersiz(x)), cikan=0;
+    const ogeler=new Map(); f.forEach(it=>{ const o=it.lisansOge ? it.lisansOge() : null; if(o) ogeler.set(it,o); });
+    const retN=new Map();      // onaylanan video → onay anındaki ret sayısı
+    if (ogeler.size) {
+      const tekil=[...new Map([...ogeler.values()].map(o=>[o.id,o])).values()];
+      const k=await kaynakKapisi(tekil, { lisansSor:true, digerKalan: f.filter(it=>!ogeler.has(it)).length, kalanAd: 'işlemi yeniden dene' });   // ret satırları dahil: "çıkar" seçeneği onlar için de açık olmalı
+      if (!k.devam) return toast(k.mesaj || 'Yeniden deneme vazgeçildi','warn',5000);
+      k.lisansli.forEach(id=>retN.set(id, faRetSay(id)));
+      cikan=k.engelHaric.size;
+      f=f.filter(it=>!(ogeler.has(it) && k.haric.has(ogeler.get(it).id)));
+    }
+    let n=0, ok=0;
+    for(const it of f){
+      if(gecersiz(it)) continue;
+      if(n){ await sleep(opBatchDelay()); if(gecersiz(it)) continue; }
+      n++;
+      const o=ogeler.get(it), onayli=!!(o && retN.has(o.id));
+      await sqRetryOne(it.id, { lisansOnayli: onayli, retN: onayli ? retN.get(o.id) : null });
+      if(it.status==='ok') ok++;
+    }
+    toast((n ? n+' gönderim yeniden denendi: ✓ '+ok+(n-ok ? ' · ✕ '+(n-ok) : '') : 'Yeniden denenecek gönderim yok')
+      + (cikan ? ' · ⛔ '+cikan+' yayın hakkı sahibi videosu lisans onayı verilmediği için gönderilmedi' : ''), (n-ok||cikan||!n) ? 'warn' : 'ok', 5000);
+  } finally { sqRetryFailed._k = false; }
+}
 function sqClearDone(){ SQ.items=SQ.items.filter(x=>x.status==='wait'||x.status==='run'); sqRender(); if(!SQ.items.length) sqHide(); }
 // Batch'i kuyruk + pacing + toast ile çalıştır. tasks:[{label,badge,send:async()=>bool}]
 async function sqRunBatch(tasks, opts) {
@@ -25213,7 +25753,7 @@ async function sqRunBatch(tasks, opts) {
   const delay = tasks.length>opBatchMax() ? Math.max(opBatchDelay(),20000) : opBatchDelay();
   let ok=0, err=0;
   for(let i=0;i<tasks.length;i++){
-    const t=tasks[i]; const id=sqAdd(t.label,t.badge,t.send); sqSet(id,'run');
+    const t=tasks[i]; const id=sqAdd(t.label,t.badge,t.send,t); sqSet(id,'run');
     let res=false; try{ res=await t.send(); }catch(e){ res=false; }
     sqSet(id,res?'ok':'err'); res?ok++:err++;
     if(i<tasks.length-1) await sleep(delay);
@@ -25347,7 +25887,7 @@ async function gcResendIc(encUrl, kat, ts) {
   const eskiGenel = ts !== undefined && gcEskiGenel(k, ts);
   if (!k || eskiGenel) return toast('Gönderilmedi: kayıttaki kategori ('+(kat||'boş')+(eskiGenel ? ', futbol geçişi öncesi — o tarihte futbol dışı içerikti' : '')+') artık yok — Video Gönder\'den 5 kategoriden biriyle gönder','err',8000);
   // ELLE URL KAYNAK KAPISI: ENGEL (yayın hakkı sahibi) kaynak gönderilmez; KULÜP/UYARI elle onay.
-  { const kk = await urlKaynakKapisi(base + mcPath([k]), [url]);
+  { const kk = await urlKaynakKapisi(base + mcPath([k]), [url], { lisansSor:true });
     if (!kk.devam || kk.haric.size) return toast(kk.mesaj || 'Tekrar gönderim vazgeçildi', (kk.engel || kk.bilinmeyen) ? 'err' : 'warn', 9000); }
   // 'genel' tek tıkla 10 profillik futbol genel havuzuna gider; bayat eski sekmenin yazdığı futbol
   // dışı kayıt da kesimi geçebilir → kaydın tarihini göstererek ONAY iste.
@@ -27397,10 +27937,99 @@ function rdSinifla(o){
   o.fs = t.sinif; o.katTahmin = t.kategori; o.katGuven = t.guven; o.katSecenek = t.secenekler; o.katNeden = t.neden;
   return o;
 }
+// ── RADAR GENEL GRUBU (18 Ara 2026) ───────────────────────────────────
+// Kartın hangi Genel grubuna gideceği. Sıra: kartta SENİN seçimin > içerik (genelGrupSec emin) > Kategori Avı
+// kovası > kanalın grubu (Kaynak Listesi; yalnız TEK grup yazılıysa). İçerik zayıf da olsa kulübe işaret
+// ediyorsa kova/kanal grubu KULLANILMAZ (kulüp videosu yanlış gruba gitmesin) → emin değil, gönderimde sorulur.
+const RD_GRUP_BELLEK = new WeakMap();
+function rdGrupIcerik(x){
+  const e = RD_GRUP_BELLEK.get(x);
+  if (e && e.surum === FUTBOL_SOZLUK.surum && e.baslik === x.title) return e.s;
+  const s = genelGrupSec(x);
+  RD_GRUP_BELLEK.set(x, { surum: FUTBOL_SOZLUK.surum, baslik: x.title, s });
+  return s;
+}
+function rdGrupBilgi(x){
+  const el = RD.grupSecim && RD.grupSecim[x.id];
+  if (genelGrupGecerli(el)) return { grup: el, kaynak: 'insan', neden: 'kartta seçildi' };
+  const s = rdGrupIcerik(x);
+  if (s.emin) return { grup: s.grup, kaynak: 'icerik', neden: (s.neden || []).join('; ') };
+  rdSinifla(x);
+  // Başlıkta zayıf da olsa kulüp işareti ("GS ve kartal") ya da başka spor/oyun sinyali varsa kova/kanal grubu kullanılmaz
+  const kulupIzi = !x.fs || x.fs.olumsuz || FA_KULUPLER.some(k => ((x.fs.skor || {})[k] || 0) > 0);
+  const icOneri = s.zayif ? '' : s.oneri;                                             // varsayılan öneri içerik işareti değil
+  const uyar = g => !s.celiski && KAYNAK_GRUPLAR.indexOf(g) >= 0 && (!icOneri || icOneri === g);    // içerik öteki grubu öneriyorsa ya da çelişkiliyse sorulur
+  if (!kulupIzi) {
+    if (uyar(x.kovaGrup)) return { grup: x.kovaGrup, kaynak: 'kova', neden: 'Kategori Avı kovası' };
+    const kg = kaynakGrup(x.channelId);
+    if (uyar(kg)) return { grup: kg, kaynak: 'kanal', neden: 'kanalın grubu (Kaynak Listesi)' };
+  }
+  return { grup: '', kaynak: '', oneri: s.oneri || '', neden: (s.neden || []).join('; ') };
+}
+// genelGrupCoz'un öğe başına hazır grubu. 'insan' YALNIZ karttaki tıklamada (n8n'de ayrı dağıtım birimi);
+// kova/kanal grubu 'otomatik' gider ve üstteki elle çipe yenilir. İçerik kararı burada verilmez (çözücü kendisi bakar).
+function rdHazirGrup(x){
+  const b = rdGrupBilgi(x);
+  if (b.kaynak === 'insan') return { grup: b.grup, kaynak: 'insan', neden: b.neden, guclu: true };
+  if (b.kaynak === 'kova' || b.kaynak === 'kanal') return { grup: b.grup, kaynak: 'otomatik', neden: b.neden, guclu: false };
+  return null;
+}
+// Grubu atanmış İZİN kanalının kulüpsüz futbol videosu 'red' sayılmaz ("Real Madrid neden kazanamıyor?"): karar
+// kanala güvenir, başlığa değil. Başka spor / oyun / bahis (olumsuz) ya da yumuşak negatif varsa yine düşer.
+function rdKanalGuven(x){
+  return !!(x && x.fs && !x.fs.olumsuz && !x.fs.soft && kaynakSinif(x.channelId).sinif === 'IZIN' && kaynakGrup(x.channelId));
+}
+function rdRed(x){ if (!x) return false; rdSinifla(x); return !!(x.fs && x.fs.karar === 'red' && !rdKanalGuven(x)); }
+// Karttaki 🟢/🔵 satırı: tek tık kategori (Genel) + grubu birlikte yazar. Kulüp videosunda ve lisanssız yayın
+// hakkı sahibi kartında çizilmez. Inline JS yok: data-* + belgeye yakalamada bağlı tek dinleyici.
+function rdGrupSatiri(x){
+  if (rdYhSatiri(x)) return '';
+  const b = rdGrupBilgi(x), sec = katNormPanel(RD.katSecim && RD.katSecim[x.id]);
+  if (sec && sec !== 'genel') return '';
+  if (b.kaynak !== 'insan' && (FA_KULUPLER.indexOf((x.fs || {}).kategori) >= 0 || (b.grup && KAYNAK_GRUPLAR.indexOf(b.grup) < 0) || (!b.grup && b.oneri && KAYNAK_GRUPLAR.indexOf(b.oneri) < 0))) return '';
+  const elle = b.kaynak === 'insan';
+  return '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:4px;align-items:center;font-size:10px;color:var(--mt)">Genel grubu:'
+    + KAYNAK_GRUPLAR.map(g => { const on = genelGrupListe(b.grup).indexOf(g) >= 0, on2 = !b.grup && b.oneri === g;
+        return '<button type="button" class="rd-gb' + (on ? (elle ? ' elle' : ' on') : on2 ? ' oneri' : '') + '" data-rdg-id="' + esc0(String(x.id)) + '" data-rdg="' + g + '" title="'
+          + esc0((on ? (elle ? 'Senin seçimin — tekrar tıklarsan kaldırılır' : 'Otomatik: ' + b.neden) : on2 ? 'Öneri (emin değil): ' + b.neden : 'Genel kategorisinde bu gruba gönder') + ' · ' + GENEL_GRUPLAR[g].konu) + '">'
+          + (on && elle ? '✓ ' : '') + esc0(genelGrupAd(g)) + '</button>'; }).join('') + '</div>';
+}
+function rdGrupSec(id, g){
+  if (KAYNAK_GRUPLAR.indexOf(g) < 0) return;
+  const ks = rdEngelKs(id); if (ks && !faLisansVar(RD.selected, id)) { faEngelUyar(ks); return; }
+  if (!RD.grupSecim) RD.grupSecim = {};
+  if (!RD.katSecim) RD.katSecim = {};
+  if (RD.grupSecim[id] === g) { delete RD.grupSecim[id]; delete RD.katSecim[id]; }
+  else { RD.grupSecim[id] = g; RD.katSecim[id] = 'genel'; toast('🏷 Genel · ' + genelGrupAd(g) + ' seçildi', 'ok'); }
+  renderRadar(); if (RD.kat) rdRenderKat(); rdRenderKaynak();
+}
+document.addEventListener('click', ev => {
+  const b = ev.target && ev.target.closest ? ev.target.closest('.rd-gb, .rd-gs') : null;
+  if (!b) return;
+  ev.stopPropagation(); ev.preventDefault();
+  try { ipucKapat(); notifPanelKapat(); } catch(e){}
+  if (b.classList.contains('rd-gs')) { const v = b.getAttribute('data-gs') || ''; RD.kaynakSuz = RD.kaynakSuz === v ? '' : v; rdRenderKaynak(); }
+  else rdGrupSec(b.getAttribute('data-rdg-id'), b.getAttribute('data-rdg'));
+}, true);
+// Kaynak Akışı grup süzgeci: yalnız GÖRÜNÜMÜ süzer (RD.kaynak ve seçim değişmez). Sayılar arzı gösterir.
+function rdKaynakSuzSatiri(list){
+  const say = {}; list.forEach(x => { const g = rdGrupBilgi(x).grup; (g ? genelGrupListe(g) : ['?']).forEach(k => { say[k] = (say[k] || 0) + 1; }); });
+  const suz = RD.kaynakSuz || '', gizliSecili = suz ? list.filter(x => RD.selected.has(x.id) && !rdKaynakUyar(x, suz)).length : 0;
+  const d = (v, ad, n) => '<button type="button" class="rd-gs' + (suz === v ? ' on' : '') + '" data-gs="' + v + '">' + esc0(ad) + ' <b>' + n + '</b></button>';
+  return '<div style="grid-column:1/-1;display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:4px;font-size:11px;color:var(--mt)">Göster: ' + d('', 'Tümü', list.length)
+    + GENEL_GRUP_SIRA.map(g => d(g, genelGrupAd(g), say[g] || 0)).join('') + d('?', '? emin değil', say['?'] || 0)
+    + (gizliSecili ? '<span style="color:var(--wn)">⚠ ' + gizliSecili + ' seçili video bu görünümde gizli — gönderime dahil</span>' : '') + '</div>';
+}
+function rdKaynakUyar(x, suz){ const g = rdGrupBilgi(x).grup; return suz === '?' ? !g : genelGrupListe(g).indexOf(suz) >= 0; }
+window.rdGrupSec = rdGrupSec; window.rdGrupBilgi = rdGrupBilgi; window.rdRed = rdRed;
+
 // Radar kartı rozet satırı: futbol + kaynak sınıfı + uzun kaynak
 function rdFaSatiri(x){
   rdSinifla(x);
-  const h = futbolRozet(x.fs) + kaynakRozet(kaynakSinif(x.channelId)) + faUzunRozet(x.durSec);
+  const ks = kaynakSinif(x.channelId);
+  // Kanal güveniyle gösterilen kulüpsüz futbol: "✕ futbol değil" yanıltıcı olur
+  const fr = (x.fs && x.fs.karar === 'red' && !rdRed(x)) ? '<span class="fa-rz wn" title="Başlıkta Türk futbolu ya da futbol sözcüğü bulunamadı; kanal Kaynak Listesi\'nde bu gruba atandığı için gösteriliyor. Seçmeden önce kontrol et.">🌍 kulüpsüz futbol · incele</span>' : futbolRozet(x.fs);
+  const h = fr + kaynakRozet(ks) + faUzunRozet(x.durSec) + (ks.sinif === 'ENGEL' && faLisansVar(RD.selected, x.id) ? faLisansIsaret() : '');
   return h ? '<div class="fa-rozetler">' + h + '</div>' : '';
 }
 // TREND RADAR YALNIZ FUTBOL (4 Ara 2026, kullanıcı isteği): sınıflandırıcının 'red' dediği öğe
@@ -27409,7 +28038,7 @@ function rdFaSatiri(x){
 // aynı video başka bir Radar listesinde futbol olarak duruyorsa (korunan) seçimi bozulmaz.
 function rdFutbolAyikla(list, secim, korunan){
   const liste = [], red = [];
-  (list || []).forEach(x => { if (!x) return; rdSinifla(x); (x.fs && x.fs.karar === 'red' ? red : liste).push(x); });
+  (list || []).forEach(x => { if (!x) return; (rdRed(x) ? red : liste).push(x); });
   if (secim) red.forEach(x => { if (!(korunan && korunan.has(x.id))) secim.delete(x.id); });
   return { liste, red: red.length };
 }
@@ -27417,7 +28046,7 @@ function rdFutbolAyikla(list, secim, korunan){
 function rdFutbolIdler(){
   const d = RD.data || {}, s = new Set();
   [...(RD.kaynak||[]),...(RD.kat?Object.values(RD.kat).flat():[]),...(RD.hafta||[]),...(d.trend||[]),...(d.outlier||[]),...(d.rising||[]),...(d.potential||[]),...(d.gtrend||[]),...(d.kesif||[])]
-    .forEach(x => { if (!x) return; rdSinifla(x); if (x.fs && x.fs.karar !== 'red') s.add(x.id); });
+    .forEach(x => { if (x && !rdRed(x)) s.add(x.id); });
   return s;
 }
 // Yükselen Kanallar: kanal kartı yalnız futbolla ilgiliyse kalır — Kaynak Listesi'ndeki kanal
@@ -27547,20 +28176,47 @@ window.rdHaftaTara=rdHaftaTara;
 // YouTube kategori ID + Türkçe tohum sorgu. videoCategoryId TEK BAŞINA sonuç
 // vermiyor (q zorunlu); relevanceLanguage de filtre değil ipucu — bu yüzden
 // aşağıda ayrıca Türkçe içerik filtresi uygulanır.
-// Kova başına ÇOKLU tohum sorgu + iki süre bandı (medium 4-20dk, long 20dk+), son 14 gün.
+// Kova başına ÇOKLU tohum sorgu, yalnız long bandı (20 dk+; 18 Ara 2026).
 // 24 Kas 2026: 5 futbol kovası (plan B.5) — kulüp adı + "maç sonu"/"yorum" aramaları
 // ölçümde temiz sonuç verdi (kişi adları ve tek başına "futbol" gürültülü).
-// 5 kova × 2 sorgu × 2 bant = 20 arama çağrısı (eskiden 9 kova = 36).
+// Sorgu ve arama sayısı aşağıda (RD_KAT_SORGU, rdKatAramaSayisi).
 // aboneMin: kova başına abone tabanı (Trabzon arzı küçük → 10K). Hafta için RD_ABONE_MIN.
 // Kovadan gelen öğenin kategorisi = kova anahtarı (rdSendSelected); sınıflandırıcı
 // ayrışırsa kartta uyarı rozeti çıkar. Futbol olmayanları (red) sınıflandırıcı eler.
+// 18 Ara 2026: 'genel' kovası ikiye ayrıldı (🟢 turk, 🔵 konu). Bu iki kovada 4 sorgu var; 3.–4. sorgu güne göre
+// DÖNER (oyuncu / kulüp / lig / taktik), böylece az aramayla çok konu taranır. Yalnız 'long' bandı (20 dk+): 'medium'
+// (4–20 dk) Radar'ın 15 dk alt sınırında yalnız 15–20 dakikalık dilimi getiriyordu. maxResults 25 → 50 (aynı maliyet).
+// Arama: 4 kulüp × 2 + 2 grup × 4 = 16 (eskiden 20). Abone/izlenme tabanı bu iki kovada düşük: bağımsız Anadolu ve
+// taktik kanalları 50.000 tabanında düşüyordu (başlangıç değerleri, ölçülerek ayarlanmalı).
+const RD_KAT_ONBELLEK_SURUM = 3;   // op_radar_kat (Hafta'nın sürümünden AYRI: RD_ONBELLEK_SURUM)
 const RD_KAT_SORGU = {
   galatasaray: { cid:'17', q:['galatasaray maç sonu','galatasaray yorum'], dil:'tr', aboneMin:50000 },
   fenerbahce:  { cid:'17', q:['fenerbahçe maç sonu','fenerbahçe yorum'],   dil:'tr', aboneMin:50000 },
   besiktas:    { cid:'17', q:['beşiktaş maç sonu','beşiktaş yorum'],       dil:'tr', aboneMin:50000 },
   trabzon:     { cid:'17', q:['trabzonspor maç sonu','trabzonspor yorum'], dil:'tr', aboneMin:10000 },
-  genel:       { cid:'17', q:['süper lig değerlendirme','milli takım maç sonu'], dil:'tr', aboneMin:50000 }
+  turk:        { grup:'turk', dil:'tr', aboneMin:3000, izlMin:300, adet:8, q:[
+    { q:'süper lig hafta değerlendirme', cid:'17', gun:8 },
+    { q:'1. lig hafta değerlendirmesi', sira:'relevance', gun:14 },
+    { don:['samsunspor maç sonu','göztepe maç sonu','amedspor maç sonu','konyaspor maç sonu','kocaelispor maç sonu','bursaspor maç sonu','başakşehir maç sonu','rizespor maç sonu','antalyaspor maç sonu'], sira:'date', gun:8 },
+    { don:['arda güler','kenan yıldız','hakan çalhanoğlu','milli takım sergen yalçın','can uzun','ferdi kadıoğlu'], sira:'relevance', gun:14 } ] },
+  konu:        { grup:'konu', dil:'tr', aboneMin:5000, izlMin:500, adet:8, q:[
+    { q:'transfer gündemi', cid:'17', gun:7 },
+    { don:['transfer haberleri','transfer masası','kadro planlaması'], donem:{ bas:'12-20', son:'02-06', q:'ara transfer' }, cid:'17', sira:'relevance', gun:14 },
+    { don:['premier lig değerlendirme','la liga değerlendirme','şampiyonlar ligi değerlendirme','serie a değerlendirme','bundesliga değerlendirme'], cid:'17', gun:10 },
+    { don:['futbol taktik analiz','real madrid neden','futbol hikayesi','guardiola taktik','futbol ekonomisi','scout analiz futbol'], cid:'17', sira:'relevance', gun:30 } ] }
 };
+const RD_KAT_BANT = ['long'];
+const RD_KAT_GUN = 14;   // sorguda 'gun' yoksa: son 14 gün (Trabzon kovasında aday yetsin)
+// Kovanın o günkü sorguları: [{q, cid, sira, gun}]. Dönen sorgu gün numarasıyla seçilir (aynı gün hep aynı → önbellekle uyumlu).
+function rdKatSorgular(k, gunKey){
+  const c = RD_KAT_SORGU[k], gun = gunKey || rdKatGunKey(), no = Math.floor(Date.parse(gun + 'T00:00:00Z') / 864e5), ag = gun.slice(5);
+  return (Array.isArray(c.q) ? c.q : [c.q]).map(s => {
+    if (typeof s === 'string') return { q: s, cid: c.cid || '', sira: 'viewCount', gun: RD_KAT_GUN };
+    const d = s.donem, icinde = d && (d.bas <= d.son ? (ag >= d.bas && ag <= d.son) : (ag >= d.bas || ag <= d.son));
+    return { q: icinde ? d.q : (s.don ? s.don[no % s.don.length] : s.q), cid: s.cid || '', sira: s.sira || 'viewCount', gun: s.gun || RD_KAT_GUN };
+  });
+}
+function rdKatEtiket(k){ return GENEL_GRUPLAR[k] ? 'Genel · ' + genelGrupAd(k) : ((getCats()[k] || {}).label || k); }
 // İngilizce içerik mi? (Trend Onay'da yalnız İPUCU: trDilSinyal)
 function rdIngilizceMi(v){
   const sn=v.snippet||{};
@@ -27584,7 +28240,7 @@ function rdTurkceMi(v){
 function rdKatGunKey(){ return new Date().toISOString().slice(0,10); }
 function rdKatOnbellekOku(){
   try{ const c=JSON.parse(localStorage.getItem('op_radar_kat')||'null');
-    if(c && c.gun===rdKatGunKey() && c.v===RD_ONBELLEK_SURUM) return c; }catch(e){}
+    if(c && c.gun===rdKatGunKey() && c.v===RD_KAT_ONBELLEK_SURUM) return c; }catch(e){}
   return null;
 }
 async function rdKategoriTara(zorla){
@@ -27597,8 +28253,8 @@ async function rdKategoriTara(zorla){
   }
   return rdKategoriTaraCalistir();
 }
-// Kova başına gereken arama sayısı (sorgu × 2 süre bandı)
-function rdKatAramaSayisi(){ return Object.keys(RD_KAT_SORGU).reduce((s,k)=>s+(Array.isArray(RD_KAT_SORGU[k].q)?RD_KAT_SORGU[k].q.length:1)*2,0); }
+// Gereken arama sayısı (sorgu × süre bandı)
+function rdKatAramaSayisi(){ return Object.keys(RD_KAT_SORGU).reduce((s,k)=>s+rdKatSorgular(k).length*RD_KAT_BANT.length,0); }
 async function rdKategoriTaraCalistir(){
   const key=S.cfg.ytApiKey||S.cfg.shkey||'';
   const st=document.getElementById('rd-kat-status'), el=document.getElementById('rd-kat');
@@ -27608,26 +28264,25 @@ async function rdKategoriTaraCalistir(){
   const ayir=ytAramaAyir(rdKatAramaSayisi(), 'Kategori Avı');
   if(ayir.engel){ if(st) st.textContent=ayir.engel; addLog('warn','sistem',ayir.engel); return; }
   const YT='https://www.googleapis.com/youtube/v3/';
-  const after=new Date(Date.now()-14*24*3600*1000).toISOString();   // 14 gün: Trabzon kovasında aday yetsin
   const kats=Object.keys(RD_KAT_SORGU);
   const bulunan={}; const idSet=new Set();
   let i=0, kesildi=false;
   const aramaHata={n:0,top:0,son:''};   // düşen aramalar SAYILIR (kota dolunca "sonuç yok" yanıltıcıydı)
   try{
   for(const k of kats){
-    i++; if(st) st.textContent='⏳ '+i+'/'+kats.length+' — '+katLabel(k)+' aranıyor…';
+    i++; if(st) st.textContent='⏳ '+i+'/'+kats.length+' — '+rdKatEtiket(k)+' aranıyor…';
     const c=RD_KAT_SORGU[k];
     const bolge=c.bolge||'TR', dil=c.dil||'tr';
-    const sorgular=Array.isArray(c.q)?c.q:[c.q];
     const bulun=new Set();
-    for(const q of sorgular){
-      for(const band of ['medium','long']){          // 4-20dk + 20dk+ → aday havuzu genişler
+    for(const sq of rdKatSorgular(k)){
+      const q=sq.q, after=new Date(Date.now()-sq.gun*24*3600*1000).toISOString();
+      for(const band of RD_KAT_BANT){
         if(kesildi || !ayir.harca()){ if(!kesildi){ kesildi=true; aramaHata.n++; aramaHata.son='panel arama tavanı doldu (başka sekme) — tarama kesildi'; } continue; }
         try{
-          let u=YT+'search?part=snippet&type=video&order=viewCount&regionCode='+bolge
+          let u=YT+'search?part=snippet&type=video&order='+sq.sira+'&regionCode='+bolge
                +'&relevanceLanguage='+dil+'&videoDuration='+band
-               +'&publishedAfter='+encodeURIComponent(after)+'&q='+encodeURIComponent(q)+'&maxResults=25&key='+key;
-          if(c.cid) u+='&videoCategoryId='+c.cid;
+               +'&publishedAfter='+encodeURIComponent(after)+'&q='+encodeURIComponent(q)+'&maxResults=50&key='+key;
+          if(sq.cid) u+='&videoCategoryId='+sq.cid;
           aramaHata.top++;
           const s=await ytkFetch(u);
           (s.items||[]).forEach(x=>{ const id=x.id&&x.id.videoId; if(id) bulun.add(id); });
@@ -27664,7 +28319,8 @@ async function rdKategoriTaraCalistir(){
   const medCache=await rdChannelMedians(key, uploadsBy, chIds, st);
   const now=Date.now();
   const sonuc={};
-  let redTop=0;
+  let redTop=0, kulupTop=0;
+  const grupHavuz={};   // 🟢/🔵 kovaları: içerik emin ötekini gösteriyorsa video ORAYA geçer; kulüp videosu kulüp kovalarının işi
   kats.forEach(k=>{
     const aboneMin=(RD_KAT_SORGU[k]&&RD_KAT_SORGU[k].aboneMin!=null)?RD_KAT_SORGU[k].aboneMin:RD_ABONE_MIN;
     const list=(bulunan[k]||[]).map(id=>det[id]).filter(Boolean).filter(rdTurkceMi).map(v=>{
@@ -27676,30 +28332,45 @@ async function rdKategoriTaraCalistir(){
         subs:subsBy[sn.channelId]||0, ageH:Math.round(ageH), durSec:ytkParseDur((v.contentDetails||{}).duration),
         catId:sn.categoryId||'', tags:(sn.tags||[]).slice(0,20), desc:(sn.description||'').slice(0,400),
         topics:((v.topicDetails||{}).topicCategories||[]).map(t=>String(t).split('/').pop().replace(/_/g,' ')),
-        vph:Math.round(views/ageH), ratio:0, delta:0, deltaH:0, outlier:0, chMed:0, ivme:0, kategori:k, kova:k };
+        vph:Math.round(views/ageH), ratio:0, delta:0, deltaH:0, outlier:0, chMed:0, ivme:0, kategori:RD_KAT_SORGU[k].grup?'genel':k, kova:RD_KAT_SORGU[k].grup?'genel':k };
+      if(RD_KAT_SORGU[k].grup) o.kovaGrup=RD_KAT_SORGU[k].grup;
       return rdSinifla(o);
-    }).filter(x=>x.views>=1000 && rdSureOk(x) && (x.subs||0)>=aboneMin);   // süre + KOVANIN abone tabanı
+    }).filter(x=>x.views>=(RD_KAT_SORGU[k].izlMin||1000) && rdSureOk(x) && (x.subs||0)>=aboneMin);   // süre + KOVANIN izlenme/abone tabanı
     const red=list.filter(x=>x.fs.karar==='red').length; redTop+=red;
     const kalan=list.filter(x=>x.fs.karar!=='red');
     rdApplyOutlier(kalan, medCache);
+    if(RD_KAT_SORGU[k].grup){
+      kalan.forEach(x=>{ const s=genelGrupSec(x), h=s.emin?s.grup:k;   // emin olmayan öneri kovayı değiştirmez (rdGrupBilgi sorar)
+        const kulupOneri=!s.emin && genelGrupListe(s.oneri).some(g=>KAYNAK_GRUPLAR.indexOf(g)<0);   // "Samsunspor 2-1 GS": kulüp grubu önerisi
+        if(FA_KULUPLER.indexOf(x.fs.kategori)>=0 || KAYNAK_GRUPLAR.indexOf(h)<0 || kulupOneri){ kulupTop++; return; }
+        x.kovaGrup=h; const m=grupHavuz[h]||(grupHavuz[h]=new Map()); if(!m.has(x.id)) m.set(x.id,x); });
+      sonuc[k]=[]; return;                     // yeri korunur (kova sırası); aşağıda doldurulur
+    }
     // Kontenjan: kovada ENGEL olmayan en iyi 5 + yayın hakkı sahibi (ENGEL) en çok 5 (gösterilir, seçilemez)
     sonuc[k]=faKontenjan(kalan.sort((a,b)=>(b.outlier||1)*b.vph-(a.outlier||1)*a.vph), 5);
   });
+  Object.keys(grupHavuz).forEach(k=>{ sonuc[k]=faKontenjan([...grupHavuz[k].values()].sort((a,b)=>(b.outlier||1)*b.vph-(a.outlier||1)*a.vph), RD_KAT_SORGU[k].adet||5); });
   RD.kat=sonuc; RD.katRed=redTop;
-  try{ localStorage.setItem('op_radar_kat',JSON.stringify({gun:rdKatGunKey(),v:RD_ONBELLEK_SURUM,red:redTop,veri:sonuc})); }catch(e){}
+  try{ localStorage.setItem('op_radar_kat',JSON.stringify({gun:rdKatGunKey(),v:RD_KAT_ONBELLEK_SURUM,red:redTop,veri:sonuc})); }catch(e){}
   const tumu=Object.values(sonuc).flat();
   const yhTop=tumu.filter(x=>faEngelMi(x.channelId)).length, toplam=tumu.length-yhTop;
-  if(st) st.textContent='✓ '+toplam+' video · '+kats.length+' kova · her kovada en iyi 5 (Türkçe filtresi)'+(yhTop?' · ⛔ +'+yhTop+' yayın hakkı sahibi (gösteriliyor, seçilemez)':'')+(redTop?' · ✕ '+redTop+' futbol dışı elendi':'')+' · '+aramaHata.top+' arama';
+  if(st) st.textContent='✓ '+toplam+' video · '+kats.length+' kova · kulüpte en iyi 5, 🟢/🔵 grupta en iyi 8 (Türkçe filtresi)'+(kulupTop?' · '+kulupTop+' kulüp videosu 🟢/🔵 kovasından çıkarıldı':'')+(yhTop?' · ⛔ +'+yhTop+' yayın hakkı sahibi (gösteriliyor; yalnız lisansla seçilir)':'')+(redTop?' · ✕ '+redTop+' futbol dışı elendi':'')+' · '+aramaHata.top+' arama';
   rdRenderKat();
   addLog('ok','sistem','Kategori avı: '+toplam+' video · '+aramaHata.top+' arama çağrısı'+(redTop?' · '+redTop+' futbol dışı elendi':''));
 }
 // Kova öğesinin kategori satırı: senin seçimin > kova anahtarı. Sınıflandırıcı kovadan
 // ayrışırsa uyarı rozeti + tek tıkla önerisine geçiş çipi.
-// Yayın hakkı sahibi (ENGEL) öğede kategori seçimi anlamsız (gönderilemez): çipler yerine tek satır
+// Yayın hakkı sahibi (ENGEL) öğede kategori seçimi lisans beyanı olmadan anlamsız: çipler yerine tek satır +
+// "📝 Lisansım var — seç" düğmesi. Lisans beyanıyla SEÇİLİ öğede '' döner → çağıran kategori çiplerini çizer.
 function rdYhSatiri(x){
   const ks=kaynakSinif(x && x.channelId);
-  return ks.sinif==='ENGEL' ? '<div class="fa-yh-not" title="'+esc0(faEngelUyarMetni(ks, x && x.channel))+'">⛔ yayın hakkı sahibi — seçilemez, gönderilemez</div>' : '';
+  if(ks.sinif!=='ENGEL') return '';
+  if(x && faLisansVar(RD.selected, x.id)) return '';
+  return '<div class="fa-yh-not" title="'+esc0(faEngelUyarMetni(ks, x && x.channel))+'">⛔ yayın hakkı sahibi — yalnız lisansla seçilir</div>'
+    +'<div style="margin-top:4px">'+faLisansDugme('rd', x ? x.id : '', faYhAd(ks, x && x.channel))+'</div>';
 }
+// Kart sınıfı: ENGEL → ' yh' (+ lisans beyanıyla seçiliyse ' lis': imleç normal)
+function rdYhSinif(x, ks){ return ks.sinif==='ENGEL' ? ' yh'+(faLisansVar(RD.selected, x.id)?' lis':'') : ''; }
 function rdKovaSatiri(x){
   { const yh=rdYhSatiri(x); if(yh) return yh; }
   const lbl=k=>((getCats()[k]||{}).label||k);
@@ -27713,7 +28384,7 @@ function rdKovaSatiri(x){
     h+='<div class="fa-rozetler"><span class="fa-rz wn" title="'+esc0('Kova: '+lbl(x.kova)+' · sınıflandırıcı: '+lbl(fs.kategori)+(fs.derbi?' (derbi, ikinci: '+lbl(fs.alt)+')':'')+'. Gönderimde '+(sec?'senin seçimin':'kova')+' kullanılır.')+'">⚠ sınıflandırıcı: '+esc0(lbl(fs.kategori))+'</span>'
       +'<span class="fa-kchip" onclick="event.stopPropagation();rdKatSec(\''+jsStr(x.id)+'\',\''+jsStr(fs.kategori)+'\')" title="Bu videoyu sınıflandırıcının önerdiği kategoriyle gönder">→ '+esc0(lbl(fs.kategori))+'</span></div>';
   }
-  return h;
+  return x.kovaGrup ? h+rdGrupSatiri(x) : h;
 }
 function rdRenderKat(){
   const el=document.getElementById('rd-kat'); if(!el||!RD.kat) return;
@@ -27723,13 +28394,13 @@ function rdRenderKat(){
     engelTop+=faEngelIsaretle(RD.kat[k], RD.selected, x=>x.id);
     const list=RD.kat[k]||[]; if(!list.length) return '';
     list.forEach(x=>{ if(!x.kova) x.kova=katNormPanel(x.kategori||k)||k; rdSinifla(x); });
-    const lbl=(getCats()[k]||{}).label||k;
+    const lbl=rdKatEtiket(k);
     return '<div style="margin-bottom:12px"><div style="font-size:12px;font-weight:700;color:var(--gld);margin-bottom:6px">'+esc0(lbl)+'</div>'
       +'<div class="rd-grid">'+list.map(x=>{
         const sel=RD.selected.has(x.id)?' sel':'';
         const _dn=rdDone(x);
         const ks=kaynakSinif(x.channelId);
-        return '<div class="rd-card'+sel+(_dn?' done':'')+(ks.sinif==='ENGEL'?' yh':'')+'" onclick="rdToggle(\''+jsStr(x.id)+'\')">'
+        return '<div class="rd-card'+sel+(_dn?' done':'')+rdYhSinif(x, ks)+'" onclick="rdToggle(\''+jsStr(x.id)+'\')">'
           +faYayinciEtiket(ks, x.channel)+'<span class="rd-sel-tick">✓</span>'+rdDoneTik(_dn)
           +(x.outlier>=2?'<span class="rd-badge-ratio" style="background:rgba(167,139,250,.95);color:#150c2e">💥 '+esc0(x.outlier)+'x</span>':'')
           +(x.durSec?'<span class="rd-dur">'+rdSure(x.durSec)+'</span>':'')+'<img class="rd-thumb" src="'+guvenliUrl(x.thumb)+'" loading="lazy" onerror="this.style.display=\'none\'"/>'
@@ -27963,7 +28634,7 @@ function renderRadar(){
         : (x.delta>0?'<span class="rd-badge-delta">▲ +'+ytkFmt(x.delta)+' / '+x.deltaH+'sa</span>':'');
       const _dn=rdDone(x);
       const ks=kaynakSinif(x.channelId);
-      return '<div class="rd-card'+sel+(_dn?' done':'')+(ks.sinif==='ENGEL'?' yh':'')+'" onclick="rdToggle(\''+jsStr(x.id)+'\')">'
+      return '<div class="rd-card'+sel+(_dn?' done':'')+rdYhSinif(x, ks)+'" onclick="rdToggle(\''+jsStr(x.id)+'\')">'
         +faYayinciEtiket(ks, x.channel)+'<span class="rd-sel-tick">✓</span>'+rdDoneTik(_dn)+badge
         +(x.durSec?'<span class="rd-dur">'+rdSure(x.durSec)+'</span>':'')+'<img class="rd-thumb" src="'+guvenliUrl(x.thumb)+'" loading="lazy" onerror="this.style.display=\'none\'"/>'
         +'<div class="rd-body">'
@@ -27980,7 +28651,7 @@ function renderRadar(){
           +'">💥 '+x.outlier+'x · kanal medyanı '+ytkFmt(x.chMed)+'</div>':'')
         +rdShortSatiri(x)
         +rdFaSatiri(x)
-        +(x.fs&&x.fs.karar!=='red'?rdKatSatiri(x):'')
+        +(!rdRed(x)?rdKatSatiri(x):'')
         +(x.ivme>0?'<div style="font-size:10.5px;margin-top:2px;color:'+(x.ivme>=1.2?'var(--ok)':(x.ivme<0.8?'var(--mt)':'var(--wn)'))+'" title="Son '+x.deltaH+' saatteki hız ÷ ömür boyu ortalama hız. >1 hızlanıyor, <1 yavaşlıyor">'+(x.ivme>=1.2?'📈 hızlanıyor':(x.ivme<0.8?'📉 yavaşlıyor':'➡ sabit'))+' ×'+x.ivme+'</div>':'')
         +'<div class="rd-meta"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+rdEsc(x.channel)+(x.subs?' · '+ytkFmt(x.subs):'')+'</span><span style="flex-shrink:0">'+rdAge(x.ageH)+'</span></div>'
         +'<div class="rd-meta"><span>'+ytkFmt(x.views)+' izlenme</span><span style="color:var(--acc);font-weight:600">'+ytkFmt(x.vph)+'/sa</span></div>'
@@ -28005,7 +28676,7 @@ function renderRadar(){
     else{
       const maxV=Math.max(1,...kanallar.map(c=>c.sumVph||0));
       chEl.innerHTML=kanallar.map(c=>{ const cks=kaynakSinif(c.channelId); return '<div class="rd-ch-card'+(cks.sinif==='ENGEL'?' yh':'')+'">'
-        +faYayinciEtiket(cks, c.channel)
+        +faYayinciEtiket(cks, c.channel, true)
         +'<div class="rd-ch-name" title="'+rdEsc(c.channel)+'">'+rdEsc(c.channel)+'</div>'
         +'<div class="rd-ch-meta">'+(c.subs?ytkFmt(c.subs)+' abone · ':'')+c.count+' sıcak video · <b style="color:var(--acc)">'+ytkFmt(c.sumVph)+'/sa</b></div>'
         +'<div class="prog" style="margin-bottom:8px"><div class="pf" style="background:var(--acc3);width:'+Math.max(4,Math.round((c.sumVph||0)/maxV*100))+'%"></div></div>'
@@ -28048,7 +28719,7 @@ function rdKatSatiri(x){
         return '<span onclick="event.stopPropagation();rdKatSec(\''+jsStr(x.id)+'\',\''+jsStr(k)+'\')" title="'
           +esc0(on ? (sec ? 'Senin seçimin' : 'Öneri (kabul + İZİN) — seçmezsen gönderimde bu kullanılır') : (oneriCip ? 'Sınıflandırıcı önerisi ('+oto.engel+') — kendiliğinden kullanılmaz, tıklayıp seç' : 'Bu kategoriyle gönder'))
           +'" style="cursor:pointer;font-size:10px;padding:1px 6px;border-radius:4px;background:var(--sur);border:1px '+(oneriCip?'dashed var(--wn)':'solid '+(on?(sec?'var(--ok)':'var(--acc3)'):'var(--brd)'))+';color:var(--tx)'+(on?';font-weight:600':'')+'">'+esc0(lbl(k))+'</span>'; }).join('')
-    +'</div></div>';
+    +'</div></div>'+rdGrupSatiri(x);
 }
 // Kart üstündeki kategori çipi: YALNIZ bu videonun seçimini yazar (RD.katSecim).
 // Kanal hafızası (katOgren) BURADA YAZILMAZ: gönderim olmadan (kilitliyken de) tek tık kanalın
@@ -28057,10 +28728,11 @@ function rdKatSatiri(x){
 function rdKatSec(id,kategori){
   kategori=katNormPanel(kategori);
   if(!kategori) return;
-  { const ks=rdEngelKs(id); if(ks){ faEngelUyar(ks); return; } }   // yayın hakkı sahibi: gönderilemez, kategori anlamsız
+  { const ks=rdEngelKs(id); if(ks && !faLisansVar(RD.selected, id)){ faEngelUyar(ks); return; } }   // yayın hakkı sahibi: lisans beyanı yoksa kategori anlamsız
   if(!RD.katSecim) RD.katSecim={};
   const onceki=RD.katSecim[id];
   RD.katSecim[id]=kategori;
+  if(kategori!=='genel' && RD.grupSecim) delete RD.grupSecim[id];   // kulüp seçildi: karttaki genel grubu geçersiz
   toast('🏷 '+katLabel(kategori)+' seçildi'+(onceki&&onceki!==kategori?' ('+katLabel(onceki)+' yerine). Kartta tek kategori seçilir; iki kategori için üstteki çipleri kullan':' — gönderim başarılı olursa bu kanalda hatırlanır'),'ok');
   renderRadar(); if(RD.kat) rdRenderKat(); rdRenderKaynak();
 }
@@ -28074,7 +28746,7 @@ function rdEngelKs(id){
 }
 // Yayın hakkı sahibi (ENGEL) kartı SEÇİLEMEZ: tıklama seçim eklemez, uyarı verir (seçimden çıkarmak serbest)
 function rdToggle(id){
-  if(RD.selected.has(id)) RD.selected.delete(id);
+  if(RD.selected.has(id)){ RD.selected.delete(id); faLisansSil(RD.selected, id); }
   else { const ks=rdEngelKs(id); if(ks){ faEngelUyar(ks); return; } RD.selected.add(id); }
   renderRadar();
   if(RD.kat) rdRenderKat();
@@ -28099,10 +28771,18 @@ async function rdSendSelectedIc(){
   // SIRA ÖNEMLİ (ilk görülen kazanır): Kaynak Akışı ve kova öğeleri kategori bilgisini taşır.
   const katAll=(RD.kat?Object.values(RD.kat).flat():[]).concat(RD.hafta||[]);
   const all=[...(RD.kaynak||[]),...katAll,...(d.trend||[]),...(d.outlier||[]),...(d.rising||[]),...(d.potential||[]),...(d.gtrend||[]),...(d.kesif||[])];
-  const seen=new Set();
-  let sel=all.filter(x=>{ if(!x||!RD.selected.has(x.id)||seen.has(x.id)) return false; seen.add(x.id); return true; });
+  // Aynı video birden çok listede/kovada olabilir (Kaynak Akışı + 🔵 kovası; Galatasaray + 🟢 kovası) ve seçim kimlikle
+  // tutulur. Sınıflandırıcı KESİN bir kategori veriyorsa: kovası onunla (derbide ikinci kulüple) UYUŞAN kayıt, yoksa kovasız
+  // kayıt (Kaynak Akışı kartının söylediği kategori), o da yoksa ilk görülen. Kararsızsa kovalı kayıt kullanılır.
+  const esler=new Map();
+  all.forEach(x=>{ if(x && RD.selected.has(x.id)){ const l=esler.get(x.id); if(l) l.push(x); else esler.set(x.id,[x]); } });
+  let sel=[...esler.values()].map(l=>{ if(l.length<2) return l[0]; l.forEach(rdSinifla);
+    const kovali=l.filter(x=>x.kova); if(!kovali.length) return l[0];
+    const kesin=katNormPanel((l[0].fs||{}).kategori), alt=katNormPanel((l[0].fs||{}).alt);
+    if(!kesin) return kovali[0];   // sınıflandırıcı kararsız ("GS'de son durum", kulüpsüz başlık): kova bilgisi kalır (ayrışma penceresi çalışsın)
+    return kovali.find(x=>katNormPanel(x.kova)===kesin) || kovali.find(x=>alt && katNormPanel(x.kova)===alt) || l.find(x=>!x.kova) || l[0]; });
   // Trend Radar yalnız futbol: futbol dışı (red) öğe GÖNDERİLMEZ (kartı gizli; kalmış seçim düşer)
-  const redSec=sel.filter(x=>{ rdSinifla(x); return !!(x.fs && x.fs.karar==='red'); });
+  const redSec=sel.filter(rdRed);
   if(redSec.length){ redSec.forEach(x=>RD.selected.delete(x.id)); sel=sel.filter(x=>redSec.indexOf(x)<0); rdUpdateSelCount(); }
   if(!sel.length) return showRes('rd-res',redSec.length?'✕ Seçili '+redSec.length+' video futbol dışı — gönderilmedi (Trend Radar yalnız futbol gönderir)':'Video seçin (kartlara tıkla)','warn');
   const base=getN8N();
@@ -28121,10 +28801,14 @@ async function rdSendSelectedIc(){
     const bilinmeyen=sel.filter(x=>!x.channelId);
     if(bilinmeyen.length) return showRes('rd-res','⛔ '+bilinmeyen.length+' videonun kaynak kanalı bilinmiyor (kanal kimliği alınamadı: YouTube API anahtarı yok ya da sorgu düştü) — kaynak sınıfı (ENGEL) denetlenemediği için gönderim durduruldu. Bu videoları seçimden çıkar ya da anahtarı Ayarlar\'a gir.','err');
   }
-  // GÖNDERİM KAPISI: ENGEL sert durur; KULÜP/UYARI elle onay
-  const kapi=await kaynakKapisi(sel.map(x=>({ id:x.id, ad:x.title||x.url, channelId:x.channelId })));
+  // GÖNDERİM KAPISI: ENGEL → video başına lisans penceresi (işaretsiz çıkar, Vazgeç'te hiçbiri gitmez);
+  // KULÜP/UYARI elle onay
+  const kapi=await kaynakKapisi(sel.map(x=>({ id:x.id, ad:x.title||x.url, channelId:x.channelId, kanal:x.channel||'',
+    beyan:faLisansVar(RD.selected, x.id) })), { lisansSor:true });
   if(!kapi.devam) return showRes('rd-res', kapi.mesaj, kapi.engel ? 'err' : 'warn');
   if(kapi.haric.size) sel=sel.filter(x=>!kapi.haric.has(x.id));
+  if(!sel.length) return showRes('rd-res', 'Gönderilecek video kalmadı' + (kapi.mesaj ? ' — ' + kapi.mesaj : ''), kapi.engel ? 'err' : 'warn');
+  const rdKapiNot = kapi.mesaj || '', rdEngel = kapi.engel || 0;
   // Kategoriler KOPYA PENCERESİNDEN ÖNCE çözülür: penceredeki "yalnız eksik kategoriye gönder" notu her videonun
   // kendi hedefine bakar (üst çipler Galatasaray + Genel iken kartı fenerbahçe olan video oralara gitmez).
   const genelCats=getSelCatList('rd-cats');
@@ -28205,7 +28889,7 @@ async function rdSendSelectedIc(){
   {
     const genelSel = sel.filter(x => videoKat(x).cats.indexOf('genel') >= 0);
     if (genelSel.length) {
-      const gc = await genelGrupCozKilitli('rd-send-btn', base + mcPath(['genel']), genelSel.map(x => ({ id: x.id, ad: x.title || x.url, url: x.url, girdi: x })), genelGrupSecim('rd-cats'));
+      const gc = await genelGrupCozKilitli('rd-send-btn', base + mcPath(['genel']), genelSel.map(x => ({ id: x.id, ad: x.title || x.url, url: x.url, girdi: x, on: rdHazirGrup(x) })), genelGrupSecim('rd-cats'));
       if (gc.iptal) return showRes('rd-res', 'İşlem vazgeçildi — genel grubu seçilmedi, hiçbir video gönderilmedi', 'warn');
       rdGrup = gc.harita;
       if (gc.atlanan.length) { const at = new Set(gc.atlanan); sel = sel.filter(x => !at.has(x.id)); rdAtlanan = gc.atlanan.length; }
@@ -28254,10 +28938,11 @@ async function rdSendSelectedIc(){
     + (katsiz ? ' · ⚠ '+katsiz+' video kategori belirlenemediği için gönderilmedi' : '')
     + (rdGrupMetin ? ' · genel grupları: '+rdGrupMetin : '')
     + (rdAtlanan ? ' · '+rdAtlanan+' video gönderilmedi (genel grubu: "gönderme")' : '')
-    + (redSec.length ? ' · ✕ '+redSec.length+' futbol dışı video gönderilmedi' : ''), sent ? ((ilkHata||katsiz||redSec.length||rdAtlanan)?'warn':'ok') : 'err');
+    + (redSec.length ? ' · ✕ '+redSec.length+' futbol dışı video gönderilmedi' : '')
+    + (rdKapiNot ? ' · '+rdKapiNot : ''), sent ? ((ilkHata||katsiz||redSec.length||rdAtlanan||rdEngel)?'warn':'ok') : 'err');
   if(sent) toast('✓ '+sent+' video işleme alındı'+(bekleyen?' (n8n işliyor)':''),'ok');
   if(sent) await oncelikIsaretle('rd-cats', sent+' trend video');
-  renderRadar(); rdRenderKaynak();
+  renderRadar(); if(RD.kat) rdRenderKat(); rdRenderKaynak();
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -28280,6 +28965,8 @@ async function rdSendSelectedIc(){
 //   boşsa gönderilmez). Kilit faf'ta zaten durdurur.
 // ═══════════════════════════════════════════════════════════
 const KA_SAAT = 72, KA_SURE_MIN = 600, KA_SURE_MAX = 10800;
+const KA_SAAT_GRUP = 14 * 24;   // grubu atanmış (🟢/🔵) kanalda pencere: haftada 1-2 video yükleyen kanallar 72 saate sığmıyor
+const KA_KANAL_TAVAN = 6;      // 14 günlük pencerede kanal başına en hızlı 6 video (günde 5 parça yükleyen kanal listeyi doldurmasın)
 const KA_SAYFA_MAX = 4;   // kanal başına en çok 4 playlistItems sayfası (200 yükleme / 72 sa)
 function kaynakUploadsOku(){
   try { const h = JSON.parse(localStorage.getItem('op_kaynak_uploads') || '{}');
@@ -28322,13 +29009,15 @@ async function rdKaynakAkisi(){
     const upTum = Object.keys(yeniUp).length ? kaynakUploadsYaz(yeniUp) : up;
     // 2) her kanal: son 50 yükleme (72 saat ön süzgeci burada → videos.list ucuz kalır)
     const esik = Date.now() - KA_SAAT * 3600e3;
-    const say = { kanal: kanallar.length, ham:0, eski:0, sure:0, dil:0, red:0, kayip:0, uploadsYok:0, kesik:0 };
+    const esikGrup = Date.now() - KA_SAAT_GRUP * 3600e3, esikOf = cid => kaynakGrup(cid) ? esikGrup : esik;
+    const say = { kanal: kanallar.length, ham:0, eski:0, sure:0, dil:0, red:0, kayip:0, uploadsYok:0, kesik:0, tavan:0, grupKanal: kanallar.filter(k => kaynakGrup(k.cid)).length };
     const kanalSay = {};
     const adaylar = [];
     let i = 0;
     for (const k of kanallar) {
       i++;
-      kanalSay[k.cid] = { ad: k.ad || k.cid, sinif: k.sinif, yeni: 0, sonuc: 0, hata: '' };
+      kanalSay[k.cid] = { ad: k.ad || k.cid, sinif: k.sinif, grup: kaynakGrup(k.cid), yeni: 0, sonuc: 0, hata: '' };
+      const esikK = esikOf(k.cid);
       if (durdu) { kanalSay[k.cid].hata = 'kota'; continue; }
       const pl = upTum[k.cid];
       if (!pl) { say.uploadsYok++; kanalSay[k.cid].hata = 'yükleme listesi kimliği alınamadı'; continue; }
@@ -28350,12 +29039,12 @@ async function rdKaynakAkisi(){
             say.ham++;
             const t = Date.parse(cd.videoPublishedAt || sn.publishedAt || '');
             if (t < enEski) enEski = t;
-            if (!(t >= esik)) { say.eski++; return; }
+            if (!(t >= esikK)) { say.eski++; return; }
             kanalSay[k.cid].yeni++;
             adaylar.push({ vid, cid: k.cid });
           });
-          token = (r.nextPageToken && enEski >= esik) ? String(r.nextPageToken) : '';
-          if (token && sayfa >= KA_SAYFA_MAX) { kanalSay[k.cid].kesik = true; say.kesik++; token = ''; }
+          token = (r.nextPageToken && enEski >= esikK) ? String(r.nextPageToken) : '';
+          if (token && sayfa >= KA_SAYFA_MAX) { kanalSay[k.cid].kesik = true; say.kesik++; if (kaynakGrup(k.cid)) say.kesikGrup = (say.kesikGrup || 0) + 1; token = ''; }
         } while (token);
       } catch(e){ kanalSay[k.cid].hata = e.message; hatalar.push((k.ad || k.cid)+': '+e.message); if (kota(e)) durdu = true; }
     }
@@ -28379,7 +29068,7 @@ async function rdKaynakAkisi(){
       if (!v) { say.kayip++; return; }                         // silinmiş/gizli ya da ayrıntı alınamadı
       const sn = v.snippet || {}, stx = v.statistics || {};
       const pub = Date.parse(sn.publishedAt || '');
-      if (!(pub >= esik)) { say.eski++; return; }
+      if (!(pub >= esikOf(vidKanal[id]))) { say.eski++; return; }
       const sure = ytSureSn((v.contentDetails || {}).duration);
       // Shorts (≤180 sn) + 10 dk altı + 3 saat üstü + süresi 0 (canlı/planlı) birlikte "süre" sayılır
       if (sure <= RD_SHORT_MAX_SN || sure < KA_SURE_MIN || sure > KA_SURE_MAX) { say.sure++; return; }
@@ -28393,20 +29082,23 @@ async function rdKaynakAkisi(){
         topics: ((v.topicDetails || {}).topicCategories || []).map(t => String(t).split('/').pop().replace(/_/g, ' ')),
         vph: Math.round(views / ageH), ratio:0, delta:0, deltaH:0, outlier:0, chMed:0, ivme:0, kaynakAkisi: true };
       rdSinifla(o);
-      if (o.fs.karar === 'red') { say.red++; return; }
+      if (rdRed(o)) { say.red++; return; }
       liste.push(o);
-      if (kanalSay[vidKanal[id]]) kanalSay[vidKanal[id]].sonuc++;
     });
     liste.sort((a, b) => b.vph - a.vph);
+    // Grup kanallarında kanal başına tavan (işlenmiş video yer yemez); düşen sayı başlıkta yazar
+    const kanalN = {};
+    const kalan = liste.filter(o => { const c = vidKanal[o.id]; if (!kaynakGrup(c) || rdDone(o)) return true;
+      kanalN[c] = (kanalN[c] || 0) + 1; if (kanalN[c] > KA_KANAL_TAVAN) { say.tavan++; return false; } return true; });
+    liste.length = 0; kalan.forEach(o => { liste.push(o); if (kanalSay[vidKanal[o.id]]) kanalSay[vidKanal[o.id]].sonuc++; });
     RD.kaynak = liste; RD.kaynakSay = say; RD.kaynakKanal = kanalSay; RD.kaynakCagri = cagri; RD.kaynakHata = hatalar; RD.kaynakT = Date.now();
-    // ÖNSEÇİM: ilk 14 gün HİÇ yok; sonra yalnız kabul + İZİN + özet değil + kategori belirli
-    // (faOtoKategori — Trend Onay ile aynı kural; işlenmiş olanlar hariç)
-    liste.forEach(x => { if (faOtoKategori(x.fs, x.channelId).kat && !rdDone(x)) RD.selected.add(x.id); });
+    // VİDEO ÖNSEÇİMİ YOK (18 Ara 2026, kullanıcı isteği): video yalnız kullanıcı tıklayınca seçilir. Karttaki
+    // kategori ÖNERİSİ (faOtoKategori) durur; o yalnız seçilen videonun hangi kategoriye gideceğini belirler.
     rdRenderKaynak();
     const top = cagri.channels + cagri.playlistItems + cagri.videos;
     addLog(hatalar.length ? 'warn' : 'ok', 'sistem', 'Kaynak Akışı: '+liste.length+' video · '+kanallar.length+' kanal · '+top+' API çağrısı (channels '+cagri.channels
       +', playlistItems '+cagri.playlistItems+', videos '+cagri.videos+'; arama 0)'+(hatalar.length ? ' · '+hatalar.length+' hata: '+hatalar[0] : '')
-      +(say.kesik ? ' · ⚠ '+say.kesik+' kanalda 72 saatin tamamı okunamadı' : ''));
+      +(say.kesik ? ' · ⚠ '+say.kesik+' kanalda '+kaKesikPencere(say)+' tamamı okunamadı' : ''));
   } catch(e){
     if (st) st.textContent = '✕ '+e.message;
     addLog('err','sistem','Kaynak Akışı: '+e.message);
@@ -28427,7 +29119,7 @@ function rdKaynakKart(x){
     '<span class="fa-kchip'+(k === etkin ? ' sel' : (!etkin && k === oto.oneri ? ' oneri' : ''))+'" onclick="event.stopPropagation();rdKatSec(\''+jsStr(x.id)+'\',\''+jsStr(k)+'\')" title="'
     +esc0(k === etkin ? (secim ? 'Senin seçimin' : 'Öneri (kabul + İZİN) — seçmezsen gönderimde bu kullanılır')
       : (!etkin && k === oto.oneri ? 'Sınıflandırıcı önerisi ('+oto.engel+') — kendiliğinden kullanılmaz, tıklayıp seç' : 'Bu kategoriyle gönder'))+'">'+esc0(lbl(k))+'</span>').join('');
-  return '<div class="rd-card'+sel+(_dn ? ' done' : '')+(yh ? ' yh' : '')+'" onclick="rdToggle(\''+jsStr(x.id)+'\')">'
+  return '<div class="rd-card'+sel+(_dn ? ' done' : '')+rdYhSinif(x, ks)+'" onclick="rdToggle(\''+jsStr(x.id)+'\')">'
     +faYayinciEtiket(ks, x.channel)+'<span class="rd-sel-tick">✓</span>'+rdDoneTik(_dn)
     +(x.durSec ? '<span class="rd-dur">'+rdSure(x.durSec)+'</span>' : '')
     +'<img class="rd-thumb" src="'+guvenliUrl(x.thumb)+'" loading="lazy" onerror="this.style.display=\'none\'"/>'
@@ -28435,9 +29127,9 @@ function rdKaynakKart(x){
     +'<div class="rd-meta"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc0(x.channel)+'</span><span style="flex-shrink:0">'+rdAge(x.ageH)+'</span></div>'
     +'<div class="rd-meta"><span>'+ytkFmt(x.views)+' izlenme</span><span style="color:var(--acc);font-weight:600">'+ytkFmt(x.vph)+'/sa</span></div>'
     +rdFaSatiri(x)
-    +(yh ? rdYhSatiri(x)
+    +(yh && !faLisansVar(RD.selected, x.id) ? rdYhSatiri(x)
       : '<div style="font-size:10px;color:'+(etkin ? 'var(--mt)' : 'var(--wn)')+';margin-top:5px">Kategori'+(secim ? ' (senin seçimin)' : (etkin ? ' (öneri)' : ' — seçim gerekli'+(oto.oneri ? ' ('+esc0(oto.engel)+')' : '')+' · seçmezsen üstteki çipler'))+':</div>'
-      +'<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:2px">'+cipler+'</div>')
+      +'<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:2px">'+cipler+'</div>'+rdGrupSatiri(x))
     +'<div style="margin-top:7px;display:flex;justify-content:flex-end"><a href="'+guvenliUrl(x.url)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:11px;color:var(--mt);text-decoration:none">↗ YouTube</a></div>'
     +'</div></div>';
 }
@@ -28447,7 +29139,7 @@ function rdRenderKaynak(){
   const bayat = faSozlukBayatMi() ? ' · ⚠ sözlük bayat (geçerlilik '+FUTBOL_SOZLUK.gecerlilikSonu+' doldu)' : '';
   if (!RD.kaynak) {
     const n = kaynakListesiTum().filter(k => k.sinif === 'IZIN' || k.sinif === 'KULUP').length;
-    el.innerHTML = '<div class="rd-empty">İsteğe bağlı — <b>⚽ Kaynak Akışını Getir</b>: '+n+' İZİN/KULÜP kanalının son 72 saati (0 arama çağrısı)</div>';
+    el.innerHTML = '<div class="rd-empty">İsteğe bağlı — <b>⚽ Kaynak Akışını Getir</b>: '+n+' İZİN/KULÜP kanalının son 72 saati; 🟢/🔵 grubu atanmış kanalların son 14 günü (0 arama çağrısı)</div>';
     if (st && !RD.kaynakYukleniyor) st.textContent = bayat ? bayat.slice(3) : '';
     return;
   }
@@ -28461,10 +29153,10 @@ function rdRenderKaynak(){
   const top = (c.channels || 0) + (c.playlistItems || 0) + (c.videos || 0);
   // Elek sayıları — her aşamada kaç video düştü (sessiz kırpma yok). Yayın hakkı sahibi eleme DEĞİL:
   // sonuçta gösterilir, kaçının seçilemeyeceği ayrıca yazılır.
-  const elek = 'ham '+(say.ham || 0)+' → 72 sa dışı −'+(say.eski || 0)+' · süre/Shorts −'+(say.sure || 0)+' · dil −'+(say.dil || 0)
-    +' · futbol dışı (red) −'+(say.red || 0)+' · işlenmiş −'+_ay.gizlenen+(say.kayip ? ' · ayrıntısız −'+say.kayip : '')
-    +' → sonuç '+list.length+(yhSay ? ' (⛔ '+yhSay+' yayın hakkı sahibi: gösteriliyor, seçilemez)' : '')
-    +(say.kesik ? ' · ⚠ '+say.kesik+' kanalda 72 saatin tamamı okunamadı ('+(KA_SAYFA_MAX*50)+'+ yükleme)' : '');
+  const elek = 'ham '+(say.ham || 0)+' → 72 sa'+(say.grupKanal ? ' ('+say.grupKanal+' grup kanalında 14 gün)' : '')+' dışı −'+(say.eski || 0)+' · süre/Shorts −'+(say.sure || 0)+' · dil −'+(say.dil || 0)
+    +' · futbol dışı (red) −'+(say.red || 0)+(say.tavan ? ' · kanal tavanı ('+KA_KANAL_TAVAN+') −'+say.tavan : '')+' · işlenmiş −'+_ay.gizlenen+(say.kayip ? ' · ayrıntısız −'+say.kayip : '')
+    +' → sonuç '+list.length+(yhSay ? ' (⛔ '+yhSay+' yayın hakkı sahibi: gösteriliyor; yalnız lisansla seçilir)' : '')
+    +(say.kesik ? ' · ⚠ '+say.kesik+' kanalda '+kaKesikPencere(say)+' tamamı okunamadı ('+(KA_SAYFA_MAX*50)+'+ yükleme)' : '');
   if (st) st.textContent = elek+' · '+top+' API çağrısı (arama 0) · '+new Date(RD.kaynakT || Date.now()).toLocaleTimeString('tr', {hour:'2-digit', minute:'2-digit'})
     + (RD.kaynakHata && RD.kaynakHata.length ? ' · ⚠ '+RD.kaynakHata.length+' hata (Loglar)' : '') + bayat;
   setEl('rd-kaynak-n', list.length+' video'+(yhSay ? ' · ⛔ '+yhSay+' yayın hakkı sahibi' : ''));
@@ -28474,10 +29166,11 @@ function rdRenderKaynak(){
     // KAÇIŞ: title değerinin TAMAMI esc0 içinde — k.hata Google hata metninden/JSON yedeğinden
     // gelir (çift tırnak içerir), kaçırılmazsa nitelik kırılır.
     + ks.map(k => '<span style="white-space:nowrap;margin-right:10px'+(k.sonuc ? ';color:var(--tx)' : '')+'" title="'+esc0(((FA_KS_ROZET[k.sinif] || {}).ad || '')
-      +' · son 72 saatte '+k.yeni+' yükleme, süzgeçten '+k.sonuc+' geçti'+(k.kesik ? ' · ⚠ 72 saatin tamamı okunamadı ('+(KA_SAYFA_MAX*50)+'+ yükleme)' : '')+(k.hata ? ' · hata: '+k.hata : ''))+'">'
-      + esc0(k.ad)+' <b>'+k.sonuc+'</b>/'+k.yeni+(k.kesik ? '+' : '')+(k.hata || k.kesik ? ' ⚠' : '')+'</span>').join('') + '</div>' : '';
-  el.innerHTML = kanalSatiri
-    + (list.length ? list.map(rdKaynakKart).join('') : '<div class="rd-empty">Süzgeçlerden geçen video yok</div>')
+      +' · son '+(k.grup ? '14 günde ' : '72 saatte ')+k.yeni+' yükleme, süzgeçten '+k.sonuc+' geçti'+(k.kesik ? ' · ⚠ '+(k.grup ? '14 günün' : '72 saatin')+' tamamı okunamadı ('+(KA_SAYFA_MAX*50)+'+ yükleme)' : '')+(k.hata ? ' · hata: '+k.hata : ''))+'">'
+      + (k.grup ? genelGrupListe(k.grup).map(g => GENEL_GRUPLAR[g].simge).join('')+' ' : '')+esc0(k.ad)+' <b>'+k.sonuc+'</b>/'+k.yeni+(k.kesik ? '+' : '')+(k.hata || k.kesik ? ' ⚠' : '')+'</span>').join('') + '</div>' : '';
+  const gor = RD.kaynakSuz ? list.filter(x => rdKaynakUyar(x, RD.kaynakSuz)) : list;
+  el.innerHTML = kanalSatiri + (list.length ? rdKaynakSuzSatiri(list) : '')
+    + (gor.length ? gor.map(rdKaynakKart).join('') : '<div class="rd-empty">'+(list.length ? 'Bu grupta video yok — '+(KAYNAK_GRUPLAR.indexOf(RD.kaynakSuz) >= 0 ? 'bu gruba kaynak kanal ekle: YT Kanal → Kaynak Listesi → ＋ Toplu kanal ekle' : 'başka bir grup seç') : 'Süzgeçlerden geçen video yok')+'</div>')
     + islenmisNotu(_ay.gizlenen) + faEngelNotu(yhSay);
   rdUpdateSelCount();
 }
