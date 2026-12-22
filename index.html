@@ -7,7 +7,7 @@
      artir (git revert bu satiri da geri alir, damga ASLA kuculmez). Bicim yYYYY.AA.GG-N, N genel sayac.
      Nitelik sirasini ve bicimi DEGISTIRME: acik kalan eski sekmeler sayfanin yalniz ilk 4 KB'ini
      okuyup bu satiri duzenli ifadeyle ariyor. -->
-<meta name="opus-yapi" content="y2026.12.18-115">
+<meta name="opus-yapi" content="y2026.12.22-116">
 <!-- Sayfanin adresi ucuncu taraflara (Google Fonts, YouTube, ytimg) sizmasin.
      API anahtarlarini sizdirmiyordu - anahtar giden istegin URL'sinde, Referer'da
      degil - ama IP + tam adres yine de gereksiz yere paylasiliyordu. -->
@@ -1031,14 +1031,35 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
   <!-- YENİ: filtre/sıralama + toplu işlem -->
   <div id="tr-toolbar" class="card" style="margin-bottom:12px;display:none">
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
-      <input id="tr-search" type="text" placeholder="Başlık / kanal ara…" style="flex:1;min-width:150px;margin:0" oninput="trRenderPending()"/>
-      <select id="tr-sort" style="width:150px;font-size:13px" onchange="trRenderPending()">
+      <input id="tr-search" type="text" placeholder="Başlık / kanal ara…" style="flex:1;min-width:150px;margin:0" oninput="trGorDegisti(this)"/>
+      <select id="tr-sort" style="width:265px;font-size:13px" onchange="trGorDegisti(this)" title="Saatte izlenme = toplam izlenme ÷ yayından beri geçen saat (ömür boyu ortalama; son 1 saatin izlenmesi değildir)">
         <option value="views">İzlenme (çok→az)</option>
+        <option value="vph">Saatte izlenme, ortalama (çok→az)</option>
         <option value="date">Yayın tarihi (yeni→eski)</option>
+        <option value="dateasc">Yayın tarihi (eski→yeni)</option>
         <option value="dur">Süre (uzun→kısa)</option>
       </select>
+      <select id="tr-gor-saat" style="width:140px;font-size:13px" onchange="trGorDegisti(this)" title="Yalnız bu süre içinde yayınlanan videoları göster">
+        <option value="0">Tüm tarihler</option>
+        <option value="24">Son 24 saat</option>
+        <option value="48">Son 48 saat</option>
+        <option value="72">Son 3 gün</option>
+        <option value="168">Son 7 gün</option>
+        <option value="336">Son 14 gün</option>
+      </select>
+      <select id="tr-gor-min" style="width:150px;font-size:13px" onchange="trGorDegisti(this)" title="Yalnız en az bu kadar izlenmiş videoları göster">
+        <option value="0">İzlenme: hepsi</option>
+        <option value="1000">En az 1.000</option>
+        <option value="10000">En az 10.000</option>
+        <option value="50000">En az 50.000</option>
+        <option value="100000">En az 100.000</option>
+        <option value="500000">En az 500.000</option>
+      </select>
+      <button class="btn bg bsm" id="tr-gor-temizle" type="button" onclick="trGorTemizle()" style="display:none">✕ Temizle</button>
       <button class="btn bg bsm" id="tr-selall" onclick="trSelectAll()">Tümünü Seç</button>
     </div>
+    <div id="tr-gor-durum" style="display:none;font-size:12px;color:var(--mt);margin:-2px 0 8px"></div>
+    <div id="tr-gor-uyari" style="display:none;font-size:12px;color:var(--wn);margin:-2px 0 8px"></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--brd)">
       <span style="font-size:12px;color:var(--mt)">Seçili: <b id="tr-selcount">0</b> →</span>
       <div id="tr-bulk-cats" class="cat-chips" style="display:inline-flex;flex-wrap:wrap;gap:4px" title="BOŞ bırakırsan her kart kendi kategorisiyle gider (önerilen). Buradan seçersen TÜM seçili videolar burada seçtiğin kategorilerin HEPSİNDE yayınlanır ve kartlardaki notlar kullanılmaz."></div>
@@ -1765,6 +1786,7 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
   </div>
   <div id="tak-bilinmeyen" style="display:none;font-size:11.5px;color:#f5a623;margin-bottom:8px"></div>
   <div id="tak-kopya" style="display:none;font-size:11.5px;color:#f5a623;margin-bottom:8px"></div>
+  <div id="tak-bozuk" style="display:none;font-size:11.5px;color:#f5a623;margin-bottom:8px;line-height:1.9"></div>
   <div id="tak-desc" style="display:none;font-size:11.5px;color:#f5a623;margin-bottom:8px"></div>
   <div id="tak-kuyruk" style="display:none;font-size:11.5px;color:#f5a623;margin-bottom:8px"></div>
   <div id="tak-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:8px">
@@ -1819,6 +1841,41 @@ html.light-theme .viz-bilesim b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)
     </div>
   </div>
   <div id="rd-res" class="res"></div>
+  <!-- GÖRÜNÜM: sıralama + süzgeç (21 Ara 2026). Yeniden çizilen kapların DIŞINDA, sabit HTML. -->
+  <div id="rd-gor" class="card" style="margin-bottom:12px;padding:10px 14px">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:12px;color:var(--mt)">Sırala</span>
+      <select id="rd-gor-sira" style="width:250px;font-size:13px;margin:0" title="Sıralama her bölümün İÇİNDE yapılır. Saatte en çok izlenen = toplam izlenme ÷ yayından beri geçen saat (ömür boyu ortalama; son 1 saatin izlenmesi değildir).">
+        <option value="">Bölümün kendi sırası</option>
+        <option value="views">En çok izlenen</option>
+        <option value="vph">Saatte en çok izlenen (ortalama)</option>
+        <option value="yeni">Yayın tarihi (yeni→eski)</option>
+        <option value="eski">Yayın tarihi (eski→yeni)</option>
+      </select>
+      <span style="font-size:12px;color:var(--mt);margin-left:6px">Yayın tarihi</span>
+      <select id="rd-gor-saat" style="width:140px;font-size:13px;margin:0" title="Yalnız bu süre içinde yayınlanan videoları göster">
+        <option value="0">Tümü</option>
+        <option value="24">Son 24 saat</option>
+        <option value="48">Son 48 saat</option>
+        <option value="72">Son 3 gün</option>
+        <option value="168">Son 7 gün</option>
+        <option value="336">Son 14 gün</option>
+      </select>
+      <span style="font-size:12px;color:var(--mt);margin-left:6px">İzlenme</span>
+      <select id="rd-gor-min" style="width:150px;font-size:13px;margin:0" title="Yalnız en az bu kadar izlenmiş videoları göster">
+        <option value="0">Hepsi</option>
+        <option value="1000">En az 1.000</option>
+        <option value="10000">En az 10.000</option>
+        <option value="50000">En az 50.000</option>
+        <option value="100000">En az 100.000</option>
+        <option value="500000">En az 500.000</option>
+      </select>
+      <button class="btn bg bsm" type="button" id="rd-gor-temizle" data-rdgor="temizle" style="display:none">✕ Süzgeçleri temizle</button>
+      <button class="ipuc" type="button" aria-label="Ayrıntı" onclick="ipucAc(event,this)" data-ip="&lt;b&gt;Sıralama&lt;/b&gt; her bölümün içinde yapılır; bölümler zaten kırpılmış listelerdir (bölüm başına 5–12 video, Kaynak Akışı'nda hepsi). &lt;b&gt;Saatte en çok izlenen&lt;/b&gt; = toplam izlenme ÷ yayından beri geçen saat: ömür boyu ortalamadır, son 1 saatin izlenmesi değildir. &lt;b&gt;Süzgeç&lt;/b&gt; yalnız görünümü değiştirir, seçime dokunmaz: gizlenen seçili video uyarıyla söylenir ve gönderimden önce sorulur. Yayın tarihi, canlı yayın kayıtlarında gerçek başlangıç saatidir; günlük radardan gelen bölümlerde taramadaki yaşa göre yaklaşıktır. Kaynak Akışı, önceden planlanmış canlı yayınları kaçırmamak için penceresinden 7 gün öncesine kadar yayın tarihi görünen yüklemeleri de sorar; 7 günden daha önce planlanmış bir yayın yine gelmeyebilir. Sıralama tercihi bu tarayıcıda hatırlanır, süzgeçler hatırlanmaz.">ⓘ</button>
+    </div>
+    <div id="rd-gor-durum" style="display:none;font-size:12px;color:var(--mt);margin-top:6px"></div>
+    <div id="rd-gor-uyari" style="display:none;font-size:12px;color:var(--wn);margin-top:6px"></div>
+  </div>
 
   <div class="card" style="border-color:rgba(52,211,153,.35)">
     <div class="ct" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -3636,7 +3693,10 @@ window.faLisansModal = faLisansModal;
 function faOnayModal(o){
   o = o || {};
   return new Promise(resolve => {
-    const old = document.getElementById('fa-onay-modal'); if (old) old.remove();
+    // Tek kaplı: yenisi açılırken eskisi ÇÖZÜLMEDEN silinirse onu bekleyen akış sonsuza dek askıda kalır (ör. toplu onay
+    // kilidi sayfa yenilenene kadar açılmaz) → eski pencere Vazgeç sayılır.
+    const old = document.getElementById('fa-onay-modal');
+    if (old) { try { old._iptal(); } catch(e){} try { old.remove(); } catch(e){} }
     const tum = (o.liste || []).filter(Boolean);
     const liste = tum.slice(0, 8).map(x =>
       `<div style="margin-top:6px;padding-left:10px;border-left:2px solid var(--wn)">
@@ -3658,6 +3718,7 @@ function faOnayModal(o){
     </div>`;
     document.body.appendChild(div);
     const done = c => { div.remove(); resolve(c); };
+    div._iptal = () => done('cancel');   // tek kaplı: yerine yenisi açılırsa bu pencere Vazgeç ile çözülür
     div.querySelectorAll('[data-sec]').forEach(b => { if (!b.disabled) b.onclick = () => done(b.getAttribute('data-sec')); });
     div.onclick = e => { if (e.target === div) done('cancel'); };
   });
@@ -9905,8 +9966,9 @@ function histHataKisa(e){
 const GND_ANAHTAR = 'op_yeniden_gonderildi';
 let GONDERILDI = {};
 try { GONDERILDI = JSON.parse(localStorage.getItem(GND_ANAHTAR) || '{}') || {}; } catch(e){ GONDERILDI = {}; }
-function gndAnahtar(profil, platform, baslik){
-  const t = String(baslik||'').trim().toLowerCase().replace(/\s+/g,' ');
+function gndAnahtar(profil, platform, baslik, ham){
+  // ham=true: onarım öncesi yazılmış işaretleri bulmak için ESKİ anahtar (bozuk başlık olduğu gibi)
+  const t = (ham ? String(baslik||'') : metinAnahtar(String(baslik||''))).trim().toLowerCase().replace(/\s+/g,' ');
   if (!t || t.length < 6) return '';                    // ayırt edici değil
   // profil/platform ZORUNLU: boş bırakılırsa "|" + "|" + başlık gibi bir
   // anahtar çıkıyor ve kimliği eksik iki farklı kayıt aynı işareti paylaşıyor.
@@ -9931,7 +9993,8 @@ function gndCozuldu(profil, platform, baslik, hataZamani){
 function gndZamani(profil, platform, baslik, hataZamani){
   const k = gndAnahtar(profil, platform, baslik);
   if (!k) return 0;
-  const t = GONDERILDI[k];
+  let t = GONDERILDI[k];
+  if (t == null) { const kh = gndAnahtar(profil, platform, baslik, true); if (kh && kh !== k) t = GONDERILDI[kh]; }   // eski (bozuk başlıklı) işaret
   return (t != null && t >= (hataZamani || 0)) ? t : 0;
 }
 
@@ -13242,7 +13305,7 @@ async function platKapsama(){
     // Durumu'ndaki ydAnahtar/ydCozulenleriIsaretle ile AYNI — iki ekran
     // farklı sayı gösterirse hangisine güvenileceği belirsiz olurdu.
     const kAnahtar = r => {
-      const t = r.baslik.trim().toLowerCase().replace(/\s+/g,' ');
+      const t = metinAnahtar(String(r.baslik||'')).trim().toLowerCase().replace(/\s+/g,' ');
       if (!t || t === '(başlıksız)' || t.length < 6) return '';   // ayırt edici değil
       return r.u+'|'+r.p+'|'+t;
     };
@@ -13426,6 +13489,159 @@ function guvenliUrl(u){
 function jsStr(s){
   return String(s ?? '').replace(/[\\'"<>&\r\n\u2028\u2029]/g,
     c => '\\x' + c.charCodeAt(0).toString(16).padStart(2,'0'));
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// METİN ONARIM — "Galatasaray鈥檇a", "San茅", "s枚zle艧mesindeki" (22 Ara 2026)
+// ───────────────────────────────────────────────────────────────────
+// KÖK NEDEN panelde değil, n8n'de: HTTP Request düğümü yanıt biçimi "Autodetect" iken, gövdede art arda üç
+// U+0080–U+00FF karakter (ör. "üçüncü") görürse geçerli UTF-8 yanıtı GB18030 (Çince) diye yeniden çözüyor
+// (n8n 1.123.102, HttpRequest/V3/utils/buffer-decoding.ts). OpusClip'in klip başlık/açıklamaları böyle bozulup
+// Upload-Post'a ve Sheets'e yazılıyor. n8n yalnız U+FFFD üretmeyen çözümü kabul ettiği için bozulma KAYIPSIZ:
+// bozuk karakterleri GB18030 baytlarına geri kodlayıp UTF-8 diye çözmek özgün metni birebir verir.
+// Karakter karakter tablo ile olmaz: 3 baytlık karakterden (’) sonra bayt hizası kayar ("’ın" → 3 ayrı karakter).
+// TESPİT: her bozuk dizi bir UTF-8 ön baytıyla (C2–F4) başlar; ön bayt × devam baytı çiftlerinin 3.264'ü de GB18030'da
+// hanzidir (U+4E00–9F8B). Yani bozuk metinde EN AZ BİR hanzi vardır; yalnız özel kullanım alanı / Yunan harfi üreten
+// bozulma yoktur (iconv-lite 0.6.3 ve WHATWG tablolarıyla hesaplandı).
+const MO_HANZI_RE = /[\u4E00-\u9FA5]/, MO_HANZI_RE_G = /[\u4E00-\u9FA5]/g;
+// Onarılmış parçada izin verilen karakterler. Gerçek Çince/Japonca metni Latin harfe "onarmamak" için ŞART: tek başına
+// duran gerçek bir hanzinin baytları da geçerli UTF-8 verebiliyor ("英" → "Ӣ"); beyaz liste dışı sonuç onarım sayılmaz.
+const MO_IZIN_RE = /^[\u0009\u000A\u000D\u0020-\u007E\u00A0-\u024F\u200D\u2010-\u205E\u20A0-\u20BF\u20E3\u2100-\u27BF\u2B00-\u2BFF\uFE0F\u{1F000}-\u{1FAFF}\u{E0020}-\u{E007F}]*$/u;
+let _moTers;   // undefined: kurulmadı · null: tarayıcı GB18030 çözemiyor · Map: karakter → [b1, b2]
+// Ters harita: GB18030'un 2 baytlık bütün dizileri bir kez çözülür (yaklaşık 24 bin giriş, 60 ms; ilk bozuk metinde kurulur).
+// n8n'in kullandığı iconv-lite tablosuyla fark yalnız Latin metinden ERİŞİLEMEYEN 18 çiftte (ön bayt FE / A6D9…).
+function moTers(){
+  if (_moTers !== undefined) return _moTers;
+  try {
+    const dec = new TextDecoder('gb18030'), m = new Map(), b = new Uint8Array(2);
+    for (let i = 0x81; i <= 0xFE; i++) for (let j = 0x40; j <= 0xFE; j++) {
+      if (j === 0x7F) continue;
+      b[0] = i; b[1] = j;
+      const k = dec.decode(b);
+      if (k.length === 1 && k !== '\uFFFD' && !m.has(k)) m.set(k, [i, j]);
+    }
+    _moTers = m.size > 20000 ? m : null;
+  } catch(e){ _moTers = null; }
+  return _moTers;
+}
+function metinBozukMu(s){ return typeof s === 'string' && MO_HANZI_RE.test(s); }
+function moOnBayt(b){ return (b >= 0xC2 && b <= 0xDF) ? 1 : (b >= 0xE0 && b <= 0xEF) ? 2 : (b >= 0xF0 && b <= 0xF4) ? 3 : -1; }   // UTF-8 ön baytı → beklenen devam baytı sayısı
+// ASCII-dışı bir karakter dizisini [bas, son) UTF-8 DURUM MAKİNESİYLE baytlara çevirir. Karakter SINIRINDA: GBK ön baytı
+// bir UTF-8 ön baytıysa (C2–F4) karakter bozuktur → GBK baytları; değilse meşrudur (n8n'deki eski tablonun geri
+// getirdiği "ü" ya da doğru yazılmış "’") → kendi UTF-8'i. Karakter ORTASINDA: her zaman GBK baytları (€ = tek bayt
+// 0x80). Böylece tek bir geçerli yorum kalır. Dönüş: { n: tüketilen karakter (son tam sınıra kadar), bayt, yarim:
+// sınırdan sonra dizi sonuna dek yarım kalan karakter sayısı (kesilmiş metin), tersBolu: son bayt yutulmuş '\' mi }.
+function moKosu(kr, bas, son, ters, alt){
+  const bayt = [], enc = new TextEncoder();
+  let bekle = 0, sinir = bas, sinirBayt = 0, i = bas, bozuk = 0, sinirBozuk = 0, tersBolu = false, sinirTers = false, tamBayt = 0, tamBozuk = 0;
+  for (; i < son; i++) {
+    const c = kr[i];
+    let g = c === '\u20AC' ? (bekle ? [0x80] : null) : (ters.get(c) || null);
+    if (c === '\u3000' && g && alt) g = [0xA3, 0xA0];          // U+3000 iki çiftten gelir (A1A1 | A3A0)
+    tersBolu = false;
+    if (bekle === 0) {
+      if (g && g.length === 2 && moOnBayt(g[0]) > 0) {
+        if (g[1] < 0x80 || g[1] > 0xBF) break;
+        bayt.push(g[0], g[1]); bekle = moOnBayt(g[0]) - 1; bozuk++;
+      } else { const u = enc.encode(c); for (let q = 0; q < u.length; q++) bayt.push(u[q]); }
+    } else {
+      if (!g || g[0] < 0x80 || g[0] > 0xBF) break;
+      bayt.push(g[0]); bekle--;
+      if (bekle === 0) { tamBayt = bayt.length; tamBozuk = bozuk; }       // UTF-8 karakteri burada tamamlandı (GBK çiftinin ortasında olsa da)
+      if (g.length === 2) {
+        const b = g[1];
+        if (bekle > 0) { if (b < 0x80 || b > 0xBF) break; bayt.push(b); bekle--; }
+        else if (b < 0x80) { bayt.push(b); tersBolu = (b === 0x5C); }       // yutulan ASCII karakter (harf ya da JSON'un '\' kaçışı)
+        else { const n = moOnBayt(b); if (n < 0) break; bayt.push(b); bekle = n; }
+      }
+    }
+    if (bekle === 0) { sinir = i + 1; sinirBayt = bayt.length; sinirTers = tersBolu; sinirBozuk = bozuk; tamBayt = bayt.length; tamBozuk = bozuk; }
+  }
+  // KESİLMİŞ metin: dizi yarım karakterle bitiyor ama ondan önce TAM bir UTF-8 karakteri GBK çiftinin ortasında tamamlanmış
+  // ("鈥櫮" = ’ + yarım harf). Baytlar o noktaya kadar çözülür; yalnız gerçekten yarım kalan kısım atılır.
+  // Önünde tamamlanmış kısım varsa önce O döner (yarim: 0), kesik kuyruk bir sonraki çağrıda tek başına ele alınır.
+  if (i >= son && bekle > 0 && tamBayt > sinirBayt) {
+    if (sinir === bas) return { n: son - bas, bayt: bayt.slice(0, tamBayt), bozukVar: tamBozuk > 0, yarim: 0, kesik: 1, tersBolu: false };
+    return { n: sinir - bas, bayt: bayt.slice(0, sinirBayt), bozukVar: sinirBozuk > 0, yarim: 0, kesik: 0, tersBolu: false };
+  }
+  return { n: sinir - bas, bayt: bayt.slice(0, sinirBayt), bozukVar: sinirBozuk > 0, yarim: (i >= son && bekle > 0) ? (son - sinir) : 0, kesik: 0, tersBolu: sinirTers && sinir === son };
+}
+// → { metin, onarilan: geri çevrilen parça sayısı, kalan: sonuçta kalan hanzi sayısı, yarim: atılan yarım karakter sayısı }
+// Bir parça ancak baytları KATI UTF-8 olarak çözülüyor VE sonuç beyaz listedeyse değiştirilir; aksi halde DOKUNULMAZ.
+// Kesilmiş metin (n8n açıklamayı 150 / 2000 karakterde kesiyor): metinde en az bir onarım yapıldıysa dizinin sonunda
+// yarım kalan karakter ATILIR (yarım karakter zaten hiçbir şeye çözülemez); hiç onarım yoksa metne dokunulmaz.
+// KESİK KUYRUK tek başına kanıt DEĞİLDİR: gerçek Japonca/Çince metinde de oluşur ("この鈴を" → "⏤" olurdu). Yalnız
+// 鈥 (E2 80: ’ “ ” – — …) ile başlıyorsa kendi başına onarım sayılır; değilse ancak metinde KESİN bir onarım daha varsa uygulanır.
+function metinOnar(s){
+  if (!metinBozukMu(s)) return { metin: s, onarilan: 0, kalan: 0, yarim: 0 };
+  const ters = moTers();
+  if (!ters) return { metin: s, onarilan: 0, kalan: (s.match(MO_HANZI_RE_G) || []).length, yarim: 0 };
+  const kr = Array.from(s), u8 = new TextDecoder('utf-8', { fatal: true });
+  const parca = [];   // { m: metin } | { yarimHam: atılmaya aday ham karakterler }
+  let onarilan = 0, i = 0, kesikSay = 0;
+  const coz = k => {      // koşunun tamamlanan kısmı: KATI UTF-8 + beyaz liste; olmadıysa null
+    if (!k.n || !k.bozukVar) return null;
+    let r; try { r = u8.decode(new Uint8Array(k.bayt)); } catch(x){ return null; }
+    return (!MO_IZIN_RE.test(r) || MO_HANZI_RE.test(r)) ? null : r;
+  };
+  while (i < kr.length) {
+    if (kr[i].charCodeAt(0) < 0x80) { parca.push({ m: kr[i++] }); continue; }
+    let j = i; while (j < kr.length && kr[j].charCodeAt(0) >= 0x80) j++;      // ASCII-dışı karakterlerin en uzun dizisi [i, j)
+    let a = i; const parcaBas = parca.length, onarilanBas = onarilan, kesikBas = kesikSay;
+    while (a < j) {
+      let k = moKosu(kr, a, j, ters, false), r = coz(k);
+      if (r == null) { const p = kr.indexOf('\u3000', a); if (p >= 0 && p < j) { const k2 = moKosu(kr, a, j, ters, true), r2 = coz(k2); if (r2 != null) { k = k2; r = r2; } } }
+      if (r == null) {
+        if (!k.n && k.yarim === j - a) { parca.push({ yarimHam: kr.slice(a, j).join('') }); a = j; }   // dizinin kalanı tek bir yarım karakter
+        else parca.push({ m: kr[a++] });
+        continue;
+      }
+      if (k.kesik && kr[a] !== '\u9225') { parca.push({ kesikM: r, ham: kr.slice(a, a + k.n).join('') }); a += k.n; continue; }   // aday: aşağıda karara bağlanır
+      const c = { k }; a += k.n; onarilan++; kesikSay += k.kesik || 0;
+      // JSON kaçışı: kaymış ön bayt '\' karakterini yutmuşsa ardından gelen harf kaçışın kendisidir ("…\n" → "…" + satır sonu)
+      if (c.k.tersBolu && a === j && r.charAt(r.length - 1) === '\\') {
+        const sonra = kr.slice(j, j + 5).join(''), e = /^(?:([nrtbf\/])|u([0-9a-fA-F]{4}))/.exec(sonra);
+        if (e) { r = r.slice(0, -1) + (e[1] ? ({ n:'\n', r:'\r', t:'\t', b:'\b', f:'\f', '/':'/' })[e[1]] : String.fromCharCode(parseInt(e[2], 16))); j += e[0].length; a = j; }
+        else if (j === kr.length) { r = r.slice(0, -1); kesikSay++; }      // metin tam burada kesilmiş: kaçışın harfi yok, sarkan '\' atılır
+      }
+      parca.push({ m: r });
+      if (c.k.yarim && a + c.k.yarim === j) { parca.push({ yarimHam: kr.slice(a, j).join('') }); a = j; }
+    }
+    // KOŞU BÜTÜNDÜR: gerçek bozulmada dizinin tamamı (kesilmiş kuyruk dışında) geri çevrilir. İçinde hanzi kalıyorsa bu
+    // dizi bizim bozulmamız değildir (gerçek Çince/Japonca metin olabilir) → dizinin TAMAMI olduğu gibi bırakılır.
+    // Kesik ADAYI taşıyan dizide ayrıca: dizinin kalanı beyaz liste dışı bir karakter içeriyorsa (kana, hanzi…) bu gerçek
+    // Japonca/Çince metindir → dizi olduğu gibi bırakılır.
+    const dilim = parca.slice(parcaBas), duz = dilim.map(p => p.m !== undefined ? p.m : '').join('');
+    if ((onarilan > onarilanBas && MO_HANZI_RE.test(duz)) || (dilim.some(p => p.kesikM !== undefined) && !MO_IZIN_RE.test(duz))) {
+      parca.length = parcaBas; onarilan = onarilanBas; kesikSay = kesikBas; parca.push({ m: kr.slice(i, j).join('') });
+    }
+    i = j;
+  }
+  let yarim = kesikSay; const kesin = onarilan;       // kesin: aday olmayan onarım sayısı
+  const metin = parca.map(p => {
+    if (p.m !== undefined) return p.m;
+    if (p.kesikM !== undefined) { if (!kesin) return p.ham; onarilan++; yarim++; return p.kesikM; }
+    if (!kesin) return p.yarimHam;
+    yarim += Array.from(p.yarimHam).length; return '';
+  }).join('');
+  return { metin, onarilan, kalan: (metin.match(MO_HANZI_RE_G) || []).length, yarim };
+}
+// Giden metin için: TAMAMEN onarılabiliyorsa onarılmışı, değilse metnin kendisini döner (yarım onarım gönderilmez)
+function metinTemiz(s){ if (!metinBozukMu(s)) return s; const r = metinOnar(s); return (r.onarilan && !r.kalan) ? r.metin : s; }
+// Eşleştirme ANAHTARI için: bozuk ve onarılmış biçim aynı anahtara düşsün diye kısmi onarım da kullanılır. Küçük harfe
+// çevirmeden ÖNCE çağrılmalı (yutulan harf baytın parçası). Aynı dize defalarca normalize edildiği için ezberlenir.
+const _moAnahtarOnb = new Map(); let _moAnahtarKrk = 0;
+function metinAnahtar(s){
+  if (typeof s !== 'string' || !MO_HANZI_RE.test(s)) return s;
+  let v = _moAnahtarOnb.get(s);
+  if (v === undefined) {
+    v = metinOnar(s).metin;
+    // Tavan ÇALIŞMA KÜMESİNDEN büyük olmalı: Short Listesi her aramada baştan sona normalize ediliyor; küçük tavan her
+    // turda ezberi boşaltır ve hiç isabet olmaz. Sınır giriş sayısı + toplam karakter (bellek) ile konur.
+    if (_moAnahtarOnb.size >= 60000 || _moAnahtarKrk > 8000000) { _moAnahtarOnb.clear(); _moAnahtarKrk = 0; }
+    _moAnahtarOnb.set(s, v); _moAnahtarKrk += s.length + v.length;
+  }
+  return v;
 }
 
 // Profilin GERÇEKTEN bağlı platformları — olmayan platformu hedef olarak
@@ -14112,8 +14328,13 @@ async function ciftTara(){
       const n = ydNorm(b).slice(0,60);
       return (!u || !p || !n || n.length < 6) ? '' : u+'|'+p+'|'+n;
     };
+    // Yoksayma listesi (op_cift_yoksay) anahtarla tutulur. Anahtar artık onarılmış metinden kurulduğu için bozuk
+    // başlıkla YOKSAYILMIŞ eski kayıtlar öksüz kalır, listeye ve otomatik temizliğe geri girerdi → eski anahtar da saklanır.
+    const anahtarHam = (u,p,b) => { const n = ydNormHam(b).slice(0,60); return (!u || !p || !n || n.length < 6) ? '' : u+'|'+p+'|'+n; };
     const kayit = (u,p,b) => {
       const k = anahtar(u,p,b); if (!k) return null;
+      { const r0 = M.get(k), kh = anahtarHam(u,p,b); if (r0 && kh && kh !== k && r0.kEski.indexOf(kh) < 0) r0.kEski.push(kh);
+        if (!r0) { M.set(k, { k, u, p, baslik:b, yayin:[], plan:0, kuyruk:0, isler:[], kEski:(kh && kh !== k) ? [kh] : [] }); } }
       // k kayda YAZILIR: yoksayma listesi bu anahtarla tutuluyor, aynı
       // kayıt sonraki taramalarda da aynı anahtarla bulunsun diye.
       if (!M.has(k)) M.set(k, { k, u, p, baslik:b, yayin:[], plan:0, kuyruk:0, isler:[] });
@@ -14186,7 +14407,7 @@ async function ciftTara(){
     // düşsünler diye. (ciftOtoCalis da CIFT_SON'u okuyor.)
     const yok = ciftYoksayKume();
     let gizli = 0;
-    const ele = l => { const kalan = l.filter(r => !yok.has(r.k)); gizli += l.length - kalan.length; return kalan; };
+    const ele = l => { const kalan = l.filter(r => !yok.has(r.k) && !(r.kEski || []).some(x => yok.has(x))); gizli += l.length - kalan.length; return kalan; };
     CIFT_SON.kayit = (onb.kayitlar||[]).length;
     CIFT_SON.kirpik = !!onb.kirpik;
     CIFT_SON.ciftYayin = sirala(ele(ciftYayin));
@@ -14375,7 +14596,14 @@ function ciftYoksayYaz(o){
   try { localStorage.setItem(CIFT_YOKSAY_ANAHTAR, JSON.stringify(temiz)); } catch(e){}
   return temiz;
 }
-function ciftYoksayKume(){ return new Set(Object.keys(ciftYoksayOku())); }
+// BOZUK KARAKTER (22 Ara 2026): bozuk başlıkla yoksayılmış kaydın saklı anahtarı ESKİ katlamayla yazılmıştır. Grup anahtarı
+// artık onarılmış metinden kuruluyor; başlık Upload-Post'ta sonradan onarılınca (Takvim aracı) eski anahtar bir daha
+// üretilemez ve yoksayılan kopya listeye, oradan saatlik OTOMATİK SİLMEYE geri girerdi. Saklı başlıktan yeni anahtar da üretilir.
+function ciftYoksayKume(){
+  const o = ciftYoksayOku(), k = new Set(Object.keys(o));
+  Object.keys(o).forEach(a => { const v = o[a]; if (!v || !v.u || !v.p || !v.baslik) return; const n = ydNorm(v.baslik).slice(0, 60); if (n.length >= 6) k.add(v.u + '|' + v.p + '|' + n); });
+  return k;
+}
 function ciftYoksaySay(){ return Object.keys(ciftYoksayOku()).length; }
 function ciftYoksayEkle(kayitlar){
   const o = ciftYoksayOku(); const t = Date.now(); let n = 0;
@@ -14855,7 +15083,7 @@ async function hdAc(k){
     if (bayat()) return;
     const onb = await histCek(ES_SAYFA);
     if (bayat()) return;
-    const norm = t => String(t||'').trim().toLowerCase().replace(/\s+/g,' ');
+    const norm = t => metinAnahtar(String(t||'')).trim().toLowerCase().replace(/\s+/g,' ');
     // eskiKume: sınırdan ÖNCEKİ başarılı yayınlar (adaylar)
     // yeniKume: sınırdan SONRAKİ başarılı/planlı her şey (elenecekler).
     // BİLEREK hsSayilir/ckKume KULLANILMIYOR: onlar sıfırlama işaretine
@@ -18983,6 +19211,81 @@ const TR_N8N_PLAT = { instagram:'ig', youtube:'yt', tiktok:'tt', facebook:'fb', 
 // 24 Kas 2026: topicDetails da istenir (aynı maliyet) → futbolSinif'e topics (Association_football +3).
 // Dönüş {hata, anahtarYok}: üstveri alınamazsa kartlar kimliksiz kalır → ENGEL kapısı gönderimde
 // kimliği yeniden ister (trApprove/trBulkApprove); çağıran durumu tr-status'a yazar (sessiz değil).
+// ── Onay Kuyruğu görünümü (sıralama + süzgeç) ──────────────────────────────────────────────────────────────
+function trTarihMs(s){   // ISO ya da 'GG.AA.YYYY [SS:DD[:SS]]' → ms; çözülemezse 0 (NaN sıralamayı bozmasın)
+  const t = String(s == null ? '' : s).trim(); if (!t) return 0;
+  const m = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) { const g = +m[1], a = +m[2], y = +m[3], sa = +(m[4]||0), dk = +(m[5]||0), sn = +(m[6]||0), d = new Date(y, a-1, g, sa, dk, sn);
+    // Date kurucusu taşan bileşeni sessizce başka güne kaydırır ('31.02' → 3 Mart, '99.99' → 2034): geri okuyup doğrula
+    return (d.getFullYear() === y && d.getMonth() === a-1 && d.getDate() === g && sa < 24 && dk < 60 && sn < 60) ? d.getTime() : 0; }
+  const iso = Date.parse(t); return iso > 0 ? iso : 0;
+}
+// Yayın anı: YouTube'dan gelen (canlıda gerçek başlangıç) > n8n satırındaki publishedAt > bilinmiyor (0)
+function trYayinMs(v){ const y = v && v._yt && v._yt.yayinMs; return y > 0 ? y : trTarihMs(v && v.publishedAt); }
+const TR_GOR_AL = {
+  views: v => v.liveViews != null ? (Number(v.liveViews) || 0) : (parseInt(v.viewCount) || 0),   // kartta görünen sayı
+  yas: (v, simdi) => { const p = trYayinMs(v); return p > 0 ? Math.max(0, (simdi - p) / 3.6e6) : null; },
+  // CANLI izlenme ÷ yayından beri saat. Payda izlenmenin ÖLÇÜLDÜĞÜ ana kadar (liveT): sayfa açık kaldıkça hız düşmesin.
+  // Canlı izlenme YOKSA (API anahtarı yok / videos.list düştü) hesaplanmaz: n8n satırındaki eski sayıyı şimdiki yaşa
+  // bölmek hızı olduğundan düşük ve zamanla kendiliğinden azalan gösterirdi → null (kartta yazılmaz, sıralamada sonda).
+  vph: (v, simdi) => { const p = trYayinMs(v); if (!(p > 0) || v.liveViews == null) return null;
+    const t = v.liveT > 0 ? v.liveT : simdi;
+    return Math.round((Number(v.liveViews) || 0) / Math.max(1, (t - p) / 3.6e6)); },
+  dur: v => (v._yt && v._yt.sureSn) || parseInt(v.durationSec) || 0
+};
+function trGorDurum(){
+  const al = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+  const s = al('tr-sort') || 'views';
+  return gorDurumTemiz({ sira: s === 'date' ? 'yeni' : s === 'dateasc' ? 'eski' : s, saat: al('tr-gor-saat'), min: al('tr-gor-min') });
+}
+// Arama/süzgeç yüzünden ekranda görünmeyen SEÇİLİ ve bekleyen kartlar (son çizime göre)
+function trGizliSecili(){
+  if (!TR.gorSet) return [];
+  const tum = new Set(TR.gorTum || []);
+  return [...TR.selected].filter(id => tum.has(id) && !TR.gorSet.has(id));
+}
+// Ekranda GÖRÜNEN seçili kart sayısı (kuyruktan çıkmış ama seçimde kalmış kimlik sayılmaz)
+function trGorunenSecili(){ return TR.gorSet ? [...TR.selected].filter(id => TR.gorSet.has(id)).length : 0; }
+function trGorAdlar(idler){ return idler.map(id => { const v = TR.pending.find(x => x.videoId === id); return String((v && v.title) || id).slice(0, 90); }); }
+function trGorDurumYaz(){
+  const dr = document.getElementById('tr-gor-durum'), uy = document.getElementById('tr-gor-uyari'), tm = document.getElementById('tr-gor-temizle');
+  if (!dr && !uy) return;
+  const d = trGorDurum(), etkin = gorEtkin(d) || !!TR.gorArama, tum = (TR.gorTum || []).length, gor = TR.gorSet ? TR.gorSet.size : tum;
+  if (tm) tm.style.display = etkin ? '' : 'none';
+  if (dr) {
+    const p = [];
+    if (etkin) p.push('🔎 ' + gor + ' / ' + tum + ' video gösteriliyor (' + [TR.gorArama ? 'arama' : '', gorSuzgecMetni(d)].filter(Boolean).join(' · ') + ')');
+    if (etkin && TR.gorTarihsiz) p.push(TR.gorTarihsiz + ' videonun yayın tarihi bilinmiyor (tarih süzgeciyle gizli)');
+    dr.textContent = p.join(' · '); dr.style.display = p.length ? '' : 'none';
+  }
+  if (uy) {
+    const n = trGizliSecili().length;
+    uy.innerHTML = n ? '⚠ <b>' + n + ' seçili video ekranda görünmüyor</b> (arama / süzgeç) — toplu onay ve retten önce sorulur · <button class="btn bg bsm" type="button" onclick="trGorTemizle()">Göster (temizle)</button> <button class="btn bg bsm" type="button" onclick="trGorBirak()">Seçimden çıkar</button>' : '';
+    uy.style.display = n ? '' : 'none';
+  }
+}
+// Sıralama / süzgeç / arama değişti: Shift+tık çapası (TR.sonSecim) ve imleç SIRA NUMARASIDIR → çapa sıfırlanır,
+// imleç aynı kartta kalır (kart görünmüyorsa kalkar). Odak seçenek kutusunda KALIR: klavyeyle seçenek gezilirken her
+// adım change üretir; odak bırakılırsa sonraki ok tuşu kart imlecine, Enter imleçteki videonun onayına giderdi.
+function trGorDegisti(el){
+  if (el && el.id === 'tr-sort') gorTercihYaz('tr', el.value === 'views' ? '' : el.value);
+  const id = (TR.imlec != null) ? (TR.gorunen || [])[TR.imlec] : null;
+  TR.sonSecim = null;
+  trRenderPending();
+  if (id != null) { const i = (TR.gorunen || []).indexOf(id); TR.imlec = i >= 0 ? i : null; trImlecCiz(false); }
+}
+function trGorTemizle(){
+  const a = document.getElementById('tr-search'); if (a) a.value = '';
+  ['tr-gor-saat', 'tr-gor-min'].forEach(id => { const e = document.getElementById(id); if (e) e.value = '0'; });
+  trGorDegisti(null);
+}
+function trGorBirak(){ trGizliSecili().forEach(id => { TR.selected.delete(id); faLisansSil(TR.selected, id); }); trRenderPending(); }
+function trGorIlk(){   // kayıtlı sıralama tercihi (bir kez); süzgeç ve arama kaydedilmez
+  const e = document.getElementById('tr-sort'); if (!e || e.dataset.ilk) return; e.dataset.ilk = '1';
+  const s = String(gorTercihOku().tr || '');
+  if (s && [...e.options].some(o => o.value === s)) e.value = s;
+}
+
 async function trEnrichViews(liste) {
   liste = liste || TR.pending;
   const key = S.cfg.ytApiKey || S.cfg.shkey || '';
@@ -18994,7 +19297,7 @@ async function trEnrichViews(liste) {
   const live = {}, yt = {};
   for (let a=0; a<ids.length; a+=50) {
     try {
-      const r = await ytkFetch(YT+'videos?part=snippet,contentDetails,statistics,topicDetails&id='+ids.slice(a,a+50).join(',')+'&key='+key);
+      const r = await ytkFetch(YT+'videos?part=snippet,contentDetails,statistics,topicDetails,liveStreamingDetails&id='+ids.slice(a,a+50).join(',')+'&key='+key);
       (r.items||[]).forEach(it=>{
         live[it.id] = parseInt((it.statistics||{}).viewCount||0);
         const sn = it.snippet||{}, cd = it.contentDetails||{};
@@ -19006,6 +19309,7 @@ async function trEnrichViews(liste) {
           metinDili: String(sn.defaultLanguage||''),        // BAŞLIK/AÇIKLAMA dili — ses değil
           canli:     String(sn.liveBroadcastContent||''),   // live | upcoming | none
           sureSn:    ytSureSn(cd.duration),
+          yayinMs:   ytYayinMs(it),                         // yayın anı (canlıda gerçek başlangıç); sıralama, tarih süzgeci, izlenme/saat
           lisansli:  cd.licensedContent === true,
           // topicCategories Wikipedia URL'leri → son parça ('Association_football')
           topics:    ((it.topicDetails||{}).topicCategories||[]).slice(0,10).map(t=>String(t).split('/').pop().slice(0,60))
@@ -19026,7 +19330,7 @@ async function trEnrichViews(liste) {
     }
     const lv = live[v.videoId];
     if (lv == null) return;
-    v.liveViews = lv;
+    v.liveViews = lv; v.liveT = now;   // ölçüm anı: izlenme/saat bu ana kadar hesaplanır
     const s = snap[v.videoId];
     if (s && s.v != null && lv > s.v) {
       v.delta = lv - s.v;
@@ -19084,6 +19388,9 @@ function trRenderPending() {
   trKartDurumDinle(grid);
   const _bekleyenIdler = new Set(TR.pending.map(v => v.videoId));
   Object.keys(TR.kartDurum).forEach(id => { if (!_bekleyenIdler.has(id)) delete TR.kartDurum[id]; });
+  // Seçim de kuyrukla budanır (22 Ara 2026): başka sekmede/cihazda onaylanıp kuyruktan çıkan video seçimde kalıyor,
+  // sayaç "Seçili: 2" derken toplu onay/ret "0 video" ile dönüyordu. Lisans beyanı da birlikte silinir.
+  [...TR.selected].forEach(id => { if (!_bekleyenIdler.has(id)) { TR.selected.delete(id); faLisansSil(TR.selected, id); } });
   if (toolbar) toolbar.style.display = TR.pending.length ? 'block' : 'none';
   if (!TR.pending.length) { grid.innerHTML=''; if (empty) empty.style.display='block'; return; }
   if (empty) empty.style.display='none';
@@ -19096,19 +19403,23 @@ function trRenderPending() {
   const bc = document.getElementById('tr-bulk-cats'); if (bc && !bc.children.length) bc.innerHTML = trChip('');
   // Genel grubu seçicisi (17 Ara 2026): araç çubuğunun ALTINDA ayrı satır; tek kart Onayla ve toplu onay ikisi de kullanır.
   try { renderGenelGrupSecici('tr-bulk-cats', bc && bc.parentElement); } catch(e){}
-  // filtre + sıralama
+  // arama + süzgeç + sıralama
   const q = ((document.getElementById('tr-search')||{}).value||'').toLowerCase();
-  const sort = (document.getElementById('tr-sort')||{}).value || 'views';
+  try { trGorIlk(); } catch(e){}
   let list = TR.pending.slice();
-  if (q) list = list.filter(v => (v.title||'').toLowerCase().includes(q) || (v.channelTitle||'').toLowerCase().includes(q));
-  list.sort((a,b) => sort==='date' ? (new Date(b.publishedAt||0)-new Date(a.publishedAt||0))
-                    : sort==='dur' ? ((parseInt(b.durationSec)||0)-(parseInt(a.durationSec)||0))
-                    : ((parseInt(b.viewCount)||0)-(parseInt(a.viewCount)||0)));
-  // Yayın hakkı sahibi (ENGEL) kartı görünür ama seçilemez: eski seçim düşer
+  // ÖNCE budama, TAM liste üzerinde (21 Ara 2026): eskiden aramadan SONRA yapılıyordu → aramayla gizlenen seçili
+  // kart yayın hakkı / işlenmiş budamasından kaçıyordu. Yayın hakkı sahibi (ENGEL) kartı görünür ama seçilemez.
   faEngelIsaretle(list, TR.selected, v=>v.videoId, trKanalId);
   // Daha önce işleme alınmış videoları kuyruktan düşür (seçiliyse seçimden de)
   const _ay = islenmisAyikla(list, v=>v.youtubeLink||'', TR.selected, v=>v.videoId);
   list = _ay.liste;
+  const _tumIds = list.map(v=>v.videoId);
+  // SONRA görünüm: arama + süzgeç + sıralama. Seçime DOKUNMAZ; gizlenen seçili kart trGorDurumYaz ile söylenir
+  // ve toplu onay/retten önce sorulur. Sıralama kararlı: eşitler TR.pending sırasını korur.
+  if (q) list = list.filter(v => (v.title||'').toLowerCase().includes(q) || (v.channelTitle||'').toLowerCase().includes(q));
+  const _gz = gorUygula(list, trGorDurum(), TR_GOR_AL, Date.now());
+  list = _gz.liste;
+  TR.gorSet = new Set(list.map(v=>v.videoId)); TR.gorTum = _tumIds; TR.gorTarihsiz = _gz.tarihsiz; TR.gorArama = !!q;
   // Ekrandaki sıra — Shift+tık aralığı ve J/K imleci buna göre çalışır
   TR.gorunen = list.map(v=>v.videoId);
   if (TR.imlec != null && TR.imlec >= TR.gorunen.length) TR.imlec = TR.gorunen.length ? TR.gorunen.length-1 : null;
@@ -19147,7 +19458,10 @@ function trRenderPending() {
     const kanalIpucu = channel + ((v._yt && v._yt.lisansli)
       ? '\nYouTube licensedContent: video bir içerik ortağına bağlı kanala yüklenmiş ve o ortakça sahiplenilmiş. Kliplerin telif eşleşmesi alıp almadığı bu panelde ölçülmedi.' : '');
     let pub = '';
-    if (v.publishedAt) { const d = new Date(v.publishedAt); if (!isNaN(d)) pub = d.toLocaleDateString('tr',{day:'2-digit',month:'short',year:'numeric'}); }
+    { const _pm = trYayinMs(v); if (_pm > 0) pub = new Date(_pm).toLocaleDateString('tr',{day:'2-digit',month:'short',year:'numeric'}); }
+    // İzlenme/saat (ömür boyu ortalama): yalnız yayın anı biliniyorsa
+    const _vph = TR_GOR_AL.vph(v, Date.now());
+    const vphTxt = (_vph > 0) ? ` · <span title="Toplam izlenme ÷ yayından beri geçen saat (ömür boyu ortalama; son 1 saatin izlenmesi değildir)">⚡ ${esc0(ytkFmt(_vph))}/sa</span>` : '';
     // Yayın hakkı sahibi (ENGEL): kart görünür, sol üstte adı; kutucuk ve Onayla devre dışı (Reddet serbest).
     // "📝 Lisansım var — seç" yalnız bu kartı seçer; seçiliyken kutucuk etkin, Onayla lisans penceresini açar.
     const yh = _o.ks && _o.ks.sinif === 'ENGEL';
@@ -19168,7 +19482,7 @@ function trRenderPending() {
         <div style="font-size:14px;font-weight:600;color:var(--tx);line-height:1.3;min-height:28px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc0(v.title||vid)}</div>
         ${channel ? `<div style="font-size:11px;color:var(--tx);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc0(kanalIpucu)}">📺 ${esc0(channel)}</div>` : ''}
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mt);margin:5px 0 8px">
-          <span>👁 ${esc0(views)}${pub?` · 📅 ${esc0(pub)}`:''}</span>
+          <span>👁 ${esc0(views)}${vphTxt}${pub?` · 📅 ${esc0(pub)}`:''}</span>
           <a href="${guvenliUrl(v.youtubeLink)}" target="_blank" rel="noopener" style="color:var(--acc)">YouTube ↗</a>
         </div>
         ${already?rdDoneLbl(already):''}
@@ -19192,7 +19506,13 @@ function trRenderPending() {
     </div>`;
   }).join('') + islenmisNotu(_ay.gizlenen);
   // Filtre + gizleme sonrası hiç kart kalmadıysa boş durumu göster
-  if (!list.length && _ay.gizlenen) {
+  if (!list.length && _tumIds.length) {
+    // Arama/süzgeç her şeyi gizledi: ızgara açıklamasız boş kalmasın, çıkış yolu görünsün
+    grid.innerHTML = durumHTML('bos',{ic:'🔎',bas:'Aramaya ya da süzgece uyan video yok',
+      alt:'Kuyruktaki '+_tumIds.length+' video şu an gizli — arama ve süzgeçler temizlenince görünür.'})
+      + '<div style="grid-column:1/-1;text-align:center;margin-top:8px"><button class="btn bg bsm" type="button" onclick="trGorTemizle()">✕ Aramayı ve süzgeçleri temizle</button></div>'
+      + islenmisNotu(_ay.gizlenen);
+  } else if (!list.length && _ay.gizlenen) {
     grid.innerHTML = durumHTML('bos',{ic:'✓',bas:'Hepsi işleme alınmış',
       alt:'Kuyruktaki '+_ay.gizlenen+' videonun tamamı daha önce gönderilmiş.'})
       + islenmisNotu(_ay.gizlenen);
@@ -19540,6 +19860,7 @@ async function trApproveIc(videoId) {
 // yazmayı 6 sn beklet — kullanıcı "Geri Al"a basarsa n8n'e hiç gidilmez,
 // dolayısıyla n8n tarafında geri alma ucu gerekmiyor. (Gmail deseni.)
 async function trReject(videoId) {
+  if (faSoruAcik()) return toast('Açık bir soru var — önce onu yanıtla (ret çalışmadı)', 'warn');   // trBulkReject'teki notla aynı neden
   const idx = TR.pending.findIndex(x=>x.videoId===videoId);
   if (idx < 0) return;
   const v = TR.pending[idx];
@@ -19572,6 +19893,7 @@ function trUpdateSelCount(){
     const hepsi=secilebilir.length>0 && secilebilir.every(id=>TR.selected.has(id));
     btn.textContent = hepsi ? 'Seçimi Kaldır' : 'Tümünü Seç';
     btn.setAttribute('onclick', hepsi ? 'trClearSel()' : 'trSelectAll()'); }
+  try{ trGorDurumYaz(); }catch(e){}   // süzgeç özeti + ekranda görünmeyen seçili kart uyarısı
 }
 // Yayın hakkı sahibi (ENGEL) kartı SEÇİLEMEZ: eklenmez, uyarı verilir (seçimden çıkarmak serbest)
 function trToggleSel(vid){
@@ -19681,6 +20003,13 @@ async function trBulkApproveIc() {
   // KİLİT ÖN DENETİMİ: sqRunBatch'i hiç başlatma — her görev kilitle döner ama
   // aralarında 8-20 sn bekleme ve >15'te confirm() yaşanırdı. Asıl kilit yine faf'ta.
   if (n8nKilitliMi(base+mcPath([]))) { showRes('tr-status', KILIT_MESAJ+' — hiçbir video onaylanmadı','err'); toast(KILIT_MESAJ,'err',8000); return; }
+  // Arama/süzgeçle GİZLENMİŞ seçili kart sessizce onaylanmaz (21 Ara 2026): önce sorulur
+  { const _gs = trGizliSecili(); if (_gs.length) {
+      const _kn = trGorunenSecili();
+      const _c = await gorGizliSor(_gs.length, _kn, 'Toplu onay', trGorAdlar(_gs));
+      if (_c === 'gorunen') { _gs.forEach(id => { TR.selected.delete(id); faLisansSil(TR.selected, id); }); trRenderPending(); if (!_kn) return toast('Görünen seçili video yok','warn'); }
+      else if (_c !== 'hepsi') { showRes('tr-status','Toplu onay vazgeçildi — ekranda görünmeyen '+_gs.length+' seçili video var','warn'); return; }
+  } }
 
   // ── KART FARKINDALIĞI ────────────────────────────────────────────────────
   // ESKİ HÂLİ kartların kendi ayarlarını ÇÖPE ATIYORDU: kategori araç
@@ -19843,8 +20172,19 @@ async function trBulkApproveIc() {
 // P5: toplu reddetme de confirm() yerine geri alınabilir. Engelleyici
 // diyalog yerine iş hemen yapılır, 8 sn boyunca tek tuşla dönülebilir.
 async function trBulkReject() {
+  // Açık bir soru varken (ör. toplu onayın kaynak / grup / lisans sorusu) çalışmaz (22 Ara 2026): Tab + Enter perdenin
+  // arkasındaki bu düğmeye ulaşabiliyor, onaylanmakta olan videolar sorusuz reddediliyordu; geri al bildirimi de
+  // perdenin altında kalıyordu.
+  if (faSoruAcik()) return toast('Açık bir soru var — önce onu yanıtla (toplu ret çalışmadı)', 'warn');
   if(!TR.selected.size) return toast('Önce video seç','warn');
   const base=getN8N(); if(!base) return toast('Ayarlar\'dan n8n URL girin','warn');
+  // Arama/süzgeçle GİZLENMİŞ seçili kart sessizce reddedilmez (21 Ara 2026): önce sorulur
+  { const _gs = trGizliSecili(); if (_gs.length) {
+      const _kn = trGorunenSecili();
+      const _c = await gorGizliSor(_gs.length, _kn, 'Toplu ret', trGorAdlar(_gs));
+      if (_c === 'gorunen') { _gs.forEach(id => { TR.selected.delete(id); faLisansSil(TR.selected, id); }); trRenderPending(); if (!_kn) return toast('Görünen seçili video yok','warn'); }
+      else if (_c !== 'hepsi') { showRes('tr-status','Toplu ret vazgeçildi — ekranda görünmeyen '+_gs.length+' seçili video var','warn'); return; }
+  } }
   const ids=[...TR.selected];
   // Geri alma için konumlarıyla birlikte sakla (aynı sıraya dönsün)
   const yedek=ids.map(id=>({id, idx:TR.pending.findIndex(x=>x.videoId===id), v:TR.pending.find(x=>x.videoId===id),
@@ -19867,7 +20207,7 @@ async function trBulkReject() {
   );
 }
 [trToggleSel,trSecTikla,trSelectAll,trClearSel,trBulkApprove,trBulkReject,trOneriliSec,
- trImlecGit,trImlecCiz,trKisayolYardim].forEach(fn=>{ if(typeof fn==='function') window[fn.name]=fn; });
+ trImlecGit,trImlecCiz,trKisayolYardim,trGorDegisti,trGorTemizle,trGorBirak].forEach(fn=>{ if(typeof fn==='function') window[fn.name]=fn; });
 
 // ═══════════════════════════════════════════════════════════
 // OTO YAKALA — panelden n8n staticData'sına ayar kaydetme
@@ -23608,7 +23948,7 @@ function takTekille(items){
       ? it.platforms.map(z => String(z||'').trim().toLowerCase()).filter(Boolean).sort().join('+')
       : ((it.plats && it.plats.length) ? it.plats.slice().sort().join('+') : '');
     it._platBilinmiyor = !pk;
-    const k = [it.plat||'', pk, it.time||'', it.profile||'', it.title||''].join('\u0001');
+    const k = [it.plat||'', pk, it.time||'', it.profile||'', metinAnahtar(String(it.title||''))].join('\u0001');
     if (!grup.has(k)) grup.set(k, []);
     grup.get(k).push(it);
   }
@@ -23623,6 +23963,10 @@ function takTekille(items){
     // dışında tutulur — belirsizken iptal etmek geri alınamaz veri kaybı.
     ilk.kopyaBelirsiz = !!ilk._platBilinmiyor;
     ilk.kopyaIds  = g.map(x => x.jobId || '').filter(Boolean);
+    // Başlığı bozuk kopyalar (job_id → kendi başlığı). Kart yalnız İLK kopyanın başlığını gösterir: biri onarılıp öteki
+    // bozuk kalınca kart temiz görünür ama bozuk kopya yine yayınlanır — onarım aracı bu yüzden kopya başına bakar.
+    ilk.kopyaBozuk = {};
+    g.forEach(x => { if (x.jobId && metinBozukMu(x.title)) ilk.kopyaBozuk[String(x.jobId)] = String(x.title || ''); });
     ilk.platforms = Array.from(new Set(g.flatMap(x => x.platforms || [])));
     ilk.plats     = Array.from(new Set(g.flatMap(x => x.plats || [])));
     if (ilk.r && !ilk.r.description){
@@ -23726,6 +24070,218 @@ async function takKopyaTemizle(){
   await loadTakvim();
 }
 
+// ── BOZUK KARAKTERLERİ ONAR (22 Ara 2026) ───────────────────────────────
+// n8n'in Çince diye okuduğu metinler (METİN ONARIM notu) Upload-Post'taki PLANLI gönderide kayıtlı: düzeltilmezse
+// "Galatasaray鈥檇a…" diye YAYINLANIR. Upload-Post planlı gönderiyi okuyup düzenlemeye izin veriyor:
+//   GET   /uploadposts/schedule/{job_id} → form (yükleme seçenekleri), editable
+//   PATCH /uploadposts/schedule/{job_id} → { fields: { <form alan adı>: yeni değer } }  (medya, profil, platform ve
+//         yayın saati değişmez; yayına 60 sn kala ya da iş işlenirken 409 döner ve hiçbir şey değişmez)
+// Üst düzey 'title' / 'caption' GÖNDERİLMEZ: onlar "her platforma uygulanır" ve platforma özel metni ezebilir.
+// Yalnız bozuk alanlar, AYNI adla ve TAMAMEN onarılabiliyorsa gönderilir. İlk onarılan kayıt yeniden okunup
+// doğrulanır; düzeltme kaydedilmemişse tur DURUR (belgede yazmayan davranışa karşı emniyet).
+const TAKB = { calisiyor:false, dur:false, durum:'', sonuc:null };
+const TAKB_ARA_MS = 1100;     // istekler arası bekleme: en düşük planın sınırı dakikada 60 istek
+// BAKILAN kayıtlar: açıklama adayı Short Listesi'ndeki (hep bozuk kalan) ham metinden çıkarılıyor; kaydı bir kez okuyup
+// temiz bulduktan ya da onardıktan sonra aynı kayıt yeniden aday olmasın. job_id → zaman; 60 gün sonra düşer.
+const TAKB_BAKILAN = 'op_takb_bakilan';
+function takbBakilanOku(){ try { const o = JSON.parse(localStorage.getItem(TAKB_BAKILAN) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch(e){ return {}; } }
+function takbBakilanEkle(idler){
+  if (!idler || !idler.length) return;
+  try { const o = takbBakilanOku(), t = Date.now(), sinir = t - 60 * 86400000;      // oku-birleştir-yaz
+    idler.forEach(id => { o[String(id)] = t; }); Object.keys(o).forEach(k => { if (!(o[k] > sinir)) delete o[k]; });
+    localStorage.setItem(TAKB_BAKILAN, JSON.stringify(o)); } catch(e){}
+}
+// Onarım ADAYLARI: listedeki başlığında ya da (Short Listesi'nden eşlenen) açıklamasında bozuk karakter olan planlı
+// kayıtlar. Açıklaması bozuk olup olmadığı kesin olarak ancak kaydın kendisi okununca (form) belli olur.
+function takBozukAdaylar(){
+  const liste = [], gorulen = new Set(), bakilan = takbBakilanOku(); let kimliksiz = 0;
+  (TAK.items || []).forEach(it => {
+    if (!it || it.status !== 'plan') return;
+    // Kopya grubunda başlık durumu KOPYA başına (takTekille → kopyaBozuk); tek kayıtta kartın kendi başlığı
+    const kb = (it.kopyaIds && it.kopyaIds.length && it.kopyaBozuk && typeof it.kopyaBozuk === 'object') ? it.kopyaBozuk : null;
+    const basKart = metinBozukMu(it.title), ack = metinBozukMu(it.caption);
+    if (!(kb ? Object.keys(kb).length : basKart) && !ack) return;
+    const ids = Array.from(new Set((it.kopyaIds && it.kopyaIds.length ? it.kopyaIds : [it.jobId]).filter(Boolean)));
+    if (!ids.length) { kimliksiz++; return; }
+    ids.forEach(id => { if (gorulen.has(id)) return; gorulen.add(id);
+      const bas = kb ? Object.prototype.hasOwnProperty.call(kb, String(id)) : basKart;
+      if (!bas && !ack) return;                        // bu kopyanın başlığı temiz, açıklama adayı da değil
+      if (!bas && bakilan[String(id)]) return;        // başlığı temiz, kaydı daha önce okunup temiz bulundu / onarıldı
+      liste.push({ id: String(id), profil: String(it.profile || ''), zaman: String(it.time || ''), baslik: String((bas && kb) ? kb[String(id)] : (it.title || '')), bas, ack }); });
+  });
+  liste.sort((a, b) => (Date.parse(a.zaman) || 0) - (Date.parse(b.zaman) || 0));     // en yakın yayın ÖNCE onarılır
+  return { liste, kimliksiz };
+}
+function takBozukUyari(){
+  const el = document.getElementById('tak-bozuk'); if (!el) return;
+  if (TAKB.calisiyor) {
+    el.style.display = 'block';
+    el.innerHTML = '🛠 <b>Bozuk karakterler onarılıyor…</b> ' + esc0(TAKB.durum)
+      + ' <button class="btn bg bsm" onclick="takBozukDur()" style="margin-left:6px"' + (TAKB.dur ? ' disabled' : '') + '>' + (TAKB.dur ? 'Duruyor…' : '■ Durdur') + '</button>';
+    return;
+  }
+  const a = takBozukAdaylar(), n = a.liste.length;
+  const yayinli = (TAK.items || []).filter(it => it && it.status === 'pub' && metinBozukMu(it.title)).length;
+  const son = TAKB.sonuc ? ' <span style="color:var(--mt)">Son onarım: ' + esc0(TAKB.sonuc) + '</span>' : '';
+  if (!n && !a.kimliksiz && !yayinli && !son){ el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.style.display = 'block';
+  let m = '';
+  if (n) {
+    const bas = a.liste.filter(x => x.bas).length;
+    m += '⚠ <b style="color:#ff6b6b">' + n + '</b> planlı kayıtta <b>bozuk karakter</b> var ('
+      + bas + ' başlıkta' + (n - bas ? ', ' + (n - bas) + ' açıklamada olası' : '') + ' — ör. <code>' + esc0(a.liste[0].baslik.slice(0, 34)) + '</code>). '
+      + 'Düzeltilmezse <b>bu haliyle yayınlanır</b>. '
+      + '<button class="btn bg bsm" onclick="takBozukOnar()" style="margin-left:6px" title="Önce neyin nasıl düzeleceğini gösterir ve onay ister. Yayın saati, video, profil ve platform değişmez.">🛠 Bozuk karakterleri onar (' + n + ')</button> ';
+  }
+  if (a.kimliksiz) m += '<span style="color:var(--mt)">' + a.kimliksiz + ' kuyruk kaydının iş kimliği yok, buradan onarılamaz.</span> ';
+  if (yayinli) m += '<span style="color:var(--mt)">Ayrıca ' + yayinli + ' YAYINLANMIŞ gönderinin başlığı bozuk — bu araç yalnız planlı kayıtları düzeltir.</span> ';
+  el.innerHTML = m + son;
+}
+function takBozukDur(){ if (TAKB.calisiyor) { TAKB.dur = true; takBozukUyari(); } }
+// Bir değeri onarır: dize ya da dize dizisi. → { deger, tam } | null (bozuk değil)
+function takBozukDeger(v){
+  if (typeof v === 'string') { if (!metinBozukMu(v)) return null; const r = metinOnar(v); return { deger: r.metin, tam: !!r.onarilan && !r.kalan }; }
+  if (Array.isArray(v) && v.some(x => typeof x === 'string' && metinBozukMu(x))) {
+    let tam = true; const y = v.map(x => { if (typeof x !== 'string' || !metinBozukMu(x)) return x; const r = metinOnar(x); if (!(r.onarilan && !r.kalan)) tam = false; return r.metin; });
+    return { deger: y, tam };
+  }
+  return null;
+}
+// Bir değerin içinde (iç içe nesne / dizi dahil) bozuk metin var mı
+function takBozukDerin(v, d){
+  d = d || 0;
+  if (typeof v === 'string') return metinBozukMu(v);
+  if (!v || typeof v !== 'object' || d > 4) return false;
+  return (Array.isArray(v) ? v : Object.keys(v).map(k => v[k])).some(x => takBozukDerin(x, d + 1));
+}
+// Tek planlı kaydı okur, bozuk alanlarını düzeltir. Hata (409/404/400/429…) FIRLATIR; çağıran sınıflandırır.
+// bas: listede başlığı bozuk görünüyordu. → { durum, alanlar, uygulanan, elle, yoksayilan, yol }
+//   onarildi     : gönderilen bütün alanlar kaydedildi
+//   kismi        : bir kısmı kaydedildi (kalanı Upload-Post yoksaydı ya da tam onarılamadığı için hiç gönderilmedi)
+//   kaydedilmedi : gönderilen alanların HİÇBİRİ kaydedilmedi → "düzeltildi" SAYILMAZ
+//   temiz        : form okundu, bozuk alan yok  ·  celiski: liste başlığı bozuk ama form'da düzeltilecek alan yok
+//   elle         : bozuk alan var ama tam onarılamıyor / iç içe yapıda  ·  duzenlenemez: yayına çok yakın
+async function takBozukIs(id, bas){
+  const yol = '/uploadposts/schedule/' + encodeURIComponent(id);
+  const { data: j } = await upFetchRetry(yol, undefined, 6);
+  if (j && j.editable === false) return { durum: 'duzenlenemez', neden: String(j.not_editable_reason || 'düzenlenemez') };
+  // "Temiz" demeden önce kaydın GERÇEKTEN okunduğundan emin ol: upFetch okunamayan 200 gövdesini {} yapar; form'suz ya da
+  // başka işe ait yanıt "bozuk alan yok" gibi görünür ve kayıt 60 gün aday listesinden düşerdi.
+  const form = j && j.form;
+  if (!j || typeof j !== 'object' || !form || typeof form !== 'object' || Array.isArray(form) || !Object.keys(form).length
+      || (j.job_id != null && String(j.job_id) !== String(id))) throw new Error('kayıt okunamadı (yanıtta form yok)');
+  const fields = {}, elle = [];
+  Object.keys(form).forEach(k => {
+    const r = takBozukDeger(form[k]);
+    if (r) { if (r.tam) fields[k] = r.deger; else elle.push(k); }
+    else if (form[k] && typeof form[k] === 'object' && takBozukDerin(form[k])) elle.push(k);      // iç içe yapı: güvenle geri yazılamaz
+  });
+  const alanlar = Object.keys(fields);
+  if (!alanlar.length) return { durum: elle.length ? 'elle' : (bas ? 'celiski' : 'temiz'), alanlar, uygulanan: [], elle, yoksayilan: [] };
+  await sleep(TAKB_ARA_MS);
+  const { data: p } = await upFetchRetry(yol, { method: 'PATCH', body: { fields } }, 6);
+  const yoksayilan = (p && Array.isArray(p.ignored_fields)) ? p.ignored_fields.filter(k => alanlar.indexOf(k) >= 0) : [];
+  const uygulanan = alanlar.filter(k => yoksayilan.indexOf(k) < 0);
+  return { durum: !uygulanan.length ? 'kaydedilmedi' : ((yoksayilan.length || elle.length) ? 'kismi' : 'onarildi'), alanlar, uygulanan, elle, yoksayilan, yol };
+}
+// Düzeltme Upload-Post'ta gerçekten kaydedildi mi: kayıt yeniden okunur.
+// → { okundu: true, bozuk: [hâlâ bozuk alan adları] } (boş = doğrulandı)  |  { okundu: false, neden } (karar verilemedi)
+// Yanıtta YER ALAN gönderilmiş alanlarda bozuk karakter kalmamalı; gönderilenlerin hiçbiri yanıtta yoksa doğrulanamaz.
+async function takBozukDogrula(yol, alanlar){
+  const { data: j } = await upFetchRetry(yol, undefined, 6);
+  const form = (j && j.form && typeof j.form === 'object') ? j.form : {};
+  const var_ = alanlar.filter(k => form[k] !== undefined);
+  if (!var_.length) return { okundu: false, neden: 'gönderilen alanlar yanıtta yok' };
+  return { okundu: true, bozuk: var_.filter(k => takBozukDerin(form[k])) };
+}
+async function takBozukOnar(){
+  if (TAKB.calisiyor) return toast('Onarım zaten çalışıyor', 'warn');
+  if (!S.cfg.blot) return toast('Planlı gönderiyi düzeltmek için Upload-Post API Key gerekli (Ayarlar)', 'warn');
+  if (!moTers()) return toast('Bu tarayıcı GB18030 çözemiyor; onarım yapılamaz (güncel Chrome / Edge / Firefox gerekir)', 'err', 9000);
+  if (faSoruAcik()) return toast('Açık bir soru var — önce onu yanıtla', 'warn');
+  const a = takBozukAdaylar(), hedef = a.liste;
+  if (!hedef.length) return toast('Onarılacak planlı kayıt yok', 'ok');
+  const dk = Math.max(1, Math.ceil(hedef.length * (2 * TAKB_ARA_MS + 600) / 60000));
+  const secim = await faOnayModal({
+    baslik: '🛠 Bozuk karakterleri onar — ' + hedef.length + ' planlı kayıt',
+    metin: 'Her kayıt Upload-Post\'tan okunur, yalnız BOZUK metin alanları düzeltilip geri yazılır. Yayın saati, video, profil ve platform DEĞİŞMEZ. '
+      + 'Tam onarılamayan alan olduğu gibi bırakılır ve raporda sayılır. İlk kayıt düzeltildikten sonra yeniden okunup doğrulanır; kaydedilmemişse işlem durur.\n'
+      + 'Tahmini süre: yaklaşık ' + dk + ' dakika (Upload-Post hız sınırı nedeniyle yavaş gider; sekmeyi açık bırak, istediğin an durdurabilirsin).',
+    liste: hedef.map(x => { const r = metinOnar(x.baslik); return { ad: x.bas ? r.metin : x.baslik, alt: x.profil + (x.bas ? ' · şimdi: ' + x.baslik.slice(0, 46) : ' · başlık temiz, açıklamada bozuk karakter olabilir') }; }),
+    secenekler: [{ id: 'onar', ad: 'Onar — ' + hedef.length + ' planlı kayıt', tip: 'bp' }, { id: 'cancel', ad: 'Vazgeç', tip: 'bg' }] });
+  if (secim !== 'onar') return;
+  TAKB.calisiyor = true; TAKB.dur = false; TAKB.sonuc = null;
+  const say = { onarildi: 0, kismi: 0, kaydedilmedi: 0, dogrulanamadi: 0, temiz: 0, celiski: 0, elle: 0, duzenlenemez: 0, mesgul: 0, yok: 0, hata: 0 }, hatalar = [];
+  let dogrulandi = false, durNeden = '', i = 0, bekleme = 0; const bakildi = [];
+  const durumYaz = ek => { TAKB.durum = i + '/' + hedef.length + ' · düzeltilen ' + (say.onarildi + say.kismi) + (say.hata ? ' · hata ' + say.hata : '') + (ek ? ' · ' + ek : ''); takBozukUyari(); };
+  const hizBekle = async (e, ne) => { const sn = Math.min(120, Math.max(20, ((e && e.retryAfter) || 0) + 5)); durumYaz('⏳ hız sınırı' + (ne ? ' (' + ne + ')' : '') + ', ' + sn + ' sn bekleniyor');
+    for (let t = 0; t < sn && !TAKB.dur; t += 5) await sleep(Math.min(5, sn - t) * 1000); };      // dilimli: Durdur beklemeyi keser
+  const not = (h, m) => { if (hatalar.length < 5) hatalar.push(h.id.slice(0, 10) + ': ' + m); };
+  durumYaz('');
+  try {
+    while (i < hedef.length && !TAKB.dur) {
+      const h = hedef[i];
+      try {
+        const r = await takBozukIs(h.id, h.bas);
+        bekleme = 0;
+        // İLK kaydedilen kayıt yeniden okunup doğrulanır. Sayaç doğrulamadan SONRA artar; doğrulama kendi hız sınırı
+        // döngüsünde yinelenir (PATCH'i atılmış kayda dönülüp ikinci kez sayılmasın).
+        if ((r.durum === 'onarildi' || r.durum === 'kismi') && !dogrulandi) {
+          let d = null;
+          for (let dn = 0; d === null; dn++) {
+            if (TAKB.dur) { d = { okundu: false, neden: 'durduruldu' }; break; }
+            await sleep(TAKB_ARA_MS);
+            try { d = await takBozukDogrula(r.yol, r.uygulanan); }
+            catch(e2) { if (e2 && e2.status === 429 && dn < 8) { await hizBekle(e2, 'doğrulama'); continue; } d = { okundu: false, neden: 'yeniden okunamadı: ' + String((e2 && e2.message) || '?').slice(0, 60) }; }
+          }
+          // Karar verilemedi (okunamadı / durduruldu): düzeltme GÖNDERİLDİ, kaydedilmiş olabilir — "kaydetmedi" denmez
+          if (!d.okundu) { say.dogrulanamadi++; not(h, 'gönderildi, doğrulanamadı');
+            durNeden = 'ilk kayıtta düzeltme gönderildi ama DOĞRULANAMADI (' + d.neden + '): kaydedilmiş olabilir, Takvim yenilenince bak; işlem durduruldu, öteki kayıtlara dokunulmadı'; i++; break; }
+          if (d.bozuk.length) { say.kaydedilmedi++; not(h, 'kaydedilmedi: ' + d.bozuk.slice(0, 3).join(','));
+            durNeden = 'Upload-Post ilk kayıtta düzeltmeyi KAYDETMEDİ (' + d.bozuk.slice(0, 3).join(', ') + ' hâlâ bozuk); işlem durduruldu, öteki kayıtlara dokunulmadı'; i++; break; }
+          dogrulandi = true;
+        }
+        say[r.durum] = (say[r.durum] || 0) + 1;
+        if (r.durum === 'onarildi' || r.durum === 'temiz') bakildi.push(h.id);
+        if (r.durum === 'kismi' || r.durum === 'kaydedilmedi') not(h, r.yoksayilan.length ? 'kaydedilmeyen alan ' + r.yoksayilan.join(',') : 'elle düzeltilmeli ' + r.elle.join(','));
+        if (r.durum === 'elle') not(h, 'elle düzeltilmeli ' + r.elle.join(','));
+        i++;
+      } catch(e) {
+        const st = e && e.status;
+        if (st === 429) {        // hız sınırı: kaydı başarısız sayma, bekleyip AYNI kayıttan sürdür
+          bekleme++;
+          if (bekleme > 8) { durNeden = 'Upload-Post hız sınırı açılmadı; kalan ' + (hedef.length - i) + ' kayıt bekliyor — biraz sonra düğmeye yeniden bas'; break; }
+          await hizBekle(e, '');
+          continue;
+        }
+        if (st === 409) say.mesgul++;                    // yayınlanmak üzere / yayınlanıyor: Upload-Post hiçbir şeyi değiştirmedi
+        else if (st === 404) say.yok++;                  // bu arada yayınlanmış ya da silinmiş
+        else { say.hata++; not(h, String((e && e.message) || '?').slice(0, 90)); }
+        i++;
+      }
+      durumYaz('');
+      if (i < hedef.length && !TAKB.dur) await sleep(TAKB_ARA_MS);
+    }
+  } finally {
+    const durdu = TAKB.dur && i < hedef.length;
+    TAKB.calisiyor = false; TAKB.dur = false;
+    const ozet = (say.onarildi + say.kismi) + ' kayıt düzeltildi'
+      + (say.kismi ? ' (' + say.kismi + ' kısmen)' : '') + (say.kaydedilmedi ? ', ' + say.kaydedilmedi + ' kayıtta Upload-Post değişikliği KAYDETMEDİ' : '')
+      + (say.dogrulanamadi ? ', ' + say.dogrulanamadi + ' kayıt doğrulanamadı (kaydedilmiş olabilir)' : '')
+      + (say.temiz ? ', ' + say.temiz + ' zaten temiz' : '') + (say.elle ? ', ' + say.elle + ' elle düzeltilmeli' : '')
+      + (say.celiski ? ', ' + say.celiski + ' kayıtta başlık bozuk ama düzeltilecek alan bulunamadı' : '')
+      + (say.duzenlenemez + say.mesgul ? ', ' + (say.duzenlenemez + say.mesgul) + ' yayına çok yakın (değişmedi)' : '') + (say.yok ? ', ' + say.yok + ' artık planlı değil' : '')
+      + (say.hata ? ', ' + say.hata + ' hata' : '') + (durdu ? ' — DURDURULDU, ' + (hedef.length - i) + ' kayıt kaldı' : '') + (durNeden ? ' — ' + durNeden : '');
+    const uyari = !!(say.hata || durNeden || say.kismi || say.kaydedilmedi || say.celiski || say.elle);
+    TAKB.sonuc = ozet;
+    addLog(uyari ? 'warn' : 'ok', 'takvim', 'bozuk karakter onarımı: ' + ozet + (hatalar.length ? ' — ' + hatalar.join(' | ') : ''));
+    toast('Bozuk karakter onarımı: ' + ozet, uyari ? 'warn' : 'ok', 9000);
+    takbBakilanEkle(bakildi);
+    CK_ONB.t = 0; CK_ONB.kume = null; CK_KUYRUK.clear();        // kopya kapısı önbelleği eski başlıklarla kurulmuş olabilir
+    try { await loadTakvim(); } catch(e) { takBozukUyari(); }
+  }
+}
+
 // ÖLÇÜLDÜ (07.08.2026): Upload-Post'un ScheduledPost şeması TAM 6 alan
 // taşıyor — job_id, scheduled_date, post_type, profile_username, title,
 // preview_url. Açıklama/caption alanı YOK; yanlış ad aramıyorduk, uç nokta
@@ -23740,7 +24296,7 @@ function takAciklamaEsle(){
   // 'BAŞLIĞI'.toLowerCase() = 'başliği' ama yazılışı 'başlığı'. Ayrıca
   // 'İ'.toLowerCase() = 'i' + U+0307 (birleşik nokta). Katlamadan
   // eşleştirirsek Türkçe başlıkların çoğu kaçar.
-  const anahtar = s => String(s == null ? '' : s)
+  const anahtar = s => metinAnahtar(String(s == null ? '' : s))
     .replace(/[İIı]/g, 'i')
     .toLowerCase()
     .replace(/[\u0300-\u036f]/g, '')
@@ -24417,6 +24973,7 @@ function renderTakvim() {
   takProfilKutusu();                  // süzgeç kutusu takvimdeki gerçek profillerden
   takBilinmeyenUyari();               // üç görünümde de geçerli
   takKopyaUyari();                    // kopya kayıtlar sessizce yutulmasın
+  takBozukUyari();                    // bozuk karakterli planlı kayıt bu haliyle yayınlanmasın
   takAciklamaUyari();                 // açıklama okunamıyorsa sebebini yaz
   takKuyrukUyari();                   // eksik kuyruk verisi sessizce geçmesin
   if (TAK.view === 'hafta') return renderTakHafta();
@@ -26085,7 +26642,12 @@ function hataCevir(ham){
 const HATA_IKON = { kritik:'🔴', gecici:'🟡', icerik:'🟠' };
 const YD_PLAT_LABEL= { ig:PFAV('instagram.com')+' Instagram', yt:PFAV('youtube.com')+' YouTube', tt:PFAV('tiktok.com')+' TikTok', fb:PFAV('facebook.com')+' Facebook', x:PFAV('x.com')+' X' };
 function ydPlatApi(p){ return ({ig:'instagram',yt:'youtube',tt:'tiktok',fb:'facebook',x:'x'})[p] || p; }
-function ydNorm(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9ğüşöçı]+/gi,' ').trim(); }
+// BOZUK KARAKTER (22 Ara 2026): eşleştirme anahtarı metnin ONARILMIŞ hâlinden kurulur (metinAnahtar, küçük harften
+// ÖNCE). Aksi halde aynı short'un bozuk ("Galatasaray鈥檇a" → 'galatasaray a') ve temiz ('galatasaray da') kayıtları
+// farklı anahtara düşüyor; kopya kapısı "yok" diyor, Eşitle aynı short'u yeniden gönderiyordu. Temiz metinde sonuç aynı.
+// ydNormHam: ESKİ katlama — yalnız localStorage'da duran eski anahtarlarla (op_cift_yoksay) uyum için.
+function ydNormHam(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9ğüşöçı]+/gi,' ').trim(); }
+function ydNorm(s){ return ydNormHam(metinAnahtar(String(s||''))); }
 
 // short-kaydetme satırları (cache) + gerekirse n8n'den çek
 function ydShortsAll(){ return (S._panelCache && S._panelCache.shorts) || (S.sheetData && S.sheetData.shorts) || []; }
@@ -26401,7 +26963,7 @@ async function ydFetchItems(){
 // Aynı profil + platform + başlık için DAHA SONRA başarılı bir kayıt varsa
 // eski başarısız kaydı "çözülmüş" sayıp listeden düşürüyoruz.
 function ydAnahtar(it){
-  const t = String(it.title||'').trim().toLowerCase().replace(/\s+/g,' ');
+  const t = metinAnahtar(String(it.title||'')).trim().toLowerCase().replace(/\s+/g,' ');
   // Başlık ayırt edici değilse eşleştirme yapma — gerçek bir hatayı
   // yanlışlıkla gizlemektense göstermek yeğdir.
   if (!t || t === '(başlıksız)' || t.length < 6) return '';
@@ -26939,7 +27501,18 @@ async function ydRetry(idx){
     }
     // 3) Kaynak yok. Native retry tek seçenek ama kuyruğa yazmıyor —
     //    ne olacağını SÖYLEYİP onay al, yoksa sessizce anında yayınlanır.
-    if (it.reqId || it.jobId){
+    // BOZUK KARAKTER: Upload-Post'un "yeniden dene" ucu metin almaz, SAKLI (bozuk) başlık ve açıklamayla hemen yayınlar.
+    // ONARILABİLEN metinde (onarım metni gerçekten değiştiriyorsa) bu açıkça söylenir ve mp4 yolu önerilir; mp4'ü
+    // bulunamayan kayıt çıkmazda kalmasın diye yerel yol AÇIK onayla yine kullanılabilir.
+    const _t = String(it.title || ''), _c = String(it.caption || '');
+    const _mb = metinTemiz(_t) !== _t || metinTemiz(_c) !== _c;
+    if ((it.reqId || it.jobId) && _mb){
+      if (confirm('Bu kaydın metninde BOZUK KARAKTER var (ör. ' + _t.slice(0, 40) + ').\n\n'
+          + 'Upload-Post\'un kendi "yeniden dene" ucu metin almaz: gönderiyi SAKLI (bozuk) başlık ve açıklamayla, '
+          + 'hemen yeniden yayınlar.\n\n'
+          + 'ÖNERİLEN: "İptal" de ve açılacak pencereden mp4 URL\'si seç — metin onarılıp gönderi planın sonuna eklenir.\n\n'
+          + 'mp4 bulunamıyorsa: BOZUK METİNLE yine de hemen yeniden denensin mi?')) return ydNativeRetry(it, idx);
+    } else if (it.reqId || it.jobId){
       if (confirm('Bu short\'un kaynak mp4\'ü bulunamadı, bu yüzden kuyruğa eklenemiyor.\n\n'
           + 'Upload-Post\'un kendi "yeniden dene" ucu kullanılabilir — ama o gönderiyi '
           + 'PLANIN SONUNA EKLEMEZ, hemen yeniden işleme alır.\n\n'
@@ -27068,7 +27641,10 @@ async function ydTopluGonder(it){
     return { ok:false, sebep:'cift', mesaj:'Çift önlendi — bu short bu hesapta zaten yayınlanmış ya da kuyrukta' };
   try {
     if (S.cfg.blot){
-      const aciklama = it._caption || it.caption || '';
+      // BOZUK KARAKTER: kayıttan gelen metin n8n'in bozduğu hâliyle olabilir → onarılıp gönderilir. Onarım 95'lik
+      // kesmeden ÖNCE (bozuk dizide kesim bir karakterin ortasına düşer). it.title'a DOKUNULMAZ (işaretler onu kullanır).
+      const aciklama = metinTemiz(it._caption || it.caption || '');
+      const baslikT = it.title ? metinTemiz(String(it.title)) : '';
       // tarih verilirse add_to_queue YERİNE scheduled_date gider — OpenAPI
       // ikisinin birlikte kullanılmasını yasaklıyor.
       const kur = (v, tarih) => {
@@ -27076,7 +27652,7 @@ async function ydTopluGonder(it){
         fd.append('user', profil);
         fd.append('platform[]', platform);
         fd.append('video', v);
-        if (it.title)  fd.append('title', String(it.title).slice(0,95));
+        if (baslikT)   fd.append('title', baslikT.slice(0,95));
         if (aciklama)  fd.append('description', aciklama);
         fd.append('async_upload','true');
         if (tarih) fd.append('scheduled_date', tarih);
@@ -27084,7 +27660,7 @@ async function ydTopluGonder(it){
         fd.append('selfDeclaredMadeForKids','false');
         if (platform === 'youtube'){
           fd.append('categoryId', ytKategoriId(profilKategori(profil)));
-          ytEtiketler(aciklama || it.title, profilKategori(profil)).forEach(t => fd.append('tags[]', t));
+          ytEtiketler(aciklama || baslikT, profilKategori(profil)).forEach(t => fd.append('tags[]', t));
         }
         return fd;
       };
@@ -27126,7 +27702,7 @@ async function ydTopluGonder(it){
     const base = getN8N();
     if (!base) return { ok:false, sebep:'yapilandirma', mesaj:'API Key veya n8n URL yok' };
     const res = await faf(base+'/webhook/yeniden-gonder', {
-      profil, platform, video, title: it.title, description: it._caption||it.caption||'', kuyruk:true });
+      profil, platform, video, title: it.title ? metinTemiz(String(it.title)) : it.title, description: metinTemiz(it._caption||it.caption||''), kuyruk:true });
     if (res && res.ok === true){ ckEkle(profil, platform, it.title); return { ok:true }; }
     return { ok:false, sebep:'n8n', mesaj:'webhook yanıt vermedi' };
   } catch(e){ return { ok:false, sebep:'istisna', mesaj:e.message }; }
@@ -27240,8 +27816,8 @@ async function ydDoRetry(payload, idx){
         fd.append('user', payload.profil);
         fd.append('platform[]', payload.platform);
         fd.append('video', video);
-        if (payload.title)       fd.append('title', String(payload.title).slice(0,95));
-        if (payload.description)  fd.append('description', payload.description);
+        if (payload.title)       fd.append('title', metinTemiz(String(payload.title)).slice(0,95));       // onarım kesmeden ÖNCE
+        if (payload.description)  fd.append('description', metinTemiz(String(payload.description)));
         fd.append('async_upload','true');
         fd.append('add_to_queue','true');
         // COPPA beyanını AÇIKÇA gönder. Gönderilmediğinde YouTube Studio'da
@@ -27253,7 +27829,7 @@ async function ydDoRetry(payload, idx){
         // Burada FormData olduğu için tekrarlanan tags[] serbestçe eklenebiliyor.
         if (payload.platform === 'youtube') {
           fd.append('categoryId', ytKategoriId(profilKategori(payload.profil)));
-          ytEtiketler(payload.description || payload.title, profilKategori(payload.profil))
+          ytEtiketler(metinTemiz(String(payload.description || payload.title || '')), profilKategori(payload.profil))
             .forEach(t => fd.append('tags[]', t));
         }
         return fd;
@@ -27281,6 +27857,8 @@ async function ydDoRetry(payload, idx){
     } else {
       const base = getN8N();
       const { _icerikTs, _hamOnay, _eskiOnay, ...govde } = payload;   // panelin kapı alanları n8n'e gitmez
+      if (govde.title) govde.title = metinTemiz(String(govde.title));
+      if (govde.description) govde.description = metinTemiz(String(govde.description));
       const res  = await faf(base+'/webhook/yeniden-gonder', govde);
       ok = res && res.ok === true; msg = ok?'':'n8n Active mi / yeniden-gonder webhook\'u var mı?';
     }
@@ -27677,6 +28255,161 @@ window.n8nCacheClear=n8nCacheClear; window.loadActionCenter=loadActionCenter; wi
 // Veri: 1) n8n /webhook/trend-radar (günlük cron)  2) YouTube API canlı hesap
 // Hız (vph) = izlenme/saat · ▲ = son ziyaretten beri artış (yerel snapshot)
 // ═══════════════════════════════════════════════════════════
+// ══ GÖRÜNÜM: SIRALAMA + SÜZGEÇ (Keşif Radarı ve Onay Kuyruğu ortak, 21 Ara 2026) ══════════════════════════
+// Kural 1 — SAF: gorUygula listeyi DEĞİŞTİRMEZ, kopya döner. RD listelerinin sırası gönderim sırasıdır ve
+//           "bölümün kendi sırası" öğede saklanmaz; yerinde sıralama onu geri getirilemez biçimde bozardı.
+// Kural 2 — YALNIZ GÖRÜNÜM: süzgeç seçime dokunmaz. Gizlenen seçili video sessiz kalmaz: uyarı satırı yazar,
+//           gönderimden / toplu işlemden önce sorulur (gorGizliSor).
+// Kural 3 — VARSAYILANDA HİÇBİR ŞEY DEĞİŞMEZ: sıra '' ve süzgeç kapalıyken liste aynı sırayla, eksiksiz döner.
+// Kural 4 — eksik değer sıralamada HER İKİ yönde sona gider; tarih süzgeci etkinken yayın anı bilinmeyen öğe
+//           gizlenir ve sayısı ayrıca yazılır (tarihsiz).
+// "Saatte en çok izlenen" = toplam izlenme ÷ yayından beri geçen saat (ÖMÜR BOYU ORTALAMA). Son 1 saatin
+// izlenmesi DEĞİLDİR: tek anlık sayıdan o hesaplanamaz.
+const GOR_SIRALAR = ['', 'views', 'vph', 'yeni', 'eski', 'dur'];
+function gorDurumTemiz(d){
+  d = d || {};
+  const saat = Number(d.saat) || 0, min = Number(d.min) || 0, sira = String(d.sira == null ? '' : d.sira);
+  return { sira: GOR_SIRALAR.indexOf(sira) >= 0 ? sira : '', saat: saat > 0 ? saat : 0, min: min > 0 ? min : 0 };
+}
+function gorEtkin(d){ d = gorDurumTemiz(d); return !!(d.saat || d.min); }   // öğe GİZLEYEN süzgeç var mı (sıralama gizlemez)
+// al: { views(x), vph(x, simdi) → sayı|null, yas(x, simdi) → saat|null, dur(x), yaklasik?(x) }
+function gorUygula(liste, durum, al, simdi){
+  const d = gorDurumTemiz(durum), kaynak = Array.isArray(liste) ? liste : [];
+  const tarihsizler = [];
+  const kalan = (d.saat || d.min) ? kaynak.filter(x => {
+    if (!x) return false;
+    if (d.min && !((al.views(x) || 0) >= d.min)) return false;
+    if (d.saat) { const y = al.yas(x, simdi); if (y == null) { tarihsizler.push(x); return false; } if (y > d.saat) return false; }
+    return true;
+  }) : kaynak.slice();
+  if (d.sira) {
+    const anahtar = d.sira === 'views' ? (x => al.views(x)) : d.sira === 'vph' ? (x => al.vph(x, simdi))
+      : d.sira === 'dur' ? (x => al.dur(x)) : (x => al.yas(x, simdi));   // yeni / eski: yaş
+    const artan = d.sira === 'yeni';                                    // yeni→eski = yaş ARTAN; ötekiler değer AZALAN
+    const sayi = v => (v == null || v !== v) ? null : Number(v);
+    const dz = kalan.map((x, i) => ({ x, i, k: x ? sayi(anahtar(x)) : null }));
+    // Kararlı: eşitler ve değeri bilinmeyenler geliş sırasını korur; bilinmeyen her iki yönde SONA gider
+    dz.sort((a, b) => (a.k == null || b.k == null) ? (((a.k == null) - (b.k == null)) || (a.i - b.i))
+      : ((artan ? a.k - b.k : b.k - a.k) || (a.i - b.i)));
+    for (let i = 0; i < dz.length; i++) kalan[i] = dz[i].x;
+  }
+  const tarihli = d.saat || d.sira === 'yeni' || d.sira === 'eski';
+  const yaklasiklar = (tarihli && al.yaklasik) ? kalan.filter(x => x && al.yaklasik(x)) : [];
+  // tarihsizler / yaklasiklar: öğelerin kendisi — aynı video birden çok bölümdeyse özet bunları kimlikle tekilleştirir
+  return { liste: kalan, gizli: kaynak.length - kalan.length, tarihsiz: tarihsizler.length, yaklasik: yaklasiklar.length, tarihsizler, yaklasiklar };
+}
+function gorSaatAd(s){ return (s > 48 && s % 24 === 0) ? 'son ' + (s / 24) + ' gün' : 'son ' + s + ' saat'; }
+function gorSuzgecMetni(d){ d = gorDurumTemiz(d); return [d.saat ? gorSaatAd(d.saat) : '', d.min ? 'en az ' + d.min.toLocaleString('tr') + ' izlenme' : ''].filter(Boolean).join(' · '); }
+// Sıralama TERCİHİ bu tarayıcıda hatırlanır (op_gorunum: { rd, tr }). SÜZGEÇ kaydedilmez: unutulan süzgeç
+// sonraki ziyarette videoları sessizce gizlerdi. Oku-birleştir-yaz, hata yutulur (tercih kaybı zararsız).
+function gorTercihOku(){ try { const o = JSON.parse(localStorage.getItem('op_gorunum') || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch(e){ return {}; } }
+function gorTercihYaz(alan, deger){ try { const o = gorTercihOku(); if (deger) o[alan] = String(deger); else delete o[alan]; localStorage.setItem('op_gorunum', JSON.stringify(o)); } catch(e){} }
+// Açık bir soru penceresi var mı. Pencereler odağı almaz: Tab + Enter perdenin ARKASINDAKİ düğmelere ulaşabilir.
+function faSoruAcik(){ return ['fa-onay-modal', 'fa-lisans-modal', 'dupe-modal', 'genel-grup-modal'].some(i => document.getElementById(i)); }
+// Süzgeç/arama yüzünden ekranda GÖRÜNMEYEN seçili video varken toplu işlemden önce sorar → 'hepsi' | 'gorunen' | 'cancel'
+async function gorGizliSor(gizliN, kalanN, eylem, adlar){
+  // Açık bir soru varken yenisi AÇILMAZ: soru açıkken klavyeyle perdenin arkasındaki öteki düğmeye (ör. "Seçilenleri
+  // Reddet") basılırsa aynı görünen ikinci soru birincinin yerine geçer, kullanıcı hangi işlemi yanıtladığını ayırt edemezdi.
+  if (faSoruAcik()) { toast('Açık bir soru var — önce onu yanıtla', 'warn'); return 'cancel'; }
+  const c = await faOnayModal({
+    baslik: '🔎 Ekranda görünmeyen seçili video',
+    metin: gizliN + ' seçili video şu anki süzgeç ya da arama yüzünden ekranda görünmüyor. ' + eylem + ' bunları da kapsasın mı?',
+    liste: (adlar || []).map(a => ({ ad: a, alt: 'ekranda görünmüyor (süzgeç / arama)' })),
+    secenekler: [
+      { id:'gorunen', ad:'Görünmeyen ' + gizliN + ' videoyu seçimden çıkar, kalan ' + kalanN + ' video ile devam et', tip:'bp', pasif: !(kalanN > 0) },
+      { id:'hepsi', ad:'Hepsi — görünmeyen ' + gizliN + ' video da dahil', tip:'bw' },
+      { id:'cancel', ad:'Vazgeç', tip:'bg' }
+    ] });
+  return (c === 'hepsi' || c === 'gorunen') ? c : 'cancel';
+}
+// Yayın anı (ms): canlı yayın kaydı ve prömiyerde GERÇEK başlangıç (liveStreamingDetails.actualStartTime), yoksa
+// snippet.publishedAt. Canlı yayında publishedAt planlama anı ya da arşivin açıldığı an olabiliyor (resmî belge
+// sessiz); o zaman yaş ve izlenme/saat sapar. Ek kota yok: videos.list hangi part istenirse istensin 1 birim.
+function ytYayinMs(v){
+  const a = Date.parse((((v || {}).liveStreamingDetails) || {}).actualStartTime || '');
+  if (a > 0) return a;
+  const p = Date.parse((((v || {}).snippet) || {}).publishedAt || '');
+  return p > 0 ? p : 0;
+}
+
+// ── Keşif Radarı görünümü ──────────────────────────────────────────────────────────────────────────────────
+// Denetimler sabit HTML'de (#rd-gor-*), değerler her çizimde DOM'dan okunur (Onay Kuyruğu'ndaki desen).
+// Yayın anı (pubMs) olmayan öğe (n8n günlük radarı, eski önbellek): taramadaki yaş (ageH) kullanılır = yaklaşık.
+const RD_GOR_AL = {
+  views: x => Number(x.views) || 0,
+  vph: x => { const v = Number(x.vph); if (v > 0) return v; const a = Number(x.ageH); return a > 0 ? Math.round((Number(x.views) || 0) / a) : 0; },
+  yas: (x, simdi) => { if (x.pubMs > 0) return Math.max(0, (simdi - x.pubMs) / 3.6e6); const a = Number(x.ageH); return (x.ageH != null && a >= 0) ? a : null; },
+  dur: x => Number(x.durSec) || 0,
+  yaklasik: x => !(x.pubMs > 0)
+};
+function rdGorDurum(){
+  const al = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+  const d = gorDurumTemiz({ sira: al('rd-gor-sira'), saat: al('rd-gor-saat'), min: al('rd-gor-min') });
+  if (d.sira === 'dur') d.sira = '';   // Radar'da süre sıralaması sunulmuyor
+  return d;
+}
+// Bölümün görünen/gizlenen kimlikleri kayda geçer: aynı video başka bölümde görünüyorsa "gizli" sayılmaz.
+function rdGorBolum(bolum, liste){
+  const r = gorUygula(liste, rdGorDurum(), RD_GOR_AL, Date.now());
+  const gor = new Set(r.liste.filter(Boolean).map(x => x.id));
+  if (!RD.gorKayit) RD.gorKayit = {};
+  RD.gorKayit[bolum] = { gor, giz: (liste || []).filter(x => x && !gor.has(x.id)).map(x => x.id),
+    tsz: r.tarihsizler.map(x => x.id), yak: r.yaklasiklar.map(x => x.id) };
+  return r;
+}
+function rdGorKayitSil(onEk){ Object.keys(RD.gorKayit || {}).forEach(k => { if (k === onEk || k.indexOf(onEk + ':') === 0) delete RD.gorKayit[k]; }); }
+function rdGorOzet(){
+  const gor = new Set(), giz = new Set(), tsz = new Set(), yak = new Set();
+  Object.values(RD.gorKayit || {}).forEach(k => { k.gor.forEach(i => gor.add(i)); k.giz.forEach(i => giz.add(i)); (k.tsz || []).forEach(i => tsz.add(i)); (k.yak || []).forEach(i => yak.add(i)); });
+  const gizli = [...giz].filter(i => !gor.has(i));
+  // tarihsiz / yaklaşık da KİMLİKLE tekil (gizli sayısıyla aynı kural): n8n outlier bölümü trend/rising öğelerinin kendisidir
+  return { gizli: gizli.length, gizliSecili: gizli.filter(i => RD.selected.has(i)), tarihsiz: [...tsz].filter(i => !gor.has(i)).length, yaklasik: yak.size };
+}
+function rdGorTum(){ const d = RD.data || {}; return [].concat(RD.kaynak || [], RD.kat ? Object.values(RD.kat).flat() : [], RD.hafta || [], d.trend || [], d.outlier || [], d.rising || [], d.potential || [], d.gtrend || [], d.kesif || []).filter(Boolean); }
+function rdGorAdlar(idler){ const tum = rdGorTum(); return idler.map(id => { const x = tum.find(y => y.id === id); return String((x && x.title) || id).slice(0, 90); }); }
+// Gizlenenler çıkınca GERÇEKTEN gönderilecek seçili video sayısı: listelerde duran ve gizli olmayan (seçimde kalmış ama
+// artık hiçbir listede olmayan kimlik gönderilmez; RD.selected.size ondan büyük olabilir)
+function rdGorKalan(gizliIdler){ const tum = new Set(rdGorTum().map(x => x.id)), giz = new Set(gizliIdler); return [...RD.selected].filter(id => tum.has(id) && !giz.has(id)).length; }
+// on / bas: Kaynak Akışı'nda grup düğmesi açıkken sayı yalnız o grubu kapsar ("bu grupta" / "Bu gruptaki")
+function rdGorNotu(n, on){ return n ? '<div class="fa-not" style="color:var(--mt)">🔎 ' + (on || '') + n + ' video süzgeçle gizli — üstteki <b>Süzgeçleri temizle</b> ile gösterilir</div>' : ''; }
+function rdGorBosHTML(n, bas){ return '<div class="rd-empty">🔎 ' + (bas || 'Bu bölümdeki') + ' ' + n + ' video süzgeçle gizli — üstteki <b>Süzgeçleri temizle</b> düğmesine bas</div>'; }
+function rdGorDurumYaz(){
+  const dr = document.getElementById('rd-gor-durum'), uy = document.getElementById('rd-gor-uyari'), tm = document.getElementById('rd-gor-temizle');
+  if (!dr && !uy) return;
+  const d = rdGorDurum(), etkin = gorEtkin(d), o = rdGorOzet();
+  if (tm) tm.style.display = etkin ? '' : 'none';
+  if (dr) {
+    const p = [];
+    if (etkin) p.push('🔎 Süzgeç etkin: ' + gorSuzgecMetni(d) + ' — ' + o.gizli + ' video gizli');
+    if (etkin && o.tarihsiz) p.push(o.tarihsiz + ' videonun yayın tarihi bilinmiyor (gizli)');
+    if (o.yaklasik) p.push(o.yaklasik + ' videoda yayın tarihi taramadaki yaşa göre, yaklaşık (günlük radar / eski önbellek)');
+    dr.textContent = p.join(' · '); dr.style.display = p.length ? '' : 'none';
+  }
+  if (uy) {
+    const n = o.gizliSecili.length;
+    uy.innerHTML = n ? '⚠ <b>' + n + ' seçili video süzgeçle gizli</b> — gönderimden önce sorulur · <button class="btn bg bsm" type="button" data-rdgor="temizle">Göster (süzgeçleri temizle)</button> <button class="btn bg bsm" type="button" data-rdgor="birak">Seçimden çıkar</button>' : '';
+    uy.style.display = n ? '' : 'none';
+  }
+}
+function rdHepsiniCiz(){ try { renderRadar(); } catch(e){} try { if (RD.kat) rdRenderKat(); } catch(e){} try { rdRenderKaynak(); } catch(e){} try { rdGorDurumYaz(); } catch(e){} }
+function rdGorDegisti(el){
+  if (el && el.id === 'rd-gor-sira') gorTercihYaz('rd', gorDurumTemiz({ sira: el.value }).sira);
+  rdHepsiniCiz();
+}
+function rdGorEylem(ne){
+  if (ne === 'temizle') ['rd-gor-saat', 'rd-gor-min'].forEach(id => { const e = document.getElementById(id); if (e) e.value = '0'; });
+  else if (ne === 'birak') rdGorOzet().gizliSecili.forEach(id => { RD.selected.delete(id); faLisansSil(RD.selected, id); });
+  else return;
+  rdHepsiniCiz();
+}
+function rdGorIlk(){   // kayıtlı sıralama tercihi (bir kez); süzgeç her açılışta kapalı başlar
+  const e = document.getElementById('rd-gor-sira'); if (!e || e.dataset.ilk) return; e.dataset.ilk = '1';
+  const s = gorDurumTemiz({ sira: gorTercihOku().rd }).sira;
+  if (s && [...e.options].some(o => o.value === s)) e.value = s;
+}
+document.addEventListener('change', e => { const t = e.target; if (t && /^rd-gor-(sira|saat|min)$/.test(t.id || '')) rdGorDegisti(t); }, true);
+document.addEventListener('click', e => { const b = (e.target && e.target.closest) ? e.target.closest('[data-rdgor]') : null; if (b) { e.preventDefault(); rdGorEylem(b.dataset.rdgor); } }, true);
+
 const RD = { data:null, kat:null, hafta:null, katSecim:{}, src:'', selected:new Set(), loading:false };
 
 function initRadar(){
@@ -27691,6 +28424,7 @@ function initRadar(){
     try{ renderGenelGrupSecici('rd-cats', chips.parentElement && chips.parentElement.parentElement); }catch(e){}
   }
   try{ ytAramaSayacCiz(); }catch(e){}
+  try{ rdGorIlk(); }catch(e){}
   try{ rdRenderKaynak(); }catch(e){}
   try{ rdHaftaTara(false); }catch(e){}
   try{ const c=rdKatOnbellekOku(); if(c){ RD.kat=c.veri; rdRenderKat();
@@ -28138,7 +28872,7 @@ async function rdHaftaTara(zorla){
   }
   const det={};
   for(let a=0;a<ids.length;a+=50){
-    try{ const d=await ytkFetch(YT+'videos?part=snippet,contentDetails,statistics,topicDetails&id='+ids.slice(a,a+50).join(',')+'&key='+key);
+    try{ const d=await ytkFetch(YT+'videos?part=snippet,contentDetails,statistics,topicDetails,liveStreamingDetails&id='+ids.slice(a,a+50).join(',')+'&key='+key);
       (d.items||[]).forEach(v=>{ det[v.id]=v; }); }catch(e){ console.warn('[RD-HAFTA] detay:',e.message); }
   }
   const chIds=[...new Set(Object.values(det).map(v=>(v.snippet||{}).channelId).filter(Boolean))];
@@ -28151,10 +28885,11 @@ async function rdHaftaTara(zorla){
   const list=Object.values(det).filter(rdTurkceMi).map(v=>{
     const sn=v.snippet||{}, stx=v.statistics||{};
     const views=parseInt(stx.viewCount||0);
-    const ageH=Math.max(1,(now-Date.parse(sn.publishedAt||0))/3.6e6);
+    const pm=ytYayinMs(v);   // yayın anı (canlıda gerçek başlangıç); bilinmiyorsa eski davranış (çok eski sayılır)
+    const ageH=Math.max(1,(now-(pm||Date.parse(sn.publishedAt||0)))/3.6e6);
     const o={ id:v.id, url:'https://www.youtube.com/watch?v='+v.id, title:sn.title||'', channel:sn.channelTitle||'',
       channelId:sn.channelId||'', thumb:((sn.thumbnails||{}).medium||{}).url||'', views,
-      subs:subsBy[sn.channelId]||0, ageH:Math.round(ageH), durSec:ytkParseDur((v.contentDetails||{}).duration),
+      subs:subsBy[sn.channelId]||0, ageH:Math.round(ageH), pubMs:pm, durSec:ytkParseDur((v.contentDetails||{}).duration),
       catId:sn.categoryId||'', tags:(sn.tags||[]).slice(0,20), desc:(sn.description||'').slice(0,400),
       topics:((v.topicDetails||{}).topicCategories||[]).map(t=>String(t).split('/').pop().replace(/_/g,' ')),
       vph:Math.round(views/ageH), ratio:0, delta:0, deltaH:0, outlier:0, chMed:0, ivme:0 };
@@ -28303,7 +29038,7 @@ async function rdKategoriTaraCalistir(){
   if(st) st.textContent='⏳ video detayları…';
   const det={};
   for(let a=0;a<ids.length;a+=50){
-    const d=await ytkFetch(YT+'videos?part=snippet,contentDetails,statistics,topicDetails&id='+ids.slice(a,a+50).join(',')+'&key='+key);
+    const d=await ytkFetch(YT+'videos?part=snippet,contentDetails,statistics,topicDetails,liveStreamingDetails&id='+ids.slice(a,a+50).join(',')+'&key='+key);
     (d.items||[]).forEach(v=>{ det[v.id]=v; });
   }
   // kanal detay + medyan (outlier)
@@ -28326,10 +29061,11 @@ async function rdKategoriTaraCalistir(){
     const list=(bulunan[k]||[]).map(id=>det[id]).filter(Boolean).filter(rdTurkceMi).map(v=>{
       const sn=v.snippet||{}, stx=v.statistics||{};
       const views=parseInt(stx.viewCount||0);
-      const ageH=Math.max(1,(now-Date.parse(sn.publishedAt||0))/3.6e6);
+      const pm=ytYayinMs(v);   // yayın anı (canlıda gerçek başlangıç); bilinmiyorsa eski davranış (çok eski sayılır)
+      const ageH=Math.max(1,(now-(pm||Date.parse(sn.publishedAt||0)))/3.6e6);
       const o={ id:v.id, url:'https://www.youtube.com/watch?v='+v.id, title:sn.title||'', channel:sn.channelTitle||'',
         channelId:sn.channelId||'', thumb:((sn.thumbnails||{}).medium||{}).url||'', views,
-        subs:subsBy[sn.channelId]||0, ageH:Math.round(ageH), durSec:ytkParseDur((v.contentDetails||{}).duration),
+        subs:subsBy[sn.channelId]||0, ageH:Math.round(ageH), pubMs:pm, durSec:ytkParseDur((v.contentDetails||{}).duration),
         catId:sn.categoryId||'', tags:(sn.tags||[]).slice(0,20), desc:(sn.description||'').slice(0,400),
         topics:((v.topicDetails||{}).topicCategories||[]).map(t=>String(t).split('/').pop().replace(/_/g,' ')),
         vph:Math.round(views/ageH), ratio:0, delta:0, deltaH:0, outlier:0, chMed:0, ivme:0, kategori:RD_KAT_SORGU[k].grup?'genel':k, kova:RD_KAT_SORGU[k].grup?'genel':k };
@@ -28387,16 +29123,19 @@ function rdKovaSatiri(x){
   return x.kovaGrup ? h+rdGrupSatiri(x) : h;
 }
 function rdRenderKat(){
+  rdGorKayitSil('kat');
   const el=document.getElementById('rd-kat'); if(!el||!RD.kat) return;
-  let engelTop=0;
+  let engelTop=0, engelGor=0;
   const html=Object.keys(RD.kat).map(k=>{
     // Yayın hakkı sahibi (ENGEL) öğe GÖRÜNÜR (sol üst etiket), seçilemez: kalmış seçim düşer
     engelTop+=faEngelIsaretle(RD.kat[k], RD.selected, x=>x.id);
     const list=RD.kat[k]||[]; if(!list.length) return '';
     list.forEach(x=>{ if(!x.kova) x.kova=katNormPanel(x.kategori||k)||k; rdSinifla(x); });
     const lbl=rdKatEtiket(k);
+    const _gz=rdGorBolum('kat:'+k, list), gor=_gz.liste;   // GÖRÜNÜM: kopya (RD.kat[k] yerinde sıralanmaz)
+    engelGor+=gor.filter(x=>faEngelMi(x && x.channelId)).length;
     return '<div style="margin-bottom:12px"><div style="font-size:12px;font-weight:700;color:var(--gld);margin-bottom:6px">'+esc0(lbl)+'</div>'
-      +'<div class="rd-grid">'+list.map(x=>{
+      +'<div class="rd-grid">'+(!gor.length?rdGorBosHTML(_gz.gizli):gor.map(x=>{
         const sel=RD.selected.has(x.id)?' sel':'';
         const _dn=rdDone(x);
         const ks=kaynakSinif(x.channelId);
@@ -28412,16 +29151,16 @@ function rdRenderKat(){
           +rdKovaSatiri(x)
           +'<div style="margin-top:7px;display:flex;justify-content:flex-end"><a href="'+guvenliUrl(x.url)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:11px;color:var(--mt);text-decoration:none">↗ YouTube</a></div>'
           +'</div></div>';
-      }).join('')+'</div></div>';
+      }).join('')+rdGorNotu(_gz.gizli))+'</div></div>';
   }).join('');
-  el.innerHTML=(html||'<div class="rd-empty">Türkçe filtresinden geçen video kalmadı</div>')+faEngelNotu(engelTop);
+  el.innerHTML=(html||'<div class="rd-empty">Türkçe filtresinden geçen video kalmadı</div>')+faEngelNotu(gorEtkin(rdGorDurum()) ? engelGor : engelTop);   // süzgeç etkinken yalnız GÖRÜNEN yayın hakkı sahibi kartları
   rdUpdateSelCount();
 }
 
 async function rdClientCompute(key, st){
   const YT='https://www.googleapis.com/youtube/v3/';
   if(st) st.textContent='⏳ 1/4 trend listesi…';
-  const trendRaw=await ytkFetch(YT+'videos?part=snippet,contentDetails,statistics,topicDetails&chart=mostPopular&regionCode=TR&maxResults=50&key='+key);
+  const trendRaw=await ytkFetch(YT+'videos?part=snippet,contentDetails,statistics,topicDetails,liveStreamingDetails&chart=mostPopular&regionCode=TR&maxResults=50&key='+key);
   if(st) st.textContent='⏳ 2/4 taze videolar…';
   const after=new Date(Date.now()-48*3600*1000).toISOString();
   // ÖNEMLİ: YouTube search endpoint'i q PARAMETRESİ YOKSA 0 SONUÇ döndürür —
@@ -28457,7 +29196,7 @@ async function rdClientCompute(key, st){
     if(st) st.textContent='⏳ 3/4 video detayları…';
     const fItems=[];
     for(let a=0;a<freshIds.length;a+=50){
-      try{ const r=await ytkFetch(YT+'videos?part=snippet,contentDetails,statistics,topicDetails&id='+freshIds.slice(a,a+50).join(',')+'&key='+key);
+      try{ const r=await ytkFetch(YT+'videos?part=snippet,contentDetails,statistics,topicDetails,liveStreamingDetails&id='+freshIds.slice(a,a+50).join(',')+'&key='+key);
         (r.items||[]).forEach(v=>fItems.push(v)); }catch(e){ console.warn('[RD] taze detay:',e.message); }
     }
     freshRaw={items:fItems};
@@ -28481,11 +29220,12 @@ async function rdClientCompute(key, st){
   const norm=v=>{
     const stx=v.statistics||{}, sn=v.snippet||{};
     const views=parseInt(stx.viewCount||0);
-    const ageH=Math.max(1,(Date.now()-Date.parse(sn.publishedAt||0))/3.6e6);
+    const pm=ytYayinMs(v);   // yayın anı (canlıda gerçek başlangıç); bilinmiyorsa eski davranış
+    const ageH=Math.max(1,(Date.now()-(pm||Date.parse(sn.publishedAt||0)))/3.6e6);
     const subs=subsBy[sn.channelId]||0;
     const it={ id:v.id, url:'https://www.youtube.com/watch?v='+v.id, title:sn.title||'', channel:sn.channelTitle||'', channelId:sn.channelId||'',
       thumb:((sn.thumbnails||{}).medium||{}).url||((sn.thumbnails||{}).default||{}).url||'',
-      views, subs, ageH:Math.round(ageH), durSec:ytkParseDur((v.contentDetails||{}).duration), catId:sn.categoryId||'',
+      views, subs, ageH:Math.round(ageH), pubMs:pm, durSec:ytkParseDur((v.contentDetails||{}).duration), catId:sn.categoryId||'',
       tags:(sn.tags||[]).slice(0,20), desc:(sn.description||'').slice(0,400),
       topics:((v.topicDetails||{}).topicCategories||[]).map(t=>String(t).split('/').pop().replace(/_/g,' ')),
       vph:Math.round(views/ageH), ratio:subs>0?+(views/subs).toFixed(1):0, delta:0, deltaH:0, outlier:0, chMed:0, ivme:0 };
@@ -28590,6 +29330,7 @@ function renderRadar(){
   let redTop=0;
   [['rd-trend',d.trend],['rd-hafta',RD.hafta],['rd-outlier',d.outlier],['rd-rising',d.rising],['rd-potential',d.potential],['rd-gtrend',d.gtrend],['rd-kesif',d.kesif]].forEach(([elId,list])=>{
     const el=document.getElementById(elId); if(!el) return;
+    rdGorKayitSil(elId);
     // Yayın hakkı sahibi (ENGEL) öğe GÖRÜNÜR (sol üst etiket), seçilemez: kalmış seçim düşer
     faEngelIsaretle(list, RD.selected, x=>x.id);
     // Futbol dışı (red) öğe bölümden düşer (seçiliyse seçimden de), sayısı yazar
@@ -28599,7 +29340,7 @@ function renderRadar(){
     // İşleme alınmış videoları bölümden düşür (seçiliyse seçimden de)
     const _ay=islenmisAyikla(_fa.liste, x=>x.url||'', RD.selected, x=>x.id);
     list=_ay.liste;
-    const yhSay=(list||[]).filter(x=>faEngelMi(x && x.channelId)).length;
+    let yhSay=(list||[]).filter(x=>faEngelMi(x && x.channelId)).length;
     setEl(elId+'-n',(list||[]).length+' video'+(_ay.gizlenen?' · '+_ay.gizlenen+' gizli':'')+(yhSay?' · ⛔ '+yhSay+' yayın hakkı sahibi':'')+(_fa.red?' · ✕ '+_fa.red+' futbol dışı gizlendi':''));
     if(!(list||[]).length){
       if(_fa.red){ el.innerHTML=rdFutbolBosHTML(elId, _fa.red, _ay.gizlenen); return; }
@@ -28620,6 +29361,11 @@ function renderRadar(){
         : 'Bugün bu bölümde sonuç yok')+'</div>';
       return;
     }
+    // GÖRÜNÜM (sıralama + süzgeç): boş durum dallarından SONRA, kopya üzerinde; seçime dokunmaz
+    const _gz=rdGorBolum(elId, list); list=_gz.liste;
+    if(_gz.gizli){ const n_=document.getElementById(elId+'-n'); if(n_) n_.textContent+=' · 🔎 '+_gz.gizli+' süzgeçle gizli'; }
+    if(!list.length){ el.innerHTML=rdGorBosHTML(_gz.gizli) + islenmisNotu(_ay.gizlenen); return; }
+    if(_gz.gizli) yhSay=list.filter(x=>faEngelMi(x && x.channelId)).length;   // alt not "gösteriliyor" der: yalnız GÖRÜNEN yayın hakkı sahibi kartları
     const maxVph=Math.max(1,...list.map(x=>x.vph||0));
     el.innerHTML=list.map(x=>{
       const sel=RD.selected.has(x.id)?' sel':'';
@@ -28658,7 +29404,7 @@ function renderRadar(){
         +'<div class="prog"><div class="pf" style="background:var(--acc);width:'+Math.max(3,Math.round((x.vph||0)/maxVph*100))+'%"></div></div>'
         +'<div style="margin-top:7px;display:flex;justify-content:flex-end"><a href="'+guvenliUrl(x.url)+'" target="_blank" onclick="event.stopPropagation()" style="font-size:11px;color:var(--mt);text-decoration:none">↗ YouTube</a></div>'
         +'</div></div>';
-    }).join('') + islenmisNotu(_ay.gizlenen) + faEngelNotu(yhSay) + rdFutbolDisiNotu(_fa.red);
+    }).join('') + rdGorNotu(_gz.gizli) + islenmisNotu(_ay.gizlenen) + faEngelNotu(yhSay) + rdFutbolDisiNotu(_fa.red);
   });
   const chEl=document.getElementById('rd-channels');
   let chRed=0;
@@ -28753,7 +29499,7 @@ function rdToggle(id){
   rdRenderKaynak();
   rdUpdateSelCount();
 }
-function rdUpdateSelCount(){ setEl('rd-selcount',RD.selected.size); }
+function rdUpdateSelCount(){ setEl('rd-selcount',RD.selected.size); try{ rdGorDurumYaz(); }catch(e){} }
 function rdOpenChannel(name){
   goUretim('ytkanal','video');
   setTimeout(()=>{ const q=document.getElementById('ytk-channel'); if(q){ q.value=name; try{ searchYTChannel(); }catch(e){} } },250);
@@ -28766,6 +29512,14 @@ async function rdSendSelected(){
   try { return await rdSendSelectedIc(); } finally { rdSendSelected._k = false; }
 }
 async function rdSendSelectedIc(){
+  // GÖRÜNÜM süzgeciyle gizlenmiş seçili video sessizce gitmez (21 Ara 2026): gönderimden önce sorulur
+  { const _go = rdGorOzet(); if (_go.gizliSecili.length) {
+      const _kn = rdGorKalan(_go.gizliSecili);
+      const _c = await gorGizliSor(_go.gizliSecili.length, _kn, 'Gönderim', rdGorAdlar(_go.gizliSecili));
+      if (_c === 'gorunen') { _go.gizliSecili.forEach(id => { RD.selected.delete(id); faLisansSil(RD.selected, id); }); rdHepsiniCiz();
+        if (!_kn) return showRes('rd-res', 'Gönderilecek görünen video yok — gizlenenler seçimden çıkarıldı', 'warn'); }
+      else if (_c !== 'hepsi') return showRes('rd-res', 'Gönderim vazgeçildi — süzgeçle gizli ' + _go.gizliSecili.length + ' seçili video var', 'warn');
+  } }
   // RD.data olmasa da (radar yüklenemedi) Kaynak Akışı ve Hafta seçimleri gönderilebilsin
   const d=RD.data||{};
   // SIRA ÖNEMLİ (ilk görülen kazanır): Kaynak Akışı ve kova öğeleri kategori bilgisini taşır.
@@ -28967,6 +29721,8 @@ async function rdSendSelectedIc(){
 const KA_SAAT = 72, KA_SURE_MIN = 600, KA_SURE_MAX = 10800;
 const KA_SAAT_GRUP = 14 * 24;   // grubu atanmış (🟢/🔵) kanalda pencere: haftada 1-2 video yükleyen kanallar 72 saate sığmıyor
 const KA_KANAL_TAVAN = 6;      // 14 günlük pencerede kanal başına en hızlı 6 video (günde 5 parça yükleyen kanal listeyi doldurmasın)
+const KA_PLAN_PAY = 7 * 24;   // saat. YouTube'un yayın tarihi canlı yayında PLANLAMA anı olabilir: pencereden en çok 7 gün
+                              // önce görünen yükleme de aday kalır, pencere kararını videos.list'teki gerçek başlangıç verir
 const KA_SAYFA_MAX = 4;   // kanal başına en çok 4 playlistItems sayfası (200 yükleme / 72 sa)
 function kaynakUploadsOku(){
   try { const h = JSON.parse(localStorage.getItem('op_kaynak_uploads') || '{}');
@@ -29039,7 +29795,13 @@ async function rdKaynakAkisi(){
             say.ham++;
             const t = Date.parse(cd.videoPublishedAt || sn.publishedAt || '');
             if (t < enEski) enEski = t;
-            if (!(t >= esikK)) { say.eski++; return; }
+            if (!(t >= esikK)) {
+              // Planlama payı: günler önce planlanıp pencere içinde BAŞLAMIŞ canlı yayın kaçmasın. Aday kalır (videos.list
+              // 50 kimlik = 1 birim); pencere içinde mi, 4. adımda gerçek başlangıçla (ytYayinMs) belli olur.
+              // Sayfalama değişmez: pay yalnız zaten okunan sayfalarda uygulanır.
+              if (t >= esikK - KA_PLAN_PAY * 3600e3) adaylar.push({ vid, cid: k.cid, pay: true }); else say.eski++;
+              return;
+            }
             kanalSay[k.cid].yeni++;
             adaylar.push({ vid, cid: k.cid });
           });
@@ -29050,13 +29812,13 @@ async function rdKaynakAkisi(){
     }
     // 3) video ayrıntısı (50'lik partiler)
     const ids = [...new Set(adaylar.map(a => a.vid))];
-    const vidKanal = {}; adaylar.forEach(a => { vidKanal[a.vid] = a.cid; });
+    const vidKanal = {}, payli = {}; adaylar.forEach(a => { vidKanal[a.vid] = a.cid; if (a.pay) payli[a.vid] = 1; });
     const det = {};
     for (let a = 0; a < ids.length && !durdu; a += 50) {
       if (st) st.textContent = '⏳ video ayrıntıları '+Math.min(a+50, ids.length)+'/'+ids.length;
       cagri.videos++;
       try {
-        const r = await ytkFetch(YT+'videos?part=snippet,contentDetails,statistics,topicDetails&id='+ids.slice(a, a+50).join(',')+'&key='+key);
+        const r = await ytkFetch(YT+'videos?part=snippet,contentDetails,statistics,topicDetails,liveStreamingDetails&id='+ids.slice(a, a+50).join(',')+'&key='+key);
         (r.items || []).forEach(v => { det[v.id] = v; });
       } catch(e){ hatalar.push('video ayrıntısı: '+e.message); if (kota(e)) durdu = true; }
     }
@@ -29065,10 +29827,14 @@ async function rdKaynakAkisi(){
     const liste = [];
     ids.forEach(id => {
       const v = det[id];
-      if (!v) { say.kayip++; return; }                         // silinmiş/gizli ya da ayrıntı alınamadı
+      if (!v) { if (payli[id]) say.eski++; else say.kayip++; return; }   // silinmiş/gizli ya da ayrıntı alınamadı (paylı aday: yayın tarihine göre pencere dışı)
       const sn = v.snippet || {}, stx = v.statistics || {};
-      const pub = Date.parse(sn.publishedAt || '');
-      if (!(pub >= esikOf(vidKanal[id]))) { say.eski++; return; }
+      const pub = ytYayinMs(v);   // canlı yayın kaydında gerçek başlangıç; bilinmiyorsa 0 → pencere dışı sayılır (eskisi gibi)
+      const _ks = kanalSay[vidKanal[id]];
+      // Kanal sayacı ("son 72 saatte N yükleme") elekle aynı saate bakar: gerçek başlangıcı pencere dışında çıkan düşer,
+      // planlama payıyla gelip gerçek başlangıcı pencerede olan eklenir.
+      if (!(pub >= esikOf(vidKanal[id]))) { say.eski++; if (!payli[id] && _ks && _ks.yeni > 0) _ks.yeni--; return; }
+      if (payli[id] && _ks) _ks.yeni++;
       const sure = ytSureSn((v.contentDetails || {}).duration);
       // Shorts (≤180 sn) + 10 dk altı + 3 saat üstü + süresi 0 (canlı/planlı) birlikte "süre" sayılır
       if (sure <= RD_SHORT_MAX_SN || sure < KA_SURE_MIN || sure > KA_SURE_MAX) { say.sure++; return; }
@@ -29077,7 +29843,7 @@ async function rdKaynakAkisi(){
       const ageH = Math.max(1, (now - pub) / 3.6e6);
       const o = { id: v.id, url: 'https://www.youtube.com/watch?v='+v.id, title: sn.title || '', channel: sn.channelTitle || '',
         channelId: sn.channelId || vidKanal[id] || '', thumb: ((sn.thumbnails || {}).medium || {}).url || '', views,
-        subs: 0, ageH: Math.round(ageH), durSec: sure, catId: sn.categoryId || '', tags: (sn.tags || []).slice(0, 20),
+        subs: 0, ageH: Math.round(ageH), pubMs: pub, durSec: sure, catId: sn.categoryId || '', tags: (sn.tags || []).slice(0, 20),
         desc: (sn.description || '').slice(0, 400),
         topics: ((v.topicDetails || {}).topicCategories || []).map(t => String(t).split('/').pop().replace(/_/g, ' ')),
         vph: Math.round(views / ageH), ratio:0, delta:0, deltaH:0, outlier:0, chMed:0, ivme:0, kaynakAkisi: true };
@@ -29134,6 +29900,7 @@ function rdKaynakKart(x){
     +'</div></div>';
 }
 function rdRenderKaynak(){
+  rdGorKayitSil('kaynak');
   const el = document.getElementById('rd-kaynak'); if (!el) return;
   const st = document.getElementById('rd-kaynak-status');
   const bayat = faSozlukBayatMi() ? ' · ⚠ sözlük bayat (geçerlilik '+FUTBOL_SOZLUK.gecerlilikSonu+' doldu)' : '';
@@ -29149,13 +29916,24 @@ function rdRenderKaynak(){
   const _ay = islenmisAyikla(RD.kaynak, x => x.url || '', RD.selected, x => x.id);
   const list = _ay.liste;
   const yhSay = list.filter(x => faEngelMi(x && x.channelId)).length;
+  const gor = RD.kaynakSuz ? list.filter(x => rdKaynakUyar(x, RD.kaynakSuz)) : list;
+  // GÖRÜNÜM (sıralama + süzgeç). Kayıt TAM liste üzerinden tutulur: grup süzgeci yüzünden ekranda olmayan seçili video
+  // da görünüm süzgecine takılıyorsa "gizli seçili" sayılır (uyarı + gönderimde soru). Çizilenler: iki süzgeçten de geçenler.
+  // Kopya üzerinde çalışır (gor === RD.kaynak olabilir: yerinde sıralanmaz).
+  const _vg = rdGorBolum('kaynak', list).liste, _gk = new Set(gor), gor2 = _vg.filter(x => _gk.has(x));
+  // _gz.gizli: ETKİN GRUPTA görünüm süzgecine takılan (kart altı notu); _gzTum: bütün listede takılan (başlık sayacı —
+  // yanındaki "N video" ve üstteki durum satırı da bütün listeyi sayar)
+  const _gz = { gizli: gor.length - gor2.length }, _gzTum = list.length - _vg.length;
+  const yhGiz = yhSay - _vg.filter(x => faEngelMi(x && x.channelId)).length;   // görünüm süzgecinin gizlediği yayın hakkı sahibi kartları
+  const yhGrup = yhSay - yhGiz - gor2.filter(x => faEngelMi(x && x.channelId)).length;   // süzgeçten geçen ama seçili grubun dışında kalanlar
+  const yhMetin = (yhGiz > 0 || yhGrup > 0) ? [yhGiz > 0 ? yhGiz+' tanesi süzgeçle gizli' : '', yhGrup > 0 ? yhGrup+' tanesi seçili grubun dışında' : ''].filter(Boolean).join(', ') : 'gösteriliyor';
   const c = RD.kaynakCagri || {};
   const top = (c.channels || 0) + (c.playlistItems || 0) + (c.videos || 0);
   // Elek sayıları — her aşamada kaç video düştü (sessiz kırpma yok). Yayın hakkı sahibi eleme DEĞİL:
   // sonuçta gösterilir, kaçının seçilemeyeceği ayrıca yazılır.
   const elek = 'ham '+(say.ham || 0)+' → 72 sa'+(say.grupKanal ? ' ('+say.grupKanal+' grup kanalında 14 gün)' : '')+' dışı −'+(say.eski || 0)+' · süre/Shorts −'+(say.sure || 0)+' · dil −'+(say.dil || 0)
     +' · futbol dışı (red) −'+(say.red || 0)+(say.tavan ? ' · kanal tavanı ('+KA_KANAL_TAVAN+') −'+say.tavan : '')+' · işlenmiş −'+_ay.gizlenen+(say.kayip ? ' · ayrıntısız −'+say.kayip : '')
-    +' → sonuç '+list.length+(yhSay ? ' (⛔ '+yhSay+' yayın hakkı sahibi: gösteriliyor; yalnız lisansla seçilir)' : '')
+    +' → sonuç '+list.length+(yhSay ? ' (⛔ '+yhSay+' yayın hakkı sahibi: '+yhMetin+'; yalnız lisansla seçilir)' : '')
     +(say.kesik ? ' · ⚠ '+say.kesik+' kanalda '+kaKesikPencere(say)+' tamamı okunamadı ('+(KA_SAYFA_MAX*50)+'+ yükleme)' : '');
   if (st) st.textContent = elek+' · '+top+' API çağrısı (arama 0) · '+new Date(RD.kaynakT || Date.now()).toLocaleTimeString('tr', {hour:'2-digit', minute:'2-digit'})
     + (RD.kaynakHata && RD.kaynakHata.length ? ' · ⚠ '+RD.kaynakHata.length+' hata (Loglar)' : '') + bayat;
@@ -29168,10 +29946,10 @@ function rdRenderKaynak(){
     + ks.map(k => '<span style="white-space:nowrap;margin-right:10px'+(k.sonuc ? ';color:var(--tx)' : '')+'" title="'+esc0(((FA_KS_ROZET[k.sinif] || {}).ad || '')
       +' · son '+(k.grup ? '14 günde ' : '72 saatte ')+k.yeni+' yükleme, süzgeçten '+k.sonuc+' geçti'+(k.kesik ? ' · ⚠ '+(k.grup ? '14 günün' : '72 saatin')+' tamamı okunamadı ('+(KA_SAYFA_MAX*50)+'+ yükleme)' : '')+(k.hata ? ' · hata: '+k.hata : ''))+'">'
       + (k.grup ? genelGrupListe(k.grup).map(g => GENEL_GRUPLAR[g].simge).join('')+' ' : '')+esc0(k.ad)+' <b>'+k.sonuc+'</b>/'+k.yeni+(k.kesik ? '+' : '')+(k.hata || k.kesik ? ' ⚠' : '')+'</span>').join('') + '</div>' : '';
-  const gor = RD.kaynakSuz ? list.filter(x => rdKaynakUyar(x, RD.kaynakSuz)) : list;
+  if (_gzTum) { const n_ = document.getElementById('rd-kaynak-n'); if (n_) n_.textContent += ' · 🔎 '+_gzTum+' süzgeçle gizli'; }
   el.innerHTML = kanalSatiri + (list.length ? rdKaynakSuzSatiri(list) : '')
-    + (gor.length ? gor.map(rdKaynakKart).join('') : '<div class="rd-empty">'+(list.length ? 'Bu grupta video yok — '+(KAYNAK_GRUPLAR.indexOf(RD.kaynakSuz) >= 0 ? 'bu gruba kaynak kanal ekle: YT Kanal → Kaynak Listesi → ＋ Toplu kanal ekle' : 'başka bir grup seç') : 'Süzgeçlerden geçen video yok')+'</div>')
-    + islenmisNotu(_ay.gizlenen) + faEngelNotu(yhSay);
+    + (gor2.length ? gor2.map(rdKaynakKart).join('') + rdGorNotu(_gz.gizli, RD.kaynakSuz ? 'bu grupta ' : '') : gor.length ? rdGorBosHTML(_gz.gizli, RD.kaynakSuz ? 'Bu gruptaki' : '') : '<div class="rd-empty">'+(list.length ? 'Bu grupta video yok — '+(KAYNAK_GRUPLAR.indexOf(RD.kaynakSuz) >= 0 ? 'bu gruba kaynak kanal ekle: YT Kanal → Kaynak Listesi → ＋ Toplu kanal ekle' : 'başka bir grup seç') : 'Süzgeçlerden geçen video yok')+'</div>')
+    + islenmisNotu(_ay.gizlenen) + faEngelNotu(gor2.filter(x => faEngelMi(x && x.channelId)).length);   // "gösteriliyor": yalnız ÇİZİLEN yayın hakkı sahibi kartları
   rdUpdateSelCount();
 }
 window.initRadar=initRadar; window.loadRadar=loadRadar; window.rdKatSec=rdKatSec; window.rdKatSatiri=rdKatSatiri; window.rdKategoriTara=rdKategoriTara; window.rdRenderKat=rdRenderKat; window.rdToggle=rdToggle; window.rdSendSelected=rdSendSelected; window.rdOpenChannel=rdOpenChannel;
