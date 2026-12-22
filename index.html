@@ -7,7 +7,7 @@
      artir (git revert bu satiri da geri alir, damga ASLA kuculmez). Bicim yYYYY.AA.GG-N, N genel sayac.
      Nitelik sirasini ve bicimi DEGISTIRME: acik kalan eski sekmeler sayfanin yalniz ilk 4 KB'ini
      okuyup bu satiri duzenli ifadeyle ariyor. -->
-<meta name="opus-yapi" content="y2026.12.22-116">
+<meta name="opus-yapi" content="y2026.12.22-117">
 <!-- Sayfanin adresi ucuncu taraflara (Google Fonts, YouTube, ytimg) sizmasin.
      API anahtarlarini sizdirmiyordu - anahtar giden istegin URL'sinde, Referer'da
      degil - ama IP + tam adres yine de gereksiz yere paylasiliyordu. -->
@@ -13506,7 +13506,9 @@ function jsStr(s){
 const MO_HANZI_RE = /[\u4E00-\u9FA5]/, MO_HANZI_RE_G = /[\u4E00-\u9FA5]/g;
 // Onarılmış parçada izin verilen karakterler. Gerçek Çince/Japonca metni Latin harfe "onarmamak" için ŞART: tek başına
 // duran gerçek bir hanzinin baytları da geçerli UTF-8 verebiliyor ("英" → "Ӣ"); beyaz liste dışı sonuç onarım sayılmaz.
-const MO_IZIN_RE = /^[\u0009\u000A\u000D\u0020-\u007E\u00A0-\u024F\u200D\u2010-\u205E\u20A0-\u20BF\u20E3\u2100-\u27BF\u2B00-\u2BFF\uFE0F\u{1F000}-\u{1FAFF}\u{E0020}-\u{E007F}]*$/u;
+// U+0307: 'İ'.toLowerCase() = i + U+0307 ("#i̇cardi"); U+200B–200F ve U+FE0E: görünmez biçim karakterleri; U+2934–2935: ⤴ ⤵.
+// Listede olmayan TEK karakter bütün metni "onarılamaz" yapar (yarım onarım gönderilmez) — eksik bırakma.
+const MO_IZIN_RE = /^[\u0009\u000A\u000D\u0020-\u007E\u00A0-\u024F\u0307\u200B-\u200F\u2010-\u205E\u20A0-\u20BF\u20E3\u2100-\u27BF\u2934\u2935\u2B00-\u2BFF\uFE0E\uFE0F\u{1F000}-\u{1FAFF}\u{E0020}-\u{E007F}]*$/u;
 let _moTers;   // undefined: kurulmadı · null: tarayıcı GB18030 çözemiyor · Map: karakter → [b1, b2]
 // Ters harita: GB18030'un 2 baytlık bütün dizileri bir kez çözülür (yaklaşık 24 bin giriş, 60 ms; ilk bozuk metinde kurulur).
 // n8n'in kullandığı iconv-lite tablosuyla fark yalnız Latin metinden ERİŞİLEMEYEN 18 çiftte (ön bayt FE / A6D9…).
@@ -23967,6 +23969,7 @@ function takTekille(items){
     // bozuk kalınca kart temiz görünür ama bozuk kopya yine yayınlanır — onarım aracı bu yüzden kopya başına bakar.
     ilk.kopyaBozuk = {};
     g.forEach(x => { if (x.jobId && metinBozukMu(x.title)) ilk.kopyaBozuk[String(x.jobId)] = String(x.title || ''); });
+    ilk.kopyaBozukKimliksiz = g.filter(x => !x.jobId && metinBozukMu(x.title)).length;
     ilk.platforms = Array.from(new Set(g.flatMap(x => x.platforms || [])));
     ilk.plats     = Array.from(new Set(g.flatMap(x => x.plats || [])));
     if (ilk.r && !ilk.r.description){
@@ -24079,7 +24082,7 @@ async function takKopyaTemizle(){
 // Üst düzey 'title' / 'caption' GÖNDERİLMEZ: onlar "her platforma uygulanır" ve platforma özel metni ezebilir.
 // Yalnız bozuk alanlar, AYNI adla ve TAMAMEN onarılabiliyorsa gönderilir. İlk onarılan kayıt yeniden okunup
 // doğrulanır; düzeltme kaydedilmemişse tur DURUR (belgede yazmayan davranışa karşı emniyet).
-const TAKB = { calisiyor:false, dur:false, durum:'', sonuc:null };
+const TAKB = { calisiyor:false, dur:false, durum:'', sonuc:null, duzelen:new Map() };      // duzelen: job_id → { baslik, t } (son onarımlar)
 const TAKB_ARA_MS = 1100;     // istekler arası bekleme: en düşük planın sınırı dakikada 60 istek
 // BAKILAN kayıtlar: açıklama adayı Short Listesi'ndeki (hep bozuk kalan) ham metinden çıkarılıyor; kaydı bir kez okuyup
 // temiz bulduktan ya da onardıktan sonra aynı kayıt yeniden aday olmasın. job_id → zaman; 60 gün sonra düşer.
@@ -24100,6 +24103,7 @@ function takBozukAdaylar(){
     // Kopya grubunda başlık durumu KOPYA başına (takTekille → kopyaBozuk); tek kayıtta kartın kendi başlığı
     const kb = (it.kopyaIds && it.kopyaIds.length && it.kopyaBozuk && typeof it.kopyaBozuk === 'object') ? it.kopyaBozuk : null;
     const basKart = metinBozukMu(it.title), ack = metinBozukMu(it.caption);
+    if (kb && it.kopyaBozukKimliksiz) kimliksiz += it.kopyaBozukKimliksiz;      // onarılamaz ama SÖYLENİR
     if (!(kb ? Object.keys(kb).length : basKart) && !ack) return;
     const ids = Array.from(new Set((it.kopyaIds && it.kopyaIds.length ? it.kopyaIds : [it.jobId]).filter(Boolean)));
     if (!ids.length) { kimliksiz++; return; }
@@ -24123,9 +24127,10 @@ function takBozukUyari(){
   const a = takBozukAdaylar(), n = a.liste.length;
   const yayinli = (TAK.items || []).filter(it => it && it.status === 'pub' && metinBozukMu(it.title)).length;
   const son = TAKB.sonuc ? ' <span style="color:var(--mt)">Son onarım: ' + esc0(TAKB.sonuc) + '</span>' : '';
-  if (!n && !a.kimliksiz && !yayinli && !son){ el.style.display = 'none'; el.innerHTML = ''; return; }
+  if (!n && !a.kimliksiz && !yayinli && !son && !TAK.planHata){ el.style.display = 'none'; el.innerHTML = ''; return; }
   el.style.display = 'block';
   let m = '';
+  if (TAK.planHata) m += '⚠ <b>Planlı liste okunamadı</b> — bozuk karakterli planlı kayıt sayısı bilinmiyor; biraz sonra <b>↻ Yenile</b>\'ye bas. ';
   if (n) {
     const bas = a.liste.filter(x => x.bas).length;
     m += '⚠ <b style="color:#ff6b6b">' + n + '</b> planlı kayıtta <b>bozuk karakter</b> var ('
@@ -24182,7 +24187,8 @@ async function takBozukIs(id, bas){
   const { data: p } = await upFetchRetry(yol, { method: 'PATCH', body: { fields } }, 6);
   const yoksayilan = (p && Array.isArray(p.ignored_fields)) ? p.ignored_fields.filter(k => alanlar.indexOf(k) >= 0) : [];
   const uygulanan = alanlar.filter(k => yoksayilan.indexOf(k) < 0);
-  return { durum: !uygulanan.length ? 'kaydedilmedi' : ((yoksayilan.length || elle.length) ? 'kismi' : 'onarildi'), alanlar, uygulanan, elle, yoksayilan, yol };
+  return { durum: !uygulanan.length ? 'kaydedilmedi' : ((yoksayilan.length || elle.length) ? 'kismi' : 'onarildi'), alanlar, uygulanan, elle, yoksayilan, yol,
+    baslik: (typeof fields.title === 'string' && uygulanan.indexOf('title') >= 0) ? fields.title : '' };
 }
 // Düzeltme Upload-Post'ta gerçekten kaydedildi mi: kayıt yeniden okunur.
 // → { okundu: true, bozuk: [hâlâ bozuk alan adları] } (boş = doğrulandı)  |  { okundu: false, neden } (karar verilemedi)
@@ -24193,6 +24199,17 @@ async function takBozukDogrula(yol, alanlar){
   const var_ = alanlar.filter(k => form[k] !== undefined);
   if (!var_.length) return { okundu: false, neden: 'gönderilen alanlar yanıtta yok' };
   return { okundu: true, bozuk: var_.filter(k => takBozukDerin(form[k])) };
+}
+// Onarılan kaydın BELLEKTEKİ başlığı da düzelir: Takvim yeniden yüklenene kadar (20-40 sn) eski başlıklar duruyor; o arada
+// sayfa yeniden çizilirse onarılmış kayıtlar "bozuk" sayılıyor, düğmeye yeniden basılırsa hepsi "çelişki" çıkıyordu.
+function takBozukBellek(id, baslik){
+  (TAK.items || []).forEach(it => {
+    if (!it || it.status !== 'plan') return;
+    if (it.kopyaBozuk) delete it.kopyaBozuk[id];
+    if (String(it.jobId || '') !== id) return;
+    it.title = baslik || metinTemiz(String(it.title || ''));
+    if (it.r) it.r.title = it.title;
+  });
 }
 async function takBozukOnar(){
   if (TAKB.calisiyor) return toast('Onarım zaten çalışıyor', 'warn');
@@ -24243,6 +24260,7 @@ async function takBozukOnar(){
         }
         say[r.durum] = (say[r.durum] || 0) + 1;
         if (r.durum === 'onarildi' || r.durum === 'temiz') bakildi.push(h.id);
+        if (r.durum === 'onarildi') { TAKB.duzelen.set(h.id, { baslik: r.baslik, t: Date.now() }); takBozukBellek(h.id, r.baslik); }
         if (r.durum === 'kismi' || r.durum === 'kaydedilmedi') not(h, r.yoksayilan.length ? 'kaydedilmeyen alan ' + r.yoksayilan.join(',') : 'elle düzeltilmeli ' + r.elle.join(','));
         if (r.durum === 'elle') not(h, 'elle düzeltilmeli ' + r.elle.join(','));
         i++;
@@ -24278,6 +24296,7 @@ async function takBozukOnar(){
     toast('Bozuk karakter onarımı: ' + ozet, uyari ? 'warn' : 'ok', 9000);
     takbBakilanEkle(bakildi);
     CK_ONB.t = 0; CK_ONB.kume = null; CK_KUYRUK.clear();        // kopya kapısı önbelleği eski başlıklarla kurulmuş olabilir
+    takBozukUyari();                                            // "onarılıyor… ■ Durdur" satırı yenileme bitene kadar kalmasın
     try { await loadTakvim(); } catch(e) { takBozukUyari(); }
   }
 }
@@ -24363,7 +24382,7 @@ function takKuyrukUyari(){
 async function loadTakvim() {
   if (!S.cfg.blot && !getN8N()) {
     setEl('tak-title', 'Upload-Post API Key gerekli');
-    TAK.items = []; renderTakvim(); return;
+    TAK.items = []; TAK.planHata = ''; renderTakvim(); return;
   }
   // YENİDEN GİRİŞ KİLİDİ: derin geçmiş 30+ sayfa sürebiliyor ve ay
   // gezinmesi otomatik yükleme tetikliyor. Kullanıcı hızlıca birkaç ay
@@ -24372,6 +24391,7 @@ async function loadTakvim() {
   // İstek gelmişse bayrağa yazılır; çalışan koşum bitince BİR KEZ tekrarlar.
   if (TAK.yukleniyor){ TAK.tekrarIstendi = true; return; }
   TAK.yukleniyor = true; TAK.tekrarIstendi = false;
+  const yuklemeBas = Date.now();
   try {
   // ESKİ VERİYİ YÜKLEME BİTENE KADAR TUT: `TAK.items = []` başta yapılıyordu
   // ve derin çekim 20-40 sn sürdüğü için bu arada herhangi bir etkileşim
@@ -24393,9 +24413,14 @@ async function loadTakvim() {
     .filter(Boolean)));
 
   // 1) Tarihli zamanlanmış işler (yanıt anahtarı: scheduled_posts)
+  // YENİDEN DENEMELİ: tek denemede hız sınırına (429) takılınca planlı kayıtların tümü takvimden SESSİZCE düşüyordu
+  // (hata yalnız konsola yazılıyordu). Yine de okunamazsa aşağıda ekranda söylenir.
+  let planHata = '';
   try {
-    const { data } = await upFetch('/uploadposts/schedule');
-    const sched = Array.isArray(data) ? data : (data.scheduled_posts || data.scheduled || data.jobs || data.data || data.results || data.posts || data.schedules || []);
+    const { data } = await upFetchRetry('/uploadposts/schedule', undefined, 6);
+    // upFetch okunamayan 200 gövdesini {} yapar: tanınan bir liste yoksa bu "plan yok" DEĞİL "okunamadı"dır (boş plan [] ile gelir)
+    const sched = Array.isArray(data) ? data : ['scheduled_posts','scheduled','jobs','data','results','posts','schedules'].map(k => (data || {})[k]).find(Array.isArray);
+    if (!sched) throw new Error('yanıt tanınmadı (planlı liste yok)');
     sched.forEach(s => {
       const time = s.scheduled_date || s.scheduledDate || s.scheduled_at || s.date || '';
       if (!time) return;
@@ -24415,7 +24440,7 @@ async function loadTakvim() {
         'platform-status': 'Planlı ⏰ ' + (s.profile_username || ''), kategori: s.post_type || ''
       }});
     });
-  } catch(e) { console.warn('[TAK] schedule hata:', e.message); }
+  } catch(e) { planHata = (e && e.message) || 'bilinmeyen hata'; console.warn('[TAK] schedule hata:', planHata); }
 
   // 2) Yayın geçmişi — TARİHE GÖRE derin (eskiden sabit 3×100 = 300 kayıt)
   // KUSUR: 3 sayfa sabitti. Günde ~70 yayınla bu YALNIZ SON 4 GÜNÜ kapsıyor;
@@ -24530,11 +24555,15 @@ async function loadTakvim() {
     }, 4);
   } catch(e) { console.warn('[TAK] queue hata:', e.message); }
   TAK.kuyrukDusen = kuyrukDusen;
+  TAK.planHata = planHata;
 
   // Tekilleştirme: aynı job_id'nin platform satırları birleşir, gerçek
   // kopyalar tek karta iner ama ×N rozetiyle görünür kalır.
   const hamN = items.length;
   TAK.items = takTekille(items);
+  // Planlı liste yüklemenin BAŞINDA okunuyor; yükleme sürerken onarılan kayıt o listede hâlâ bozuk görünür. Yükleme
+  // başladıktan sonra onarılanlar yeniden düzeltilir; daha eskiler unutulur (onlarda sunucudan gelen başlık geçerlidir).
+  TAKB.duzelen.forEach((v, id) => { if (v.t >= yuklemeBas) takBozukBellek(id, v.baslik); else TAKB.duzelen.delete(id); });
   // Açıklama bulunamayan kayıtların GERÇEK alan adlarını çıkar (URL ve
   // kimlik benzeri değerleri ele), böylece doğru ad tahmin edilmesin.
   TAK.descBos = descBosN;
@@ -24557,9 +24586,11 @@ async function loadTakvim() {
   // kalır ve "yayınlanmışlar kayboldu" gibi görünür. Nedeni ekranda yazsın.
   const uyari = document.getElementById('tak-uyari');
   if (uyari) {
-    if (gecmisHata) {
-      uyari.innerHTML = '<span>⚠</span><div><b>Yayın geçmişi alınamadı</b> — takvimde şu an yalnız <b>planlı</b> postlar görünüyor, '
-        + 'yayınlanmışlar eksik. Sebep: <code>' + String(gecmisHata).slice(0,120).replace(/[<>&]/g,'') + '</code><br>'
+    if (gecmisHata || planHata) {
+      uyari.innerHTML = '<span>⚠</span><div>'
+        + (planHata ? '<b>Planlı liste alınamadı</b> — takvimde <b>planlı</b> postlar eksik (kaydedilmiş planların duruyor, yalnız okunamadı). Sebep: <code>' + esc0(String(planHata).slice(0,120)) + '</code><br>' : '')
+        + (gecmisHata ? '<b>Yayın geçmişi alınamadı</b> — ' + (planHata ? '' : 'takvimde şu an yalnız <b>planlı</b> postlar görünüyor, ')
+          + 'yayınlanmışlar eksik. Sebep: <code>' + String(gecmisHata).slice(0,120).replace(/[<>&]/g,'') + '</code><br>' : '')
         + 'Upload-Post hız sınırı olabilir; birkaç saniye sonra <b>↻ Yenile</b>\'ye tekrar bas.</div>';
       uyari.style.display = 'flex';
     } else {
@@ -24570,7 +24601,7 @@ async function loadTakvim() {
   // geçmişin nereye kadar indiği yazılırsa yapılabilir (kullanıcı Temmuz'u
   // boş görüp yayın yok sandı — oysa 300 kayıt sınırı vardı).
   setEl('tak-ozet', gecmisHata ? '⚠ geçmiş alınamadı — sayılar EKSİK'
-    : (pubN + ' yayınlanmış' + (failN2 ? ' · ' + failN2 + ' başarısız' : '') + ' · ' + planN + ' planlı'
+    : (pubN + ' yayınlanmış' + (failN2 ? ' · ' + failN2 + ' başarısız' : '') + ' · ' + planN + ' planlı' + (planHata ? ' ⚠ planlı liste alınamadı, sayı EKSİK' : '')
        + (TAK.histEnEski ? ' · geçmiş: ' + new Date(TAK.histEnEski).toLocaleDateString('tr') + '\'e kadar' : '')
        // TÜKENDİ bilgisi şart: kapsam eki histEnEski'ye bağlıydı ve geçmiş tek
        // sayfaya sığdığında hiç yazılmıyordu — "boş ay mı, çekilmedi mi"
@@ -24580,6 +24611,7 @@ async function loadTakvim() {
        + (TAK.histGeciciHata ? ' ⚠ bazı sayfalar alınamadı — ↻ Yenile' : '')));
   if (!items.length) addLog('warn','sistem','Takvim: Upload-Post API\'den kayıt gelmedi (konsola bak: [TAK])');
   if (gecmisHata) addLog('err','uploadpost','Takvim yayın geçmişi alınamadı: ' + gecmisHata);
+  if (planHata) addLog('err','uploadpost','Takvim planlı listesi alınamadı: ' + planHata);
   renderTakvim();
   } finally {
     TAK.yukleniyor = false;
@@ -27505,9 +27537,10 @@ async function ydRetry(idx){
     // ONARILABİLEN metinde (onarım metni gerçekten değiştiriyorsa) bu açıkça söylenir ve mp4 yolu önerilir; mp4'ü
     // bulunamayan kayıt çıkmazda kalmasın diye yerel yol AÇIK onayla yine kullanılabilir.
     const _t = String(it.title || ''), _c = String(it.caption || '');
-    const _mb = metinTemiz(_t) !== _t || metinTemiz(_c) !== _c;
+    const _bt = metinTemiz(_t) !== _t, _bc = metinTemiz(_c) !== _c, _mb = _bt || _bc;
     if ((it.reqId || it.jobId) && _mb){
-      if (confirm('Bu kaydın metninde BOZUK KARAKTER var (ör. ' + _t.slice(0, 40) + ').\n\n'
+      const _o = (_bt ? _t : _c).replace(/\s+/g, ' '), _ob = Math.max(0, _o.search(MO_HANZI_RE) - 14);      // örnek BOZUK olan alandan, bozuk yerin çevresi
+      if (confirm('Bu kaydın ' + (_bt && _bc ? 'başlığında ve açıklamasında' : (_bt ? 'başlığında' : 'açıklamasında')) + ' BOZUK KARAKTER var (ör. ' + _o.slice(_ob, _ob + 40) + ').\n\n'
           + 'Upload-Post\'un kendi "yeniden dene" ucu metin almaz: gönderiyi SAKLI (bozuk) başlık ve açıklamayla, '
           + 'hemen yeniden yayınlar.\n\n'
           + 'ÖNERİLEN: "İptal" de ve açılacak pencereden mp4 URL\'si seç — metin onarılıp gönderi planın sonuna eklenir.\n\n'
