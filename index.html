@@ -7,7 +7,7 @@
      artir (git revert bu satiri da geri alir, damga ASLA kuculmez). Bicim yYYYY.AA.GG-N, N genel sayac.
      Nitelik sirasini ve bicimi DEGISTIRME: acik kalan eski sekmeler sayfanin yalniz ilk 4 KB'ini
      okuyup bu satiri duzenli ifadeyle ariyor. -->
-<meta name="opus-yapi" content="y2026.12.25-121">
+<meta name="opus-yapi" content="y2026.12.26-122">
 <!-- Sayfanin adresi ucuncu taraflara (Google Fonts, YouTube, ytimg) sizmasin.
      API anahtarlarini sizdirmiyordu - anahtar giden istegin URL'sinde, Referer'da
      degil - ama IP + tam adres yine de gereksiz yere paylasiliyordu. -->
@@ -474,6 +474,25 @@ tbody td{line-height:1.5}
 .koz-bolum{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:8px;font-size:12px;color:var(--mt)}
 .koz-dug{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .koz-ipucu{font-size:11.5px;color:var(--mt)}
+/* Kanca denemesi (26 Ara 2026) */
+.knc-ac{margin-top:6px}
+#knc-modal{position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:20px}
+.knc-kutu{width:min(1040px,calc(94vw / var(--pz)));max-height:calc(94vh / var(--pz));overflow-y:auto;background:var(--sur);border:1px solid var(--acc);border-radius:12px;padding:16px 18px;box-sizing:border-box;font-size:12.5px;line-height:1.5}
+.knc-ust{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;font-size:14px}
+.knc-ust b{overflow-wrap:anywhere}
+.knc-mt{color:var(--mt);font-size:12px}
+.knc-gov{display:grid;grid-template-columns:250px 1fr;gap:18px;margin-top:12px}
+.knc-gov video,.knc-k video{width:100%;aspect-ratio:9/16;background:#000;border-radius:8px;display:block}
+.knc-b{font-weight:700;margin:0 0 5px}.knc-b:not(:first-child){margin-top:14px;padding-top:12px;border-top:1px solid var(--brd)}
+.knc-s{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:7px}
+.knc-s input[type=number]{width:74px;margin:0}
+.knc-y{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--brd);border-radius:8px;padding:7px 10px;margin-top:6px;background:var(--sur2)}
+.knc-y label{display:flex;gap:9px;align-items:flex-start;cursor:pointer;min-width:0;margin:0;font-size:12.5px;color:var(--tx);text-transform:none;letter-spacing:0}
+.knc-y input,.knc-s input[type=checkbox]{width:auto;margin:3px 0 0;flex-shrink:0}
+.knc-y .er,.knc-kd.er{color:var(--er)}.knc-kd.wn{color:var(--wn)}.knc-kd.ok{color:var(--ok)}
+.knc-is{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:8px}
+.knc-k{border:1px solid var(--brd);border-radius:10px;padding:8px;background:var(--sur2);min-width:0;overflow-wrap:anywhere}
+.knc-kd{font-size:12px;margin:5px 0}
 /* Yayın hakkı sahibi (ENGEL) etiketi — küçük resmin SOL ÜST köşesi (24 Kas 2026). Resmin üstünde
    durduğu için zemin iki temada da koyu kırmızı (#b91c1c, beyaz yazıyla kontrast ≈6,5:1); çerçeve
    tema değişkeni --er. pointer-events AÇIK: title ipucu (ad · neden · lisans notu) çalışsın. */
@@ -23164,6 +23183,7 @@ function opcRenderClips() {
       </div>
       <div style="padding:8px 10px">
         <div class="opc-ctitle" style="font-size:13px;font-weight:500;color:${sel?'var(--acc)':'var(--tx)'};line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc0(title)}</div>${opcJudgeRozet(c)}
+        ${(c.uriForExport || c.exportUrl || c.url) ? `<button type="button" class="rd-oz knc-ac" data-knc="ac" data-id="${esc0(id)}" title="Bu klibi vurucu saniyesinden başlatmayı dener. Paylaşım yapmaz.">🎬 Kanca dene</button>` : ''}
         ${(() => {
           const y = opcKlipYayini(c, yayinHarita);
           if (!y) return '';
@@ -25845,6 +25865,333 @@ async function cerTest(){
     addLog('err','cerceve','Test başarısız: '+e.message);
   }finally{ CER._test = false; btn.disabled = false; }
 }
+
+// ═══════════════════════════════════════════════════════════
+// KANCA DENEMESİ (26 Ara 2026)
+// Klibi vurucu saniyeden başlatmanın üç yolunu TEK klipte yan yana gösterir: kırpma, ön gösterim, döndürme.
+// Yalnız deneme: yayın ucu, n8n ucu ve ayar yazımı YOK; üretim komutu (cerFfKomut) değişmez, yalnız bant zinciri oradan okunur.
+// Önizleme tarayıcıda atlayarak oynatır (ücretsiz). Gerçek dosya Upload-Post FFmpeg dakikası harcar ve onay ister.
+// ═══════════════════════════════════════════════════════════
+const KNC = { id:'', d:{}, calisiyor:false, kota:null, oynat:null };   // d: klip başına durum (yalnız bellekte)
+const KNC_YON = [
+  { k:'kirpma',   ad:'Kırpma',      acik:'Baş tarafı atılır, video vurucu andan başlar.' },
+  { k:'on',       ad:'Ön gösterim', acik:'Önce vurucu andan kısa bir parça, sonra videonun tamamı baştan.' },
+  { k:'dondurme', ad:'Döndürme',    acik:'Vurucu andan sona kadar, ardından baştan vurucu ana kadar.' }
+];
+const KNC_YOKLA_MS = 5000, KNC_SURE_MS = 600000, KNC_ON_TAVAN = 89;   // Facebook 90 sn üstünü Reels saymıyor
+const kncAd = y => (KNC_YON.find(x => x.k === y) || {}).ad || y;
+const kncSn = x => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',') + ' sn';
+const kncEl = id => document.getElementById(id);
+const kncSu = () => KNC.d[KNC.id] || null;
+
+// Yöntemin çaldığı parçalar [başlangıç, bitiş] — önizleme, süre ve maliyet aynı yerden okur.
+function kncParca(y, d){
+  return y === 'kirpma' ? [[d.T, d.D]] : y === 'on' ? [[d.T, d.T + d.sn], [0, d.D]] : [[d.T, d.D], [0, d.T]];
+}
+function kncSure(y, d){ return kncParca(y, d).reduce((t, p) => t + p[1] - p[0], 0); }
+// Yöntem bu ayarla yapılamıyorsa nedeni, yapılabiliyorsa ''.
+function kncEngel(y, d){
+  if (!d.D) return 'Video henüz açılmadı';
+  if (d.T == null) return 'Önce vurucu anı işaretle';
+  const enAz = y === 'kirpma' ? 0.5 : 3;
+  if (d.T < enAz) return 'Vurucu an çok başta (en az ' + kncSn(enAz) + ')';
+  if (d.D - d.T < 3) return 'Vurucu an çok sonda (geriye en az ' + kncSn(3) + ' kalmalı)';
+  if (y === 'on' && d.T + d.sn > d.D) return 'Ön gösterim klibin sonunu aşıyor';
+  if (y === 'on' && kncSure(y, d) > KNC_ON_TAVAN) return 'Toplam ' + KNC_ON_TAVAN + ' saniyeyi aşıyor; Facebook 90 saniyeden uzunu Reels saymıyor';
+  return '';
+}
+// Upload-Post işi, giriş ile çıkıştan uzun olanın süresi kadar dakika sayar.
+function kncDakika(yontemler, d){ return yontemler.reduce((t, y) => t + Math.max(d.D, kncSure(y, d)), 0) / 60; }
+
+// Üretimdeki bant zinciri (bindir): overlay'den sonraki bölüm. Font yer tutucusu {input2} olarak gelir.
+function kncBant(baslik, profil){
+  const c = CER.p[profil] || {};
+  // Upload-Post komutta ".." kabul etmiyor: başlıktaki üç nokta tek karaktere çevrilir.
+  const m = /-filter_complex "\[0:v\]\[1:v\]overlay=0:0,([^"]+)\[vout\]" -map "\[vout\]"/.exec(cerFfKomut(String(baslik || '').replace(/\.{2,}/g, '…'), c.filigran || '', c.bantRenk || '#ffffff', 'bindir', 'tek', c.yaziRenk || CER_SPEC.renk));
+  if (!m) throw new Error('Çerçeve komutu beklenen biçimde değil');
+  return m[1];
+}
+// ses ve görüntü TEK concat ile birleşir (ayrı birleştirme kaymaya yol açar); ses yeniden kodlanır (-c:a copy sırayı değiştirmez).
+// iki=false: aynı dosya iki kez okunur ({input0} iki kez). iki=true: API bunu reddederse klip iki ayrı giriş olarak verilir.
+function kncKomut(y, d, bant, iki){
+  const s = x => String(Math.round(x * 1000) / 1000), F = 0.03;
+  const son = ' -c:v libx264 -preset veryfast -crf 21 -c:a aac -b:a 160k -movflags +faststart {output}';
+  const n = iki && y !== 'kirpma' ? 1 : 0, png = ' -i {input' + (n + 1) + '}';
+  const z = bant ? 'overlay=0:0,' + bant.split('fontfile={input2}').join('fontfile={input' + (n + 2) + '}') + '[vout]' : '';
+  let k;
+  if (y === 'kirpma') {
+    k = 'ffmpeg -y -ss ' + s(d.T) + ' -i {input0}' + (bant ? png + ' -filter_complex "[0:v][1:v]' + z + '" -map "[vout]" -map 0:a?' : '') + son;
+  } else {
+    const on = y === 'on', bir = on ? d.sn : d.D - d.T;      // ilk parçanın süresi
+    k = 'ffmpeg -y -ss ' + s(d.T) + (on ? ' -t ' + s(d.sn) : '') + ' -i {input0}' + (on ? '' : ' -t ' + s(d.T)) + ' -i {input' + n + '}' + (bant ? png : '')
+      + ' -filter_complex "[0:a]afade=t=in:d=' + F + ',afade=t=out:st=' + s(bir - F) + ':d=' + F + '[a0],[1:a]afade=t=in:d=' + F + (on ? '' : ',afade=t=out:st=' + s(d.T - F) + ':d=' + F) + '[a1],'
+      + '[0:v][a0][1:v][a1]concat=n=2:v=1:a=1[cv][ca]' + (bant ? ',[cv][2:v]' + z : '') + '" -map "[' + (bant ? 'vout' : 'cv') + ']" -map "[ca]"' + son;
+  }
+  if (/[;|&$`\r\n]/.test(k)) throw new Error('Komutta izin verilmeyen karakter var');
+  return k;
+}
+
+// ── Pencere ──
+function kncAc(id){
+  const c = (OPC.clips || []).find(x => (x.id || x.clipId || '') === id); if (!c) return;
+  const url = c.uriForExport || c.exportUrl || c.url || '';
+  if (!/^https:\/\//i.test(url)) return toast('OpusClip bu klip için video dosyası vermedi; OpusClip\'te Export\'a basıp projeyi yeniden aç', 'warn');
+  kncKapat();
+  const d = KNC.d[id] = KNC.d[id] || { id, D:0, T:null, sn:3, sec:{ kirpma:true, on:true, dondurme:true }, bant:false, profil:'', is:{}, harcanan:null };
+  d.olu = false; d.url = url; d.ad = c.title || c.headline || 'Klip'; if (d.baslik == null) d.baslik = d.ad;
+  KNC.id = id;
+  const profiller = cerProfilAdlari().filter(u => (CER.p[u] || {}).bannerUrl);
+  if (profiller.indexOf(d.profil) < 0) d.profil = profiller[0] || '';
+  if (!d.profil) d.bant = false;
+  const m = document.createElement('div'); m.id = 'knc-modal';
+  m.innerHTML = '<div class="knc-kutu" role="dialog" aria-modal="true" aria-label="Kanca denemesi"><div class="knc-ust"><b>🎬 Kanca denemesi: ' + esc0(d.ad) + '</b><button type="button" class="btn bg bsm" data-knc="kapat">✕ Kapat</button></div>'
+    + '<div class="knc-mt">Deneme aracıdır: hiçbir hesaba paylaşım yapmaz, ayar değiştirmez. Önizleme ücretsizdir; gerçek dosya üretmek, banner eklerken de kullanılan FFmpeg dakikasından harcar.</div>'
+    + '<div class="knc-gov"><div><video id="knc-v" controls playsinline preload="auto"></video><div id="knc-vd" class="knc-mt" style="margin-top:6px"></div></div><div>'
+    + '<div class="knc-b">1. Vurucu anı işaretle</div><div class="knc-mt">Videoyu oynat, en vurucu cümlenin <b>başladığı</b> yerde durdur ve düğmeye bas. Soru-cevabın cevabını ya da bir iddianın sonucunu başa alma: anlam değişebilir.</div>'
+    + '<div class="knc-s"><button type="button" class="btn bp bsm" data-knc="isaret">📍 Vurucu an burası</button><input type="number" id="knc-t" step="0.1" min="0" autocomplete="off" aria-label="Vurucu an, saniye" placeholder="saniye"/>'
+    + [['-1', '−1 sn'], ['-0.1', '−0,1'], ['0.1', '+0,1'], ['1', '+1 sn']].map(x => '<button type="button" class="btn bg bsm" data-knc="kaydir" data-sn="' + x[0] + '">' + x[1] + '</button>').join('')
+    + '<button type="button" class="btn bg bsm" data-knc="dinle">▶ Buradan dinle</button></div>'
+    + '<div class="knc-b">2. Yöntemleri karşılaştır</div><div class="knc-s" style="margin-top:0"><span class="knc-mt">Ön gösterim uzunluğu</span><input type="number" id="knc-sn" step="0.5" min="2" max="5" autocomplete="off" aria-label="Ön gösterim uzunluğu, saniye"/><span class="knc-mt">sn (2–5). Önizlemede geçişte kısa bir duraksama olabilir; gerçek dosyada olmaz.</span></div>'
+    + '<div id="knc-yon"></div>'
+    + '<div class="knc-b">3. Gerçek dosyayı üret</div>'
+    + (profiller.length ? '<div class="knc-s" style="margin-top:0"><label class="knc-s" style="margin:0;cursor:pointer;text-transform:none;letter-spacing:0"><input type="checkbox" id="knc-bant"/> Banner ve başlık ekle</label><select id="knc-profil" style="width:auto;margin:0" aria-label="Banner profili">'
+        + profiller.map(u => '<option value="' + esc0(u) + '">' + esc0(CER.p[u].ad || u) + '</option>').join('') + '</select><input type="text" id="knc-baslik" style="flex:1;min-width:180px;margin:0" aria-label="Bant başlığı"/></div>' : '')
+    + '<div class="knc-s"><button type="button" class="btn bp bsm" id="knc-uret" data-knc="uret">▶ Seçili yöntemleri üret</button><span id="knc-tahmin" class="knc-mt"></span></div><div id="knc-msg" class="knc-kd"></div>'
+    + '</div></div><div id="knc-is"></div></div>';
+  document.body.appendChild(m);
+  let icte = false;                                                          // metin seçerken fare dışarıda bırakılırsa pencere kapanmasın
+  m.addEventListener('mousedown', ev => { icte = ev.target !== m; });
+  m.addEventListener('click', ev => { if (ev.target === m && !icte) kncKapat(); });
+  m.addEventListener('change', kncDegisti);
+  m.addEventListener('input', ev => {                                        // yazarken güncellenir: ardından basılan ilk düğme boşa gitmesin
+    if (ev.target.id === 'knc-t') kncAn(ev.target.value === '' ? null : Number(ev.target.value), true);
+    else if (ev.target.id === 'knc-sn') { const n = Number(ev.target.value); if (n >= 2 && n <= 5) { d.sn = n; kncOnizleDur(); kncCiz(); } }
+  });
+  m.addEventListener('play', ev => { m.querySelectorAll('video').forEach(v => { if (v !== ev.target) v.pause(); }); if (ev.target.id !== 'knc-v') kncOnizleDur(); }, true);   // aynı anda tek ses
+  const v = kncEl('knc-v');
+  v.addEventListener('loadedmetadata', () => { if (KNC.id !== id || kncEl('knc-v') !== v) return; d.D = isFinite(v.duration) ? v.duration : 0; d.sure = d.D; kncOnizleDur(); kncCiz(); });
+  v.addEventListener('error', () => { if (KNC.id !== id || kncEl('knc-v') !== v) return; KNC.oynat = null; d.D = 0; d.olu = true; kncCiz();
+    kncVideoNot('Video açılamadı. OpusClip linkinin süresi dolmuş olabilir: projeyi Galeri\'de yeniden açıp tekrar dene.', 'var(--er)'); });
+  kncEl('knc-sn').value = d.sn;
+  if (profiller.length) { kncEl('knc-bant').checked = d.bant; kncEl('knc-profil').value = d.profil; kncEl('knc-baslik').value = d.baslik; }
+  d.D = 0;                                                                   // video gerçekten açılana kadar önizleme ve üretim kapalı
+  v.src = url; kncOnizleDur(); kncCiz(); kncIsCiz();
+  v.focus({ preventScroll:true });                                           // Boşluk tuşu videoyu oynatır
+  kncKotaOku().then(() => { if (KNC.id === id) kncCiz(); });
+}
+function kncKapat(){
+  KNC.oynat = null; KNC.id = '';
+  const m = kncEl('knc-modal'); if (!m) return;
+  m.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });   // indirme de dursun
+  m.remove();
+}
+function kncVideoNot(t, renk){ const e = kncEl('knc-vd'); if (e) { e.textContent = t; e.style.color = renk || ''; } }
+function kncMesaj(t, tur){ const e = kncEl('knc-msg'); if (e) { e.textContent = t || ''; e.className = 'knc-kd ' + (tur || ''); } }
+function kncSecili(d){ return KNC_YON.map(x => x.k).filter(y => d.sec[y] && !kncEngel(y, d)); }
+function kncCiz(){
+  const d = kncSu(), yon = kncEl('knc-yon'); if (!d || !yon) return;
+  const t = kncEl('knc-t'); if (t && document.activeElement !== t) t.value = d.T == null ? '' : d.T;
+  // Satırlar bir kez kurulur, sonra yerinde güncellenir (yeniden kurulursa basılmakta olan düğme kaybolur ve tık boşa gider).
+  if (!yon.firstChild) yon.innerHTML = KNC_YON.map(x => '<div class="knc-y"><label><input type="checkbox" data-knc-sec="' + x.k + '"/><span><b>' + x.ad + '</b><span></span><br><span></span></span></label><button type="button" class="btn bg bsm" data-knc="onizle" data-y="' + x.k + '">▶ Önizle</button></div>').join('');
+  KNC_YON.forEach((x, i) => {
+    const r = yon.children[i], kutu = r.querySelector('input'), sp = r.querySelectorAll('label > span > span'), e = kncEngel(x.k, d), kisa = x.k === 'kirpma' && !e && d.D - d.T < 25;
+    kutu.checked = !!d.sec[x.k]; kutu.disabled = r.querySelector('button').disabled = !!e;
+    sp[0].textContent = e ? '' : ' · ' + kncSn(kncSure(x.k, d));
+    sp[1].textContent = e || x.acik + (kisa ? ' 25 saniyenin altına iniyor.' : ''); sp[1].className = 'knc-mt' + (e && d.D && d.T != null ? ' er' : '');
+  });
+  const s = kncSecili(d), u = kncEl('knc-uret'), k = KNC.kota;
+  u.disabled = KNC.calisiyor || !s.length;
+  u.textContent = KNC.calisiyor ? '⏳ Üretim sürüyor' : '▶ Seçili yöntemleri üret';
+  kncEl('knc-tahmin').textContent = (s.length ? 'Yaklaşık ' + kncDakika(s, d).toFixed(1).replace('.', ',') + ' FFmpeg dakikası' : '') + (k && k.kalan != null ? (s.length ? ' · ' : '') + 'bu ay kalan ' + Math.round(k.kalan) + ' dk' : '');
+}
+function kncDegisti(ev){
+  const d = kncSu(), e = ev.target; if (!d) return;
+  if (e.dataset.kncSec) d.sec[e.dataset.kncSec] = e.checked;
+  else if (e.id === 'knc-t') { kncAn(e.value === '' ? null : Number(e.value)); return; }
+  else if (e.id === 'knc-sn') { d.sn = Math.min(5, Math.max(2, Number(e.value) || 3)); e.value = d.sn; kncOnizleDur(); }
+  else if (e.id === 'knc-bant') d.bant = e.checked;
+  else if (e.id === 'knc-profil') d.profil = e.value;
+  else if (e.id === 'knc-baslik') d.baslik = e.value.trim();
+  else return;
+  kncCiz();
+}
+function kncAn(sn, yaziyor){
+  const d = kncSu(); if (!d) return;
+  d.T = sn == null || !isFinite(sn) ? null : Math.round(Math.min(d.D || sn, Math.max(0, sn)) * 10) / 10;
+  const t = kncEl('knc-t'); if (t && !yaziyor) t.value = d.T == null ? '' : d.T;
+  kncOnizleDur(); kncCiz();
+}
+
+// ── Ücretsiz önizleme: aynı videoda parçadan parçaya atlar ──
+function kncOynat(v, sn){ v.currentTime = sn; const s = v.play(); if (s && s.catch) s.catch(() => {}); }
+function kncOnizle(y){
+  const d = kncSu(), v = kncEl('knc-v'); if (!d || !v || kncEngel(y, d)) return;
+  const o = KNC.oynat = { y, p:kncParca(y, d), i:0 };
+  kncOynat(v, o.p[0][0]); kncTik(o);
+}
+function kncTik(o){
+  const v = kncEl('knc-v'); if (!v || KNC.oynat !== o) return;
+  if (!v.seeking) {
+    const p = o.p[o.i];
+    if (v.currentTime < p[0] - 0.35) return kncOnizleDur();                  // kullanıcı çubuğu geri çekti
+    if (v.ended || v.currentTime >= p[1] - 0.03) {
+      if (++o.i >= o.p.length) { v.pause(); return kncOnizleDur(); }
+      kncOynat(v, o.p[o.i][0]);
+    }
+  }
+  kncVideoNot('▶ ' + kncAd(o.y) + ' önizlemesi · parça ' + (o.i + 1) + '/' + o.p.length + ' (' + kncSn(o.p[o.i][0]) + ' → ' + kncSn(o.p[o.i][1]) + ')', 'var(--acc)');
+  requestAnimationFrame(() => kncTik(o));
+}
+function kncOnizleDur(){
+  KNC.oynat = null; const d = kncSu(); if (!d || d.olu) return;
+  kncVideoNot(d.D ? 'Klip ' + kncSn(d.D) + (d.T == null ? '' : ' · vurucu an ' + kncSn(d.T)) : 'Video açılıyor…');
+}
+
+// ── Gerçek dosya: Upload-Post FFmpeg işi ──
+async function kncKotaOku(){
+  if (!S.cfg.blot) return KNC.kota = null;
+  try {
+    const c = ((await upFetch('/uploadposts/ffmpeg/consumption')).data || {}).consumption || {}, n = x => x == null || !isFinite(Number(x)) ? null : Number(x);
+    return KNC.kota = { kul:n(c.used_minutes), kalan:n(c.remaining_minutes) };
+  } catch(e){ return KNC.kota = null; }
+}
+async function kncUret(){
+  const d = kncSu(); if (!d || KNC.calisiyor) return;
+  const sec = kncSecili(d); if (!sec.length) return;
+  if (!S.cfg.blot) return kncMesaj('Upload-Post API Key gerekli (Ayarlar)', 'er');
+  KNC.calisiyor = true; kncMesaj(''); kncCiz();
+  // Ayarın kopyası: üretim sürerken kullanıcı pencerede başka an seçebilir.
+  const a = { D:d.D, T:d.T, sn:d.sn, url:d.url, profil:d.bant ? d.profil : '', baslik:d.baslik };
+  const soyle = t => KNC.id === d.id ? kncMesaj(t, 'er') : toast('🎬 Kanca denemesi: ' + t, 'err');
+  try {
+    const once = await kncKotaOku(), dk = kncDakika(sec, a);
+    if (KNC.id !== d.id) return;                                             // pencere kapandı ya da başka klip açıldı: onay sorulmaz
+    if (once && once.kalan != null && once.kalan < dk) return kncMesaj('Bu ay kalan FFmpeg dakikası yetmiyor (' + Math.round(once.kalan) + ' dk)', 'er');
+    if (!confirm('Gerçek dosya üretilsin mi?\n\nYöntem: ' + sec.map(kncAd).join(', ') + '\nTahmini harcama: ' + dk.toFixed(1).replace('.', ',') + ' FFmpeg dakikası' + (once && once.kalan != null ? ' (bu ay kalan ' + Math.round(once.kalan) + ' dk)' : ' (kalan dakika okunamadı)')
+      + '\n\nHiçbir hesaba paylaşım yapılmaz.')) return;
+    let bant = '', ek = [];
+    if (a.profil) {
+      ek = [CER.p[a.profil].bannerUrl, cerVarlik('Inter-ExtraBold.ttf')]; bant = kncBant(a.baslik, a.profil);
+      const dusen = (await cerGirdiKontrol(a.url, ek[0], ek[1])).filter(x => x.ad !== 'Video' && (x.durum === 'yok' || x.uyum === false));   // eski ölçüdeki banner'da başlık yanlış yere düşer
+      if (dusen.length) return soyle('Üretim başlamadı: ' + dusen.map(x => x.ad + ' ' + x.mesaj).join(' · '));
+    }
+    const isler = [];
+    for (const y of sec) {
+      const eski = d.is[y];
+      const is = d.is[y] = { y, durum:'aciliyor', T:a.T, sure:kncSure(y, a), birlesim:y === 'kirpma' ? null : kncParca(y, a)[0][1] - a.T, t0:Date.now() };
+      kncIsCiz(d); if (y === sec[0] && KNC.id === d.id) kncEl('knc-is').scrollIntoView({ block:'nearest' });
+      try { is.id = await kncIsAc(y, a, bant, ek); is.durum = 'bekliyor'; isler.push(is); if (eski && eski.blob) URL.revokeObjectURL(eski.blob); }
+      catch(e){
+        is.durum = 'hata'; is.hata = kncHata(e);
+        if (eski && eski.id && eski.durum !== 'hata') { d.is[y] = eski; soyle(kncAd(y) + ': ' + is.hata + ' Önceki sonuç duruyor.'); }   // dakikası ödenmiş dosya kaybolmasın
+      }
+      kncKartCiz(d, d.is[y]);
+    }
+    await Promise.all(isler.map(is => kncBekle(d, is)));
+    const sonra = await kncKotaOku(), hazir = isler.filter(is => is.durum === 'bitti').length;
+    d.harcanan = once && sonra && once.kul != null && sonra.kul != null ? Math.max(0, sonra.kul - once.kul) : null;
+    addLog(hazir === sec.length ? 'ok' : 'warn', 'cerceve', 'Kanca denemesi: ' + hazir + '/' + sec.length + ' dosya hazır');
+    if (KNC.id !== d.id) toast('🎬 Kanca denemesi bitti (' + hazir + '/' + sec.length + '): Galeri\'de aynı klibin düğmesine bas', hazir ? 'ok' : 'warn', 9000);
+  } catch(e){ soyle('Üretim durdu: ' + e.message); }
+  finally { KNC.calisiyor = false; kncCiz(); kncHarcama(d); }
+}
+async function kncIsAc(y, a, bant, ek){
+  const gonder = iki => upFetch('/uploadposts/ffmpeg/jobs/upload', { method:'POST', body:{ files:(iki ? [a.url, a.url] : [a.url]).concat(ek), full_command:kncKomut(y, a, bant, iki), output_extension:'mp4' } });
+  let r;
+  try { r = await gonder(false); }
+  catch(e){ if (e.status !== 400 || y === 'kirpma') throw e; r = await gonder(true); }   // 400: iş açılmadı, dakika harcanmadı; klip iki giriş olarak verilir
+  if (!r.data || !r.data.job_id) throw new Error('iş numarası dönmedi');
+  return String(r.data.job_id);
+}
+function kncHata(e){
+  const m = String((e && e.message) || e);
+  if (e && e.status === 429) return 'Aylık FFmpeg dakikası doldu ya da istek sınırı aşıldı';
+  if (e && e.status && e.status < 500) return 'İş açılmadı: ' + m;
+  return 'Yanıt alınamadı (' + m + '). İş açılmış olabilir; yeniden denemeden önce kalan dakikaya bak.';
+}
+// Tek yoklama. Biten işte tazelemek için de kullanılır (dakika harcamaz).
+async function kncSor(is){
+  const j = (await upFetch('/uploadposts/ffmpeg/jobs/' + encodeURIComponent(is.id))).data || {}, st = String(j.status || '').toUpperCase();
+  if (st === 'FINISHED') {
+    const u = (j.result || {}).media_url;
+    if (/^https:\/\//i.test(u || '')) is.url = u;
+    else {   // açık link yoksa anahtarla indirilir (anahtar yalnız Upload-Post'a ve başlıkta gider)
+      const r = await fetch('https://api.upload-post.com/api/uploadposts/ffmpeg/jobs/' + encodeURIComponent(is.id) + '/download', { headers:{ 'Authorization':'Apikey ' + S.cfg.blot } });
+      if (!r.ok) throw new Error('dosya indirilemedi (HTTP ' + r.status + ')');
+      if (is.blob) URL.revokeObjectURL(is.blob);
+      is.url = is.blob = URL.createObjectURL(await r.blob());
+    }
+    is.durum = 'bitti'; is.hata = '';
+  } else if (CER_BITMIS.indexOf(st) >= 0) {
+    const s = cerIsHatasi(j); is.durum = 'hata';
+    is.hata = /matches no streams|stream specifier/i.test(s) ? 'Bu klipte ses kanalı yok; bu yöntem sessiz klipte çalışmıyor' : 'İş ' + st + ' ile bitti' + (s ? ': ' + s : '');
+  }
+}
+async function kncBekle(d, is){
+  const son = Date.now() + KNC_SURE_MS; let ag = 0;
+  while (is.durum === 'bekliyor') {
+    await new Promise(r => setTimeout(r, KNC_YOKLA_MS));
+    try { await kncSor(is); ag = 0; } catch(e){ if (e.status !== 429 && ++ag >= 5) { is.durum = 'belirsiz'; is.hata = 'Durum okunamadı: ' + e.message; } }
+    if (is.durum === 'bekliyor' && Date.now() > son) { is.durum = 'belirsiz'; is.hata = '10 dakikada bitmedi'; }
+    kncKartCiz(d, is);
+  }
+}
+async function kncTazele(y){
+  const d = kncSu(), is = d && d.is[y]; if (!is || !is.id || is.soruluyor) return;
+  is.soruluyor = true;
+  try { await kncSor(is); if (is.durum === 'belirsiz') toast('Dosya henüz hazır değil', 'info'); } catch(e){ toast('Durum okunamadı: ' + e.message, 'err'); }
+  is.soruluyor = false; kncKartCiz(d, is);
+}
+function kncIsCiz(d){
+  const k = kncEl('knc-is'); d = d || kncSu(); if (!k || !d || KNC.id !== d.id) return;
+  const l = KNC_YON.map(x => d.is[x.k]).filter(Boolean);
+  if (!l.length) { k.innerHTML = ''; return; }
+  k.innerHTML = '<div class="knc-b" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--brd)">Sonuçlar</div><div class="knc-mt">Sonuçlar bu sayfa yenilenince kaybolur. Saklamak istediğini "⬇ Dosya" ile açıp kaydet; Upload-Post da 24 saat sonra siler. <span id="knc-har"></span></div>'
+    + '<div class="knc-is"><div class="knc-k"><video controls playsinline preload="metadata" src="' + guvenliUrl(d.url) + '"></video><div class="knc-kd"><b>Orijinal</b> · ' + kncSn(d.sure || 0) + '</div></div>' + l.map(is => '<div class="knc-k" id="knc-k-' + is.y + '"></div>').join('') + '</div>';
+  l.forEach(is => kncKartCiz(d, is)); kncHarcama(d);
+}
+function kncHarcama(d){ const e = kncEl('knc-har'); if (e && KNC.id === d.id) e.textContent = d.harcanan == null ? '' : 'Bu sürede hesapta harcanan: ' + d.harcanan.toFixed(1).replace('.', ',') + ' dk.'; }
+function kncKartCiz(d, is){
+  const e = kncEl('knc-k-' + is.y); if (!e || KNC.id !== d.id || d.is[is.y] !== is) return;
+  const bas = '<div class="knc-kd"><b>' + kncAd(is.y) + '</b> · ' + kncSn(is.sure) + '<br><span class="knc-mt">vurucu an ' + kncSn(is.T) + '</span></div>';
+  const sor = is.id ? '<button type="button" class="btn bg bsm" data-knc="tazele" data-y="' + is.y + '">↻ Durumu sor</button>' : '';
+  if (is.durum === 'bitti') {
+    e.innerHTML = '<video controls playsinline preload="metadata" src="' + guvenliUrl(is.url) + '"></video>' + bas + '<div class="knc-s">'
+      + (is.birlesim != null ? '<button type="button" class="btn bg bsm" data-knc="birlesim" data-y="' + is.y + '">▶ Birleşim yeri</button>' : '')
+      + '<a class="btn bg bsm" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="' + guvenliUrl(is.url) + '">⬇ Dosya</a></div><div class="knc-kd er"></div>';
+    const v = e.querySelector('video');
+    v.addEventListener('error', () => { const n = e.querySelector('.knc-kd.er'); if (n && !n.firstChild) n.innerHTML = 'Dosya açılamadı; linkin süresi dolmuş olabilir. ' + sor; });
+    return;
+  }
+  e.innerHTML = bas + (is.durum === 'hata' || is.durum === 'belirsiz'
+    ? '<div class="knc-kd ' + (is.durum === 'hata' ? 'er' : 'wn') + '">' + (is.durum === 'hata' ? '✗ ' : '⚠ ') + esc0(is.hata) + '</div>' + (is.durum === 'belirsiz' ? sor : '')
+    : '<div class="knc-kd">⏳ ' + (is.durum === 'aciliyor' ? 'İş açılıyor' : 'İşleniyor') + ' · ' + Math.round((Date.now() - is.t0) / 1000) + ' sn</div>');
+}
+function kncBirlesim(y){
+  const d = kncSu(), is = d && d.is[y], v = document.querySelector('#knc-k-' + y + ' video');
+  if (is && v && is.birlesim != null) kncOynat(v, Math.max(0, is.birlesim - 2));
+}
+document.addEventListener('click', ev => {
+  const b = ev.target && ev.target.closest && ev.target.closest('[data-knc]'); if (!b || b.disabled) return;
+  ev.preventDefault(); ev.stopPropagation();                                  // Galeri kartının seçimi değişmesin
+  const ne = b.dataset.knc, d = kncSu(), v = kncEl('knc-v');
+  if (ne === 'ac') return kncAc(b.dataset.id);
+  if (ne === 'kapat') return kncKapat();
+  if (!d || !v) return;
+  if (ne === 'isaret') { v.pause(); if (d.D) kncAn(v.currentTime); }
+  else if (ne === 'kaydir') { if (d.D) { kncAn((d.T == null ? v.currentTime : d.T) + Number(b.dataset.sn)); kncOynat(v, d.T); } }
+  else if (ne === 'dinle') { if (d.T != null) { kncOnizleDur(); kncOynat(v, d.T); } }
+  else if (ne === 'onizle') kncOnizle(b.dataset.y);
+  else if (ne === 'uret') kncUret();
+  else if (ne === 'tazele') kncTazele(b.dataset.y);
+  else if (ne === 'birlesim') kncBirlesim(b.dataset.y);
+  if (ev.detail && /^(isaret|kaydir|dinle|onizle)$/.test(ne)) v.focus({ preventScroll:true });   // fareyle basıldıysa Boşluk yine videoyu yönetsin
+}, true);
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Escape' || !KNC.id) return;
+  const pal = kncEl('cmdk'); if (pal && pal.classList.contains('on')) return;
+  ev.preventDefault(); ev.stopPropagation(); kncKapat();
+}, true);
 
 // ═══════════════════════════════════════════════════════════
 // TAKVİM
