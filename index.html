@@ -7,7 +7,7 @@
      artir (git revert bu satiri da geri alir, damga ASLA kuculmez). Bicim yYYYY.AA.GG-N, N genel sayac.
      Nitelik sirasini ve bicimi DEGISTIRME: acik kalan eski sekmeler sayfanin yalniz ilk 4 KB'ini
      okuyup bu satiri duzenli ifadeyle ariyor. -->
-<meta name="opus-yapi" content="y2026.12.24-120">
+<meta name="opus-yapi" content="y2026.12.25-121">
 <!-- Sayfanin adresi ucuncu taraflara (Google Fonts, YouTube, ytimg) sizmasin.
      API anahtarlarini sizdirmiyordu - anahtar giden istegin URL'sinde, Referer'da
      degil - ama IP + tam adres yine de gereksiz yere paylasiliyordu. -->
@@ -4802,18 +4802,37 @@ function genelGrupEksik(b){
 //    BOŞ gövde döner (OpusClip projesi açılamadı, rezervasyon doğrulanamadı, Sheets okunamadı…).
 //  • opus-clip-direkt: 'Yanıt' Klip Kapı'dan hemen sonra, yayından önce; 409 = hiçbir klip geçmedi.
 //  • oto-yakala-ayarlar: 'Ayarlar Kaydet' ayarı reddederse (geçersiz kategori/grup) 200 + boş gövde.
+// AKIŞ HATASI (25 Ara 2026): n8n 2.x aynı durumu HTTP 500 + {"message":"Error in workflow"} ile bildirir
+// (2.50.20 kaynağıyla doğrulandı; 1.123 200 + boş gövde dönüyordu). İkisi de "akış ÇALIŞTI ve hata verdi"
+// demektir: webhook adresi ve Active düğmesi sağlam, neden n8n › Executions'taki kırmızı kayıtta yazar.
+// Elle durdurulan yürütme de 500 döner ("The execution was cancelled manually"): iş yarıda kesilmiştir, aynı sınıf.
+// "There was a problem executing the workflow" bu sınıfa GİRMEZ: responseNode uçlarında yürütme hiç BAŞLAYAMAMIŞTIR
+// (n8n kaydı yazamadı), kırmızı kayıt olmayabilir ve yeniden denemek güvenlidir → genel 5xx metni (n8nHttpNeden).
+// 2.x'te 200 + boş gövde yalnız "akış bitti ama Yanıt düğümüne varmadı" demektir; panel onu da başarı saymaz.
 // Panel üretim sonucunu ancak yanıtı yeterince beklerse görür: 8 sn yerine 60 sn (Oto Yakala'nın
 // Islemeye Gonder zaman aşımıyla aynı; rezervasyon/OpusClip hataları ~35-45 sn'de gelir).
 // Gövde r.clone() ile okunur: Response'u alan çağıranın gövdesi tüketilmez.
 const FAF_GOVDE_YOL  = /\/webhook\/(video-gonder[^/?]*|video-parcala|opus-clip-direkt|oto-yakala-ayarlar)(?:[/?]|$)/;
 const FAF_URETIM_YOL = /\/webhook\/(video-gonder[^/?]*|video-parcala|opus-clip-direkt)(?:[/?]|$)/;
 const FAF_URETIM_BEKLE_MS = 60000;
-const FAF_BOS_GOVDE_MESAJ = 'n8n yürütmesi yanıt vermeden hata verdi (boş yanıt) — panel bunu "gönderildi" SAYMADI. '
-  + 'n8n Executions\'ta bu dakikadaki kırmızı yürütmenin hatasını okuyun (rehber F tablosu) ve yeniden göndermeden önce oradaki satırı uygulayın.';
+const N8N_AKIS_HATA_RE = /^(Error in workflow$|The execution was (cancelled|stopped)\b)/;
+function akisHatasiMi(durum, govde){
+  if (durum !== 500) return false;
+  try { const j = JSON.parse(String(govde || '')); return !!(j && N8N_AKIS_HATA_RE.test(String(j.message || ''))); } catch(e){ return false; }
+}
+const N8N_AKIS_HATA_MESAJ = 'n8n akışı çalıştı ama hata verdi. n8n › Executions\'ta bu dakikadaki kırmızı (ya da durdurulmuş) kaydı açıp hatayı okuyun; yeniden denemeden önce hangi adımda durduğuna bakın.';
+// Yalnız HTTP kodu varken söylenebilecek olan: 5xx'te "webhook yolu doğru mu" demek yanlış yere baktırıyordu.
+function n8nHttpNeden(durum){
+  if (durum === 401 || durum === 403) return 'webhook anahtarı yanlış ya da eksik (Ayarlar → n8n Bağlantısı)';
+  if (durum >= 500) return 'n8n isteği işleyemedi. n8n › Executions\'a bakın; orada kayıt yoksa n8n açılıyor ya da güncelleniyor olabilir, birkaç dakika sonra yeniden deneyin';
+  return 'n8n workflow\'u aktif mi, webhook yolu doğru mu?';
+}
+const FAF_BOS_GOVDE_MESAJ = 'n8n akışı yanıt vermeden hata verdi — panel bunu "gönderildi" SAYMADI. '
+  + 'n8n Executions\'ta bu dakikadaki kırmızı (ya da durdurulmuş) yürütmenin hatasını okuyun (rehber F tablosu) ve yeniden göndermeden önce oradaki satırı uygulayın.';
 const FAF_KAPI_ENGEL_MESAJ = 'Üretim Kapısı engelledi — video zaten işlenmiş, işleniyor ya da önceki üretiminin satırı hâlâ açık. '
   + 'OpusClip projesi açılmadı. URL-Takip\'te videonun satırlarına bakın. '
   + 'Klipleri başka bir kategoride de yayınlamak için yeniden üretmeyin: OpusClip Galeri\'de projeyi açıp yalnız o kategoriyi seçin (ek kredi harcanmaz).';
-function fafBosGovde(r){ return !!(r && r._govdeOkundu && r.ok && !String(r._govde == null ? '' : r._govde).trim()); }
+function fafBosGovde(r){ return !!(r && (r._akisHata || (r._govdeOkundu && r.ok && !String(r._govde == null ? '' : r._govde).trim()))); }
 // KAPALI UÇ (kilit açma, 10 Ara 2026): n8n v16b'de 'Video Direkt Webhook' DEVRE DIŞI (Cobalt kolu
 // kapatıldı). Kayıtlı olmayan webhook'a giden istek CORS başlıksız 404 alır → tarayıcı "ağ hatası"
 // görür → belirsiz sayılıp "⚠ Direkt yayın başlatıldı" + kalıcı gönderim kaydı yazılırdı.
@@ -4888,8 +4907,12 @@ async function faf(url, body) {
           try { r._govde = await r.clone().text(); r._govdeOkundu = true; } catch(e){ r._govdeOkundu = false; }
           try { r._yol = (String(url).match(FAF_GOVDE_YOL) || [])[1] || ''; } catch(e){}
         }
+        if (r.status === 500) {
+          try { r._akisHata = akisHatasiMi(500, r._govdeOkundu ? r._govde : await r.clone().text()); } catch(e){}
+          r._uretim = uretimYolu;
+        }
         clearTimeout(tid);
-        if (!r.ok) addLog('err','webhook','HTTP '+r.status+' — '+url);
+        if (!r.ok) addLog('err','webhook',(r._akisHata ? 'n8n akışı hata verdi (n8n › Executions\'taki kırmızı kayda bak): ' : 'HTTP '+r.status+' — ')+url);
         resolve(r);
       })
       .catch(err=>{
@@ -4903,7 +4926,7 @@ async function faf(url, body) {
 
 // n8n GET — hata türünü AYIRT eder:
 //   null        → gerçek bağlantı/HTTP hatası (ağ, CORS, 404, geçersiz JSON)
-//   {_bos:true} → HTTP 200 ama boş gövde: akış çalıştı, Respond node'una ulaşmadı
+//   {_bos:true} → akış çalıştı ama yanıt vermedi: HTTP 200 + boş gövde ya da (n8n 2.x) 500 + "Error in workflow"
 async function n8nGet(path) {
   const base = getN8N();
   if (!base) return null;
@@ -4915,6 +4938,10 @@ async function n8nGet(path) {
     const r = await fetch(base+path,{method:'GET',mode:'cors',headers:n8nBaslik(),signal:ctl?ctl.signal:undefined});
     clearTimeout(sure);
     if (!r.ok) {
+      if (akisHatasiMi(r.status, await r.text().catch(() => ''))) {
+        addLog('err','webhook','GET '+path+': n8n akışı çalıştı ama hata verdi. n8n › Executions\'taki son kırmızı kaydın hatasına bak.');
+        return {_bos:true};
+      }
       addLog('err','webhook','GET '+path+': HTTP '+r.status+(r.status===404?' — webhook kayıtlı değil (workflow Active mi? path doğru mu?)':''));
       return null;
     }
@@ -5174,7 +5201,7 @@ async function refreshDash() {
       const [sv,uv] = await Promise.all([sheetsGet(sid,'Sheet1!A:Z'),sheetsGet(sid,'URL-Takip!A:Z')]);
       shorts = parseSheet(sv); urls = parseSheet(uv);
       // Yedege dusuldugunu SOYLE — bos dashboard'un sebebi gorunur olsun.
-      const sebep = (d && d._bos) ? 'n8n boş yanıt döndü (HTTP 200, 0 bayt)' : 'n8n\'e ulaşılamadı';
+      const sebep = (d && d._bos) ? 'n8n akışı yanıt vermeden bitti (hatası n8n › Executions\'ta)' : 'n8n\'e ulaşılamadı';
       if (shorts.length || urls.length) {
         addLog('warn','webhook', sebep+' — Sheets yedeğine düşüldü: '+shorts.length+' short, '+urls.length+' URL');
       } else {
@@ -5397,6 +5424,7 @@ async function nabizCiz(){
 //                               (kilit:true da döner — döngüler kalanları beklemeden durur)
 // ÜRETİM UÇLARI (kilit açma, 10 Ara 2026 — faf üstündeki ÜRETİM YANITI notu): gövde okunduysa
 //   200 + boş gövde               → n8n yürütmesi hata verdi       → BAŞARISIZ (bos)
+//   500 + "Error in workflow"     → aynı durumun n8n 2.x biçimi    → BAŞARISIZ (bos), bütün uçlarda
 //   kapi:'engellendi'             → Üretim Kapısı engelledi         → BAŞARISIZ (engel)
 //   kapi:'bilinmiyor'             → Kapı bu yürütmede çalışmadı     → BAŞARISIZ
 //   status:'engellendi' (409)     → Klip Kapı: hiçbir klip geçmedi  → BAŞARISIZ (engel)
@@ -5409,6 +5437,7 @@ function fafSonuc(r){
   if (r.invalidUrl)     return { ok:false, belirsiz:false, mesaj:'n8n URL geçersiz — Ayarlar\'dan düzelt' };
   if (r.corsOrNetwork)  return { ok:false, belirsiz:true,  mesaj:'ağ/CORS engeli — istek n8n\'e ulaşmış olabilir, Loglar\'dan doğrula' };
   if (r.pending)        return { ok:true,  belirsiz:false, pending:true, mesaj:'' };
+  if (r._akisHata)      return { ok:false, belirsiz:false, bos:true, mesaj: r._uretim ? FAF_BOS_GOVDE_MESAJ : N8N_AKIS_HATA_MESAJ };
   if (r._govdeOkundu) {
     const g = String(r._govde == null ? '' : r._govde).trim();
     let j = null; try { j = g ? JSON.parse(g) : null; } catch(e){ j = null; }
@@ -5424,7 +5453,7 @@ function fafSonuc(r){
     }
   }
   if (r.ok)             return { ok:true,  belirsiz:false, mesaj:'' };
-  return { ok:false, belirsiz:false, mesaj:'HTTP '+(r.status||'?')+' — n8n workflow\'u aktif mi, webhook yolu doğru mu?' };
+  return { ok:false, belirsiz:false, mesaj:'HTTP '+(r.status||'?')+' — '+n8nHttpNeden(r.status) };
 }
 
 // Kilit şeridi: gönderim yapan sayfaların üstünde KALICI uyarı. Tek fonksiyon,
@@ -19614,7 +19643,7 @@ async function yedekN8nBildir(){
       // Kilit: istek hiç atılmadı — "ulaşmadı" değil, bilerek GÖNDERİLMEDİ.
       if (r && r.kilit) { hata++; addLog('warn','webhook','Geri yükleme: Oto Yakala ayarları n8n\'e gönderilmedi — '+KILIT_MESAJ); }
       // pending = 8 sn'de yanıt yok: teyit DEĞİL (uç yazım bitince yanıtlıyor)
-      else if (fafBosGovde(r)) { hata++; addLog('warn','webhook','Geri yükleme: Oto Yakala ayarları n8n tarafından REDDEDİLDİ (boş yanıt) — Oto Yakala sayfasında Kaydet\'e basıp hatayı gör'); }
+      else if (fafBosGovde(r)) { hata++; addLog('warn','webhook','Geri yükleme: Oto Yakala ayarları n8n tarafından REDDEDİLDİ (akış hata verdi) — Oto Yakala sayfasında Kaydet\'e basıp hatayı gör'); }
       else if (r && r.ok && !r.pending) { ok++; otoSyncYaz(oy); }
       else if (r && r.pending) { hata++; addLog('warn','webhook','Geri yükleme: Oto Yakala ayarları iletildi ama n8n yanıtlamadı — yazım teyit edilmedi (Executions\'a bak)'); }
       else { hata++; addLog('warn','webhook','Geri yükleme: Oto Yakala ayarları n8n\'e ulaşmadı'+(r && r.status ? ' (HTTP '+r.status+')' : '')); }
@@ -21288,7 +21317,7 @@ async function trFetchPending() {
   try {
     const data = await n8nGetCached('/webhook/kworb-bekleyenler');
     if (!data) { showRes('tr-status','✕ n8n\'e ulaşılamadı — URL yanlış, CORS engeli ya da webhook kayıtlı değil (ayrıntı: Loglar)','err'); return; }
-    if (data._bos) { showRes('tr-status','✕ n8n boş yanıt döndü (HTTP 200, 0 bayt) — akış tamamlanmıyor. n8n → Executions listesinde son çalıştırmanın hatasına bak.','err'); return; }
+    if (data._bos) { showRes('tr-status','✕ n8n akışı yanıt vermeden bitti, bekleyenler okunamadı. n8n › Executions listesinde son çalıştırmanın hatasına bak.','err'); return; }
     const yeni = Array.isArray(data.pending) ? data.pending.slice().reverse() : [];   // en yeni önce
     try{ trTabCount(yeni.length); }catch(e){}
     // TR.pending üstveri BİTTİKTEN SONRA değişir: beklerken arama kutusu yeniden çizerse
@@ -22309,7 +22338,7 @@ async function otoPeriyodik(simdi){
     try { localStorage.setItem(OTO_PERIYODIK_SON, String(now)); } catch(e){}
     // N8N_BASE panelin ŞU ANKİ adresi: n8n adresi değiştiyse kayıttaki eski kök Islemeye Gonder'i yanlış yere yollamasın
     const r = await faf(base + '/webhook/oto-yakala-ayarlar', Object.assign({}, oy, { N8N_BASE: base }));
-    if (fafBosGovde(r)) { addLog('warn','webhook','Oto Yakala ayarı periyodik gönderim: n8n ayarı REDDETTİ (boş yanıt) — Oto Yakala sayfasında Kaydet\'e basıp hatayı gör'); return 'red'; }
+    if (fafBosGovde(r)) { addLog('warn','webhook','Oto Yakala ayarı periyodik gönderim: n8n ayarı REDDETTİ (akış hata verdi) — Oto Yakala sayfasında Kaydet\'e basıp hatayı gör'); return 'red'; }
     if (r && r.ok && !r.pending) { addLog('info','webhook','Oto Yakala ayarı n8n\'e yeniden gönderildi (periyodik)'); try { localStorage.setItem(OTO_PERIYODIK_OK, String(now)); } catch(e){} try { otoDurumCiz(); } catch(e){} return 'gonderildi'; }
     // İletilemedi (ağ/CORS/HTTP hata): damga geri alınır → sonraki 15 dk penceresinde yeniden denenir. n8n'in
     // REDDETTİĞİ ayar (yukarıda) ve yanıtsızlık (n8n'e ulaşmış olabilir) HARİÇ: onlar saatlik tempoda kalır.
@@ -22404,9 +22433,9 @@ async function oySave() {
   } else if (fafBosGovde(r)) {
     // n8n v16b 'Ayarlar Kaydet' ayarı reddedince (geçersiz kategori/grup, N8N_BASE) yürütme
     // Yanıt'a varmadan düşer → 200 + BOŞ gövde. Eskiden burası "✓ kaydedildi" diyordu.
-    showRes('oy-res','✕ n8n ayarı REDDETTİ (yürütme hata verdi, boş yanıt) — ayarlar n8n\'e KAYDEDİLMEDİ; n8n\'deki önceki ayar (varsa) değişmedi. '
+    showRes('oy-res','✕ n8n ayarı REDDETTİ (akış hata verdi) — ayarlar n8n\'e KAYDEDİLMEDİ; n8n\'deki önceki ayar (varsa) değişmedi. '
       + 'n8n Executions\'ta "Ayarlar Kaydet" düğümünün hatasını okuyun (kategori/grup ya da N8N_BASE).','err');
-    addLog('err','webhook','Oto Yakala ayarları n8n tarafından REDDEDİLDİ (boş yanıt — Ayarlar Kaydet hata verdi)');
+    addLog('err','webhook','Oto Yakala ayarları n8n tarafından REDDEDİLDİ (Ayarlar Kaydet hata verdi)');
   } else if (r && r.ok) {
     showRes('oy-res','✓ n8n yanıt verdi (HTTP '+(r.status||200)+') — ayarlar n8n\'e kaydedildi','ok');
     addLog('ok','webhook','Oto Yakala ayarları güncellendi');
@@ -28479,7 +28508,7 @@ function svcSet(id, cls, title){ const d=document.getElementById(id); if(d){ d.c
 async function svcCheck() {
   const base=getN8N();
   if(!base) svcSet('svc-n8n','warn','n8n URL girilmemiş (Ayarlar)');
-  else { try { const r=await fetch(base+'/webhook/kworb-bekleyenler',{method:'GET',mode:'cors',headers:n8nBaslik()}); if(!r.ok){ svcSet('svc-n8n','err','n8n HTTP '+(r.status===401||r.status===403?r.status+' — webhook anahtarı yanlış ya da eksik (Ayarlar → n8n Bağlantısı)':r.status+' — workflow Active mi?')); } else { const t=(await r.text()).trim(); svcSet('svc-n8n', t?'ok':'warn', t?'n8n bağlı ✓':'n8n boş yanıt — akış Respond aşamasına ulaşmıyor (n8n Executions listesini kontrol et)'); } } catch(e){ svcSet('svc-n8n','err','n8n erişilemiyor / CORS — workflow Active mi?'); } }
+  else { try { const r=await fetch(base+'/webhook/kworb-bekleyenler',{method:'GET',mode:'cors',headers:n8nBaslik()}); if(!r.ok){ if(akisHatasiMi(r.status, await r.text().catch(() => ''))) svcSet('svc-n8n','warn','n8n bağlı ama akış hata verdi (n8n › Executions listesindeki son kırmızı kayda bak)'); else svcSet('svc-n8n','err','n8n HTTP '+r.status+' — '+n8nHttpNeden(r.status)); } else { const t=(await r.text()).trim(); svcSet('svc-n8n', t?'ok':'warn', t?'n8n bağlı ✓':'n8n boş yanıt — akış Respond aşamasına ulaşmıyor (n8n Executions listesini kontrol et)'); } } catch(e){ svcSet('svc-n8n','err','n8n erişilemiyor / CORS — workflow Active mi?'); } }
   if(!S.cfg.blot) svcSet('svc-up','warn','Upload-Post API Key yok');
   else { try { const r=await fetch('https://api.upload-post.com/api/uploadposts/users',{headers:{'Authorization':'Apikey '+S.cfg.blot}}); svcSet('svc-up',r.ok?'ok':'err',r.ok?'Upload-Post ✓':'Upload-Post HTTP '+r.status); } catch(e){ svcSet('svc-up','err','Upload-Post erişilemiyor'); } }
   if(!S.cfg.opus) svcSet('svc-opc','warn','OpusClip API Key yok');
@@ -28717,6 +28746,11 @@ const HATA_KURALLARI = [
     'Panel bu profil × platform hücresini koruma için kapalı tutuyor; gönderim yapılmadı. Durumu Platformlar › 🚦 Hesap Durumu\'nda gör. '
     + 'Kısıtlı hesapta itirazın sonuçlanması / hesabın geri açılması beklenir; tekrar denemek ya da başka yoldan göndermek çözüm değildir. '
     + 'Hesap yeni bağlandıysa önce ↻ Yenile; gerçekten hazırsa hücreyi "Hazır" yap.', 'kritik'],
+  // Panelin n8n üzerinden gönderim mesajları (fafSonuc): platform hatası değil. Aşağıdaki 403 / izin ve varsayılan
+  // metin "hesabı yeniden bağla" derdi.
+  [/^n8n (akışı|yanıt)|^HTTP \S+ — (n8n|webhook anahtarı)|^ağ\/CORS engeli/i,
+    'n8n bu isteği tamamlayamadı',
+    'Hesapla ilgili bir sorun değil. n8n › Executions’ta o dakikanın kaydına bak: yeşil kayıt varsa gönderilmiştir, yeniden gönderme; kırmızı kayıt varsa hatayı orada oku; hiç kayıt yoksa Ayarlar’daki n8n adresini, anahtarı ve akışın Active olduğunu kontrol et.', 'gecici'],
   [/Kopya kontrolü yapılamadı/i,
     'Kopya kontrolü yapılamadı',
     'Upload-Post’un yayın geçmişi, planlı listesi ya da kuyruğu okunamadığı için aynı short’un ikinci kez yayınlanma riski vardı; gönderim yapılmadı. '
@@ -29696,7 +29730,7 @@ async function ydNativeGonder(it){
     } else {
       const res = await faf(getN8N()+'/webhook/yeniden-gonder', Object.assign({native:true}, body));
       ok = res && res.ok === true;
-      msg = ok ? '' : 'n8n Active mi / yeniden-gonder webhook var mı?';
+      msg = ok ? '' : fafSonuc(res).mesaj;
     }
     if (ok){
       // Bu da hatayı çözer — Kapsama sayımı ve çift koruması bunu da bilmeli
@@ -29959,7 +29993,7 @@ async function ydTopluGonder(it){
     const res = await faf(base+'/webhook/yeniden-gonder', {
       profil, platform, video, title: it.title ? metinTemiz(String(it.title)) : it.title, description: metinTemiz(it._caption||it.caption||''), kuyruk:true });
     if (res && res.ok === true){ ckEkle(profil, platform, it.title); return { ok:true }; }
-    return { ok:false, sebep:'n8n', mesaj:'webhook yanıt vermedi' };
+    return { ok:false, sebep:'n8n', mesaj: fafSonuc(res).mesaj };
   } catch(e){ return { ok:false, sebep:'istisna', mesaj:e.message }; }
   finally { if (ucus) CK_UCUS.delete(ucus); }
 }
@@ -30151,7 +30185,7 @@ async function ydDoRetryIc(payload, idx){
       if (govde.title) govde.title = metinTemiz(String(govde.title));
       if (govde.description) govde.description = metinTemiz(String(govde.description));
       const res  = await faf(base+'/webhook/yeniden-gonder', govde);
-      ok = res && res.ok === true; msg = ok?'':'n8n Active mi / yeniden-gonder webhook\'u var mı?';
+      ok = res && res.ok === true; msg = ok ? '' : fafSonuc(res).mesaj;
     }
     if (ok){
       // Yayın Durumu'ndan gönderim de Kapsama ekranına yansısın — eskiden
